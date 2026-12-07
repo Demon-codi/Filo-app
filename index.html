@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="FILO: encuentra tu barbería y reserva tu próximo corte.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/filo-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/filo-icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <title>FILO | Barberías</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="FILO inicio">FILO<span>.</span></a>
+    <button class="icon-button" id="installBtn" hidden aria-label="Instalar FILO">＋</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">TU ESTILO. TU TIEMPO.</p>
+      <h1>Un buen corte<br>empieza <em>aquí.</em></h1>
+      <p class="hero-copy">Encuentra barberías, compara servicios y reserva tu próximo turno.</p>
+      <div class="location-pill"><span class="dot"></span> Maturín, Monagas</div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow">DESCUBRE</p><h2>Barberías</h2></div>
+        <span class="count" id="shopCount">03 lugares</span>
+      </div>
+      <div class="filters" role="group" aria-label="Filtrar barberías">
+        <button class="filter active" data-filter="Todas">Todas</button>
+        <button class="filter" data-filter="Clásica">Clásicas</button>
+        <button class="filter" data-filter="Moderna">Modernas</button>
+      </div>
+      <div id="shopList" class="shop-list"></div>
+    </section>
+
+    <section class="section how-section">
+      <p class="eyebrow">SIN COMPLICACIONES</p>
+      <h2>Tu próximo corte,<br>en tres pasos.</h2>
+      <div class="steps">
+        <div><b>01</b><span>Elige una barbería</span></div>
+        <div><b>02</b><span>Selecciona servicio y horario</span></div>
+        <div><b>03</b><span>Confirma tu reserva</span></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button class="nav-item selected" data-view="home"><span>⌂</span>Inicio</button>
+    <button class="nav-item" data-view="bookings"><span>▤</span>Mis citas</button>
+    <button class="nav-item" data-view="account"><span>◯</span>Cuenta</button>
+  </nav>
+
+  <dialog id="bookingDialog">
+    <form method="dialog" class="dialog-shell" id="bookingForm">
+      <button class="close-button" value="cancel" aria-label="Cerrar">×</button>
+      <p class="eyebrow">RESERVA TU TURNO</p>
+      <h2 id="dialogShopName">Barbería</h2>
+      <p class="muted" id="dialogDescription">Selecciona un servicio y horario.</p>
+      <label for="serviceSelect">Servicio</label>
+      <select id="serviceSelect" required></select>
+      <label for="barberSelect">Barbero</label>
+      <select id="barberSelect" required></select>
+      <label for="dateInput">Fecha</label>
+      <input id="dateInput" type="date" required>
+      <label for="timeSelect">Hora disponible (demo)</label>
+      <select id="timeSelect" required>
+        <option value="">Seleccionar hora</option>
+        <option>09:00</option><option>10:00</option><option>11:00</option>
+        <option>12:00</option><option>14:00</option><option>15:00</option>
+        <option>16:00</option><option>17:00</option>
+      </select>
+      <label>¿Cómo prefieres pagar?</label>
+      <div class="pay-options">
+        <label><input type="radio" name="payment" value="En la barbería" checked> En la barbería</label>
+        <label><input type="radio" name="payment" value="Anticipado"> Anticipadamente</label>
+      </div>
+      <p class="demo-note">Prototipo: la opción de pago solo guarda tu preferencia. No se realiza ningún cobro.</p>
+      <button class="primary-button" type="submit">Confirmar reserva de prueba</button>
+    </form>
+  </dialog>
+
+  <dialog id="messageDialog">
+    <div class="dialog-shell">
+      <button class="close-button" id="messageClose" aria-label="Cerrar">×</button>
+      <p class="eyebrow">FILO</p>
+      <h2 id="messageTitle">Listo</h2>
+      <p id="messageBody" class="muted"></p>
+      <button class="primary-button" id="messageOk">Entendido</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
