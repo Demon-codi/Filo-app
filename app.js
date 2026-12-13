@@ -82,7 +82,8 @@ async function startBooking(shop){
  selectedShop=shop;
  $("#dialogShopName").textContent=shop.name;
  let rate=null;try{const {data,error}=await authClient.rpc("filo_current_rate");if(!error&&data?.length&&Number(data[0].ves_per_usd)>0)rate=data[0];}catch{}
- const caracasToday=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ const caracasToday=parts.year+"-"+parts.month+"-"+parts.day;
  const rateAge=rate?(Date.parse(caracasToday)-Date.parse(rate.value_date))/86400000:Infinity;
  const rateUsable=rate&&Number.isFinite(rateAge)&&rateAge>=0&&rateAge<=4;
  options($("#serviceSelect"),s.data.map(x=>[x.id,x.name+" · $"+Number(x.price).toFixed(2)+(rateUsable?" · aprox. Bs. "+(Number(x.price)*Number(rate.ves_per_usd)).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):"")+" · "+x.duration_minutes+" min"]));
