@@ -96,8 +96,9 @@
 <label for="authPassword">Contraseña</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
 <button class="primary-button" type="submit" value="login">Iniciar sesión</button>
 <button class="primary-button" type="submit" value="signup">Crear cuenta</button>
-</form><button class="primary-button" id="logoutBtn" hidden>Cerrar sesión</button>
+</form><button class="primary-button" id="businessBtn" hidden>FILO Business</button><button class="primary-button" id="logoutBtn" hidden>Cerrar sesión</button>
 </div></dialog>
+<dialog id="businessDialog"><div class="dialog-shell"><button type="button" class="close-button" id="businessClose" aria-label="Cerrar">×</button><h2>FILO Business</h2><label for="businessShop">Barbería</label><select id="businessShop"></select><h3>Agenda</h3><p id="businessStatus" role="status"></p><div id="businessList"></div><button type="button" id="businessRefresh" class="primary-button">Actualizar agenda</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 </body>
