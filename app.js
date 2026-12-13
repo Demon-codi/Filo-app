@@ -55,9 +55,38 @@ document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=
  if(view==="bookings"){
   const list=JSON.parse(localStorage.getItem("filo_demo_bookings")||"[]");
   showMessage("Mis citas",list.length?list.map((x,i)=>`${i+1}. ${x.shop} · ${x.service} · ${x.date} ${x.time}`).join("\n"):"Todavía no tienes reservas de prueba en este dispositivo.");
- } else showMessage("Cuenta","El registro y el inicio de sesión se incorporarán en la siguiente etapa.");
+ } else openAccount();
 }));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
 $("#installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").hidden=true});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 renderShops();
+
+const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");
+function accountState(user){
+ $("#authForm").hidden=!!user;
+ $("#logoutBtn").hidden=!user;
+ $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
+}
+async function openAccount(){
+ $("#accountDialog").showModal();
+ if(!authClient){$("#accountStatus").textContent="Conexión no disponible.";return;}
+ try{const {data,error}=await authClient.auth.getUser();accountState(error?null:data.user);}catch{$("#accountStatus").textContent="No se pudo conectar.";}
+}
+$("#accountClose").onclick=()=>$("#accountDialog").close();
+$("#authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!authClient)return;
+ const buttons=e.currentTarget.querySelectorAll("button");
+ buttons.forEach(b=>b.disabled=true);
+ const credentials={email:$("#authEmail").value.trim(),password:$("#authPassword").value};
+ try{
+ const signup=e.submitter?.value==="signup";
+ const {data,error}=signup?await authClient.auth.signUp(credentials):await authClient.auth.signInWithPassword(credentials);
+ if(error){$("#accountStatus").textContent="No se pudo completar la solicitud. Revisa tus datos e inténtalo nuevamente.";return;}
+ accountState(data.session?.user||null);
+ if(signup&&!data.session)$("#accountStatus").textContent="Revisa tu correo para confirmar tu cuenta.";
+ }catch{$("#accountStatus").textContent="Error de conexión.";}
+ finally{$("#authPassword").value="";buttons.forEach(b=>b.disabled=false);}
+});
+$("#logoutBtn").onclick=async()=>{try{const {error}=await authClient.auth.signOut();if(error)throw error;accountState(null);}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
