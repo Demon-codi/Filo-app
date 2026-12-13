@@ -466,7 +466,7 @@ async function loadFavorites(){
 }
 
 const connectionNotice=document.createElement("p");connectionNotice.setAttribute("role","status");connectionNotice.style.cssText="padding:10px 16px;background:#352c12;color:#fff;text-align:center;margin:0";document.querySelector("main").prepend(connectionNotice);
-function updateConnectionNotice(){connectionNotice.hidden=navigator.onLine;connectionNotice.textContent=navigator.onLine?"":"Sin conexión. Necesitas Internet para consultar disponibilidad y confirmar reservas.";}
+function updateConnectionNotice(){connectionNotice.hidden=navigator.onLine&&!!authClient;connectionNotice.textContent=connectionNotice.hidden?"":"Conexión no disponible. Necesitas Internet para consultar disponibilidad y confirmar reservas.";}
 window.addEventListener("offline",updateConnectionNotice);window.addEventListener("online",()=>{updateConnectionNotice();loadCatalog();});updateConnectionNotice();
 
 const privacyButton=document.createElement("button");privacyButton.type="button";privacyButton.textContent="Privacidad y eliminación de cuenta";$("#logoutBtn").before(privacyButton);
@@ -480,7 +480,7 @@ moderationButton.onclick=async()=>{const rev=++moderationRevision;moderationButt
 
 async function verifyAdminFactor(){
  const m=authClient.auth.mfa;const {data,error}=await m.getAuthenticatorAssuranceLevel();if(error)throw error;
- if(data.currentLevel==="aal2"||data.nextLevel!=="aal2")return true;
+ if(data.currentLevel==="aal2")return true;if(data.nextLevel!=="aal2"){alert("Configura un autenticador para realizar operaciones administrativas.");return true;}
  const factors=await m.listFactors();if(factors.error)throw factors.error;const factor=factors.data.totp.find(x=>x.status==="verified");if(!factor)throw Error("No TOTP factor");
  const code=prompt("Introduce el código de 6 dígitos de tu autenticador.");if(code===null)return false;if(!/^\d{6}$/.test(code)){alert("Código inválido.");return false;}
  const result=await m.challengeAndVerify({factorId:factor.id,code});if(result.error){alert("No se pudo verificar el código.");return false;}return true;
@@ -491,4 +491,4 @@ if(mfaButton)mfaButton.onclick=async()=>{mfaButton.disabled=true;let pending=nul
 let privatePanelRevision=0,moderationRevision=0;
 function clearPrivateAdminPanels(){privatePanelRevision++;moderationRevision++;privacyQueue.replaceChildren();moderationArea.replaceChildren();privacyQueueButton.disabled=false;moderationButton.disabled=false;}
 $("#adminDialog").addEventListener("close",clearPrivateAdminPanels);
-if(authClient)authClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){clearPrivateAdminPanels();if($("#adminDialog").open)$("#adminDialog").close();}});
+if(authClient)authClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){clearPrivateAdminPanels();adminRequest++;catalogSearchRevision++;catalogSnapshot=null;for(const id of ["adminPayments","adminDetails","adminEvents","adminShop"])$("#"+id)?.replaceChildren();if($("#adminDialog").open)$("#adminDialog").close();}});
