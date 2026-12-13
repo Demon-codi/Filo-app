@@ -73,7 +73,7 @@
     </form>
   </dialog>
 
-  <dialog id="notificationsDialog"><div class="dialog-shell"><button type="button" class="close-button" id="notificationsClose" aria-label="Cerrar">×</button><h2>Notificaciones</h2><p id="notificationsStatus" role="status"></p><div id="notificationsList"></div><button type="button" class="primary-button" id="notificationsRefresh">Actualizar</button></div></dialog>
+  <dialog id="notificationsDialog"><div class="dialog-shell"><button type="button" class="close-button" id="notificationsClose" aria-label="Cerrar">×</button><h2>Notificaciones</h2><button type="button" id="pushEnable" class="primary-button" disabled>Activar avisos en este dispositivo</button><button type="button" id="pushDisable" class="primary-button">Desactivar avisos en este dispositivo</button><p id="pushStatus" role="status">Envío al teléfono en preparación.</p><p id="notificationsStatus" role="status"></p><div id="notificationsList"></div><button type="button" class="primary-button" id="notificationsRefresh">Actualizar</button></div></dialog>
 <dialog id="messageDialog">
     <div class="dialog-shell">
       <button class="close-button" id="messageClose" aria-label="Cerrar">×</button>
