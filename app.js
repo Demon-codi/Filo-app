@@ -19,7 +19,7 @@ async function loadCatalog(){
  for(const [tag,cls,value] of [["h3","shop-title",shop.name],["p","shop-meta",shop.address],["p","muted",shop.description]]){
  const el=document.createElement(tag);el.className=cls;el.textContent=value||"";content.append(el);}
  const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
- const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.onclick=()=>openShopProfile(shop);if($("#shopProfileDialog"))content.append(details);content.append(btn);card.append(content);list.append(card);
+ const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.onclick=()=>openShopProfile(shop);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.textContent="♡ Guardar";favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
  }
  }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=loadCatalog;list.append(retry);}
 }
@@ -30,7 +30,8 @@ $("#messageClose").onclick=()=>$("#messageDialog").close();
 $("#messageOk").onclick=()=>$("#messageDialog").close();
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{
  if(b.dataset.view==="home"){window.scrollTo({top:0,behavior:"smooth"});return;}
- if(b.dataset.view==="bookings")loadBookings();
+ if(b.dataset.view==="favorites")loadFavorites();
+ else if(b.dataset.view==="bookings")loadBookings();
  else openAccount();
 }));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
@@ -450,4 +451,11 @@ if($("#reviewClose"))$("#reviewClose").onclick=()=>{$("#reviewDialog").close();l
 async function loadShopReviews(shop,area){
  const heading=document.createElement("h3");heading.textContent="Opiniones verificadas";area.append(heading);const status=document.createElement("p");status.textContent="Cargando opiniones…";area.append(status);
  try{const {data,error,count}=await authClient.from("shop_reviews").select("id,rating,comment,created_at",{count:"exact"}).eq("barbershop_id",shop).order("created_at",{ascending:false}).limit(20);if(error)throw error;status.textContent=count?count+" valoraciones · "+(count>20?"Últimas 20":"Todas las valoraciones"):"Todavía no hay valoraciones.";for(const review of data){const p=document.createElement("p");p.textContent="★".repeat(review.rating)+"☆".repeat(5-review.rating)+(review.comment?" · "+review.comment:"");area.append(p);}}catch{status.textContent="No se pudieron cargar las opiniones.";}
+}
+
+async function toggleFavorite(shop,button){
+ button.disabled=true;try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){await openAccount();return;}const table=()=>authClient.from("shop_favorites");const {data,error}=await table().select("barbershop_id").eq("user_id",u.user.id).eq("barbershop_id",shop).maybeSingle();if(error)throw error;if(data){const {error}=await table().delete().eq("user_id",u.user.id).eq("barbershop_id",shop);if(error)throw error;button.textContent="♡ Guardar";}else{const {error}=await table().insert({barbershop_id:shop});if(error&&error.code!=="23505")throw error;button.textContent="♥ Guardada";}}catch{alert("No se pudo actualizar el favorito.");}finally{button.disabled=false;}
+}
+async function loadFavorites(){
+ try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){await openAccount();return;}const {data,error}=await authClient.from("shop_favorites").select("barbershop_id,barbershops(id,name,address,description,active)").eq("user_id",u.user.id).order("created_at",{ascending:false});if(error)throw error;showMessage("Mis favoritas","");const out=$("#messageBody");for(const item of data){const shop=item.barbershops;const card=document.createElement("div");card.style.cssText="display:grid;gap:8px;margin-bottom:16px";const name=document.createElement("strong");name.textContent=shop?.name||"Barbería no disponible";card.append(name);if(shop?.active){const book=document.createElement("button");book.textContent="Reservar";book.onclick=()=>{$("#messageDialog").close();startBooking(shop);};card.append(book);}const remove=document.createElement("button");remove.textContent="Quitar de favoritas";remove.onclick=async()=>{remove.disabled=true;const {error}=await authClient.from("shop_favorites").delete().eq("user_id",u.user.id).eq("barbershop_id",item.barbershop_id);if(error){remove.disabled=false;alert("No se pudo quitar.");return;}card.remove();if(!out.children.length)out.textContent="Todavía no tienes favoritas.";};card.append(remove);out.append(card);}if(!data.length)out.textContent="Todavía no tienes favoritas.";}catch{showMessage("Favoritas","No se pudo cargar tu lista.");}
 }
