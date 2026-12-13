@@ -146,7 +146,8 @@ async function businessAgenda(){
  list.replaceChildren();status.textContent="Cargando…";
  if(!shop){status.textContent="No tienes barberías asignadas.";return;}
  try{
- const day=$("#agendaDay")?.value||todayVE();if($("#agendaDay"))$("#agendaDay").value=day;const next=new Date(Date.parse(day+"T00:00:00Z")+86400000).toISOString().slice(0,10);const {data,error}=await authClient.from("bookings").select("id,appointment_at,status,price,currency,services(name),barbers(name)").eq("barbershop_id",shop).gte("appointment_at",day+"T00:00:00-04:00").lt("appointment_at",next+"T00:00:00-04:00").order("appointment_at",{ascending:true}).limit(500);
+ const barberFilter=$("#agendaBarber");let barberId="";if(barberFilter){const previous=barberFilter.dataset.shop===shop?barberFilter.value:"";const {data:workers,error:workerError}=await authClient.from("barbers").select("id,name,active").eq("barbershop_id",shop).order("name");if(request!==agendaRequest)return;if(workerError)throw workerError;options(barberFilter,[["","Todos los barberos"],...workers.map(w=>[w.id,w.name+(w.active?"":" (inactivo)")])]);barberFilter.dataset.shop=shop;barberFilter.value=workers.some(w=>w.id===previous)?previous:"";barberId=barberFilter.value;}
+ const day=$("#agendaDay")?.value||todayVE();if($("#agendaDay"))$("#agendaDay").value=day;const next=new Date(Date.parse(day+"T00:00:00Z")+86400000).toISOString().slice(0,10);let query=authClient.from("bookings").select("id,appointment_at,status,price,currency,services(name),barbers(name)").eq("barbershop_id",shop).gte("appointment_at",day+"T00:00:00-04:00").lt("appointment_at",next+"T00:00:00-04:00").order("appointment_at",{ascending:true}).limit(500);if(barberId)query=query.eq("barber_id",barberId);const {data,error}=await query;
  if(request!==agendaRequest)return;if(error)throw error;
  const filter=$("#agendaStatus")?.value||"all";const visible=data.filter(x=>filter==="all"||x.status===filter);status.textContent=visible.length+" citas · "+data.filter(x=>x.status==="confirmed").length+" confirmadas · "+data.filter(x=>x.status==="completed").length+" completadas"+(data.length===500?" · Límite de 500 citas":"");
  for(const x of visible){
@@ -164,6 +165,7 @@ $("#businessRefresh").onclick=businessAgenda;
 if($("#agendaDay"))$("#agendaDay").onchange=businessAgenda;
 if($("#agendaStatus"))$("#agendaStatus").onchange=businessAgenda;
 if($("#agendaToday"))$("#agendaToday").onclick=()=>{$("#agendaDay").value=todayVE();businessAgenda();};
+if($("#agendaBarber"))$("#agendaBarber").onchange=businessAgenda;
 let catalogRequest=0;
 async function ownerCatalog(){
  const req=++catalogRequest,shop=$("#businessShop").value,status=$("#catalogStatus");
