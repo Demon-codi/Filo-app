@@ -4,6 +4,7 @@ function showMessage(title,body){$("#messageTitle").textContent=title;$("#messag
 let catalogSearchRevision=0,catalogSnapshot=null;
 const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 async function loadCatalog(localOnly=false){
+ if(localOnly!==true)catalogSnapshot=null;
  const revision=++catalogSearchRevision;
  const list=$("#shopList");if(localOnly!==true||!catalogSnapshot)list.textContent="Cargando barberías…";
  try{
@@ -453,7 +454,7 @@ function openReview(booking){
 if($("#reviewClose"))$("#reviewClose").onclick=()=>{$("#reviewDialog").close();loadBookings();};
 async function loadShopReviews(shop,area){
  const heading=document.createElement("h3");heading.textContent="Opiniones verificadas";area.append(heading);const status=document.createElement("p");status.textContent="Cargando opiniones…";area.append(status);
- try{const {data,error,count}=await authClient.from("shop_reviews").select("id,rating,comment,created_at",{count:"exact"}).eq("barbershop_id",shop).order("created_at",{ascending:false}).limit(20);if(error)throw error;status.textContent=count?count+" valoraciones · "+(count>20?"Últimas 20":"Todas las valoraciones"):"Todavía no hay valoraciones.";for(const review of data){const p=document.createElement("p");p.textContent="★".repeat(review.rating)+"☆".repeat(5-review.rating)+(review.comment?" · "+review.comment:"");area.append(p);const report=document.createElement("button");report.type="button";report.textContent="Denunciar reseña";report.onclick=()=>reportReview(review.id,report);area.append(report);}}catch{status.textContent="No se pudieron cargar las opiniones.";}
+ try{const {data,error,count}=await authClient.from("shop_reviews").select("id,rating,comment,created_at",{count:"exact"}).eq("barbershop_id",shop).eq("hidden",false).order("created_at",{ascending:false}).limit(20);if(error)throw error;status.textContent=count?count+" valoraciones · "+(count>20?"Últimas 20":"Todas las valoraciones"):"Todavía no hay valoraciones.";for(const review of data){const p=document.createElement("p");p.textContent="★".repeat(review.rating)+"☆".repeat(5-review.rating)+(review.comment?" · "+review.comment:"");area.append(p);const report=document.createElement("button");report.type="button";report.textContent="Denunciar reseña";report.onclick=()=>reportReview(review.id,report);area.append(report);}}catch{status.textContent="No se pudieron cargar las opiniones.";}
 }
 
 async function toggleFavorite(shop,button){
