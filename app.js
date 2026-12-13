@@ -146,14 +146,14 @@ async function businessAgenda(){
  list.replaceChildren();status.textContent="Cargando…";
  if(!shop){status.textContent="No tienes barberías asignadas.";return;}
  try{
- const {data,error}=await authClient.from("bookings").select("id,appointment_at,status,price,currency,services(name),barbers(name)").eq("barbershop_id",shop).order("appointment_at",{ascending:false}).limit(100);
+ const day=$("#agendaDay")?.value||todayVE();if($("#agendaDay"))$("#agendaDay").value=day;const next=new Date(Date.parse(day+"T00:00:00Z")+86400000).toISOString().slice(0,10);const {data,error}=await authClient.from("bookings").select("id,appointment_at,status,price,currency,services(name),barbers(name)").eq("barbershop_id",shop).gte("appointment_at",day+"T00:00:00-04:00").lt("appointment_at",next+"T00:00:00-04:00").order("appointment_at",{ascending:true}).limit(500);
  if(request!==agendaRequest)return;if(error)throw error;
- status.textContent=data.length?data.length+" citas recientes":"No hay citas.";
- for(const x of data){
+ const filter=$("#agendaStatus")?.value||"all";const visible=data.filter(x=>filter==="all"||x.status===filter);status.textContent=visible.length+" citas · "+data.filter(x=>x.status==="confirmed").length+" confirmadas · "+data.filter(x=>x.status==="completed").length+" completadas"+(data.length===500?" · Límite de 500 citas":"");
+ for(const x of visible){
  const card=document.createElement("article");card.className="shop-card";const body=document.createElement("div");body.className="shop-content";
  const p=document.createElement("p");p.textContent=(x.services?.name||"Servicio")+" · "+(x.barbers?.name||"Barbero")+" · "+new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas"})+" · "+x.currency+" "+x.price+" · "+({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status);body.append(p);
  const actions=x.status==="pending"?[["confirmed","Confirmar"],["cancelled","Cancelar"]]:x.status==="confirmed"?[["cancelled","Cancelar"],...(new Date(x.appointment_at)<=new Date()?[["completed","Completar"]]:[])]:[];
- for(const [next,label] of actions){const btn=document.createElement("button");btn.className="primary-button";btn.textContent=label;btn.onclick=async()=>{if(next==="cancelled"&&!window.confirm("¿Cancelar esta cita?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:next}).eq("id",x.id).eq("barbershop_id",shop).eq("status",x.status).select("id");if(error||data.length!==1)throw Error();await businessAgenda();}catch{status.textContent="No se pudo actualizar la cita. Actualiza la agenda.";btn.disabled=false;}};body.append(btn);}
+ for(const [next,label] of actions){const btn=document.createElement("button");btn.className="primary-button";btn.textContent=label;btn.onclick=async()=>{if(next==="cancelled"&&!window.confirm("¿Cancelar esta cita?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:next}).eq("id",x.id).eq("barbershop_id",shop).eq("status",x.status).select("id");if(error||data.length!==1)throw Error();await businessAgenda();await loadStats();}catch{status.textContent="No se pudo actualizar la cita. Actualiza la agenda.";btn.disabled=false;}};body.append(btn);}
  card.append(body);list.append(card);
  }
  }catch{if(request===agendaRequest)status.textContent="No se pudo cargar la agenda.";}
@@ -161,6 +161,9 @@ async function businessAgenda(){
 $("#businessShop").onchange=()=>{businessAgenda();ownerCatalog();loadStats();loadSubscription();};
 $("#businessRefresh").onclick=businessAgenda;
 
+if($("#agendaDay"))$("#agendaDay").onchange=businessAgenda;
+if($("#agendaStatus"))$("#agendaStatus").onchange=businessAgenda;
+if($("#agendaToday"))$("#agendaToday").onclick=()=>{$("#agendaDay").value=todayVE();businessAgenda();};
 let catalogRequest=0;
 async function ownerCatalog(){
  const req=++catalogRequest,shop=$("#businessShop").value,status=$("#catalogStatus");
