@@ -112,7 +112,7 @@ $("#bookingForm").addEventListener("submit",async e=>{
  const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();
  const {error}=await authClient.from("bookings").insert({barbershop_id:selectedShop.id,customer_id:u.user.id,barber_id:$("#barberSelect").value,service_id:$("#serviceSelect").value,appointment_at:$("#timeSelect").value,payment_method:"at_shop"});
  if(error){$("#dialogDescription").textContent=error.code==="23P01"?"Ese turno acaba de ocuparse. Elige otro.":"No se pudo reservar. Revisa tu cuenta y el horario.";await refreshSlots();return;}
- $("#bookingDialog").close();showMessage("¡Reserva confirmada!","Tu cita está confirmada automáticamente. Pagarás en la barbería.");refreshUnread();
+ $("#bookingDialog").close();showMessage("¡Reserva confirmada!","Tu cita está confirmada. Pagarás en la barbería.");refreshUnread();
  }catch{$("#dialogDescription").textContent="No se pudo completar la solicitud.";}finally{btn.disabled=false;}
 });
 async function loadBookings(){
