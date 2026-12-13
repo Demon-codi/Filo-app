@@ -14,7 +14,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="FILO inicio">FILO<span>.</span></a>
-    <button class="icon-button" id="installBtn" hidden aria-label="Instalar FILO">＋</button>
+    <button class="icon-button" id="notificationsBtn" aria-label="Notificaciones">🔔</button><button class="icon-button" id="installBtn" hidden aria-label="Instalar FILO">＋</button>
   </header>
 
   <main>
@@ -73,7 +73,8 @@
     </form>
   </dialog>
 
-  <dialog id="messageDialog">
+  <dialog id="notificationsDialog"><div class="dialog-shell"><button type="button" class="close-button" id="notificationsClose" aria-label="Cerrar">×</button><h2>Notificaciones</h2><p id="notificationsStatus" role="status"></p><div id="notificationsList"></div><button type="button" class="primary-button" id="notificationsRefresh">Actualizar</button></div></dialog>
+<dialog id="messageDialog">
     <div class="dialog-shell">
       <button class="close-button" id="messageClose" aria-label="Cerrar">×</button>
       <p class="eyebrow">FILO</p>
