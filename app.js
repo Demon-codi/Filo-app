@@ -120,7 +120,7 @@ $("#businessBtn").onclick=async()=>{
  try{
  const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();
  const {data,error}=await authClient.from("barbershops").select("id,name").eq("owner_id",u.user.id).order("name");if(error)throw error;
- $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await Promise.all([businessAgenda(),ownerCatalog()]);
+ $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await Promise.all([businessAgenda(),ownerCatalog(),loadStats()]);
  }catch{$("#accountStatus").textContent="No se pudo abrir FILO Business.";}
 };
 let agendaRequest=0;
@@ -141,7 +141,7 @@ async function businessAgenda(){
  }
  }catch{if(request===agendaRequest)status.textContent="No se pudo cargar la agenda.";}
 }
-$("#businessShop").onchange=()=>{businessAgenda();ownerCatalog();};
+$("#businessShop").onchange=()=>{businessAgenda();ownerCatalog();loadStats();};
 $("#businessRefresh").onclick=businessAgenda;
 
 let catalogRequest=0;
@@ -224,3 +224,26 @@ $("#editCatalogForm").onsubmit=async e=>{
  btn.disabled=true;
  try{const {data,error}=await authClient.from(item.table).update(fields).eq("id",item.id).eq("barbershop_id",item.shop).select("id");if(error||data.length!==1)throw Error();$("#editCatalogDialog").close();await ownerCatalog();}catch{status.textContent="No se pudo guardar el cambio.";}finally{btn.disabled=false;}
 };
+
+let statsRequest=0;
+async function loadStats(){
+ const req=++statsRequest,shop=$("#businessShop").value,status=$("#statsStatus"),out=$("#statsResults"),month=$("#statsMonth");
+ out.replaceChildren();if(!month.value)month.value=todayVE().slice(0,7);
+ if(!shop||!/^\d{4}-\d{2}$/.test(month.value)){status.textContent="Selecciona una barbería y un mes.";return;}
+ const [y,m]=month.value.split("-").map(Number),next=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);
+ const start=month.value+"-01T00:00:00-04:00",end=next+"T00:00:00-04:00";
+ status.textContent="Calculando…";
+ try{
+ const rows=[];for(let offset=0;;offset+=500){
+ const {data,error}=await authClient.from("bookings").select("id,status,price,currency,service_id,services(name)").eq("barbershop_id",shop).gte("appointment_at",start).lt("appointment_at",end).order("id").range(offset,offset+499);
+ if(req!==statsRequest)return;if(error)throw Error();rows.push(...data);if(data.length<500)break;
+ }
+ const counts={pending:0,confirmed:0,cancelled:0,completed:0},money={USD:0,VES:0},popular=new Map();
+ for(const x of rows){counts[x.status]=(counts[x.status]||0)+1;if(x.status==="completed"){if(x.currency in money)money[x.currency]+=Math.round(Number(x.price)*100);const item=popular.get(x.service_id)||{name:x.services?.name||"Servicio",count:0};item.count++;popular.set(x.service_id,item);}}
+ const lines=[["Total de citas",rows.length],["Pendientes",counts.pending],["Confirmadas",counts.confirmed],["Canceladas",counts.cancelled],["Completadas",counts.completed],["Facturación estimada USD",(money.USD/100).toFixed(2)],["Facturación estimada VES",(money.VES/100).toFixed(2)],["Servicios más realizados",[...popular.values()].sort((a,b)=>b.count-a.count).slice(0,5).map(x=>x.name+" ("+x.count+")").join(", ")||"Sin servicios completados"]];
+ for(const [label,value] of lines){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(String(value)));out.append(p);}
+ status.textContent="Importes estimados de citas completadas; no representan pagos verificados.";
+ }catch{if(req===statsRequest)status.textContent="No se pudieron calcular las estadísticas.";}
+}
+$("#statsRefresh").onclick=loadStats;
+$("#statsMonth").onchange=loadStats;
