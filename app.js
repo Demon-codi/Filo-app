@@ -160,7 +160,7 @@ async function ownerCatalog(){
  label.textContent=x.name+(i===1?" · "+x.currency+" "+x.price+" · "+x.duration_minutes+" min":"")+(x.active?" · Activo":" · Inactivo");
  btn.type="button";btn.textContent=x.active?"Desactivar":"Activar";
  btn.onclick=async()=>{btn.disabled=true;try{const {data,error}=await authClient.from(table).update({active:!x.active}).eq("id",x.id).eq("barbershop_id",shop).select("id");if(error||data.length!==1)throw Error();await ownerCatalog();}catch{status.textContent="No se pudo actualizar.";btn.disabled=false;}};
- row.append(label,btn);$(target).append(row);
+ const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=()=>openCatalogEdit(table,shop,x);row.append(label,edit,btn);$(target).append(row);
  }
  }
  const previous=$("#hoursBarber").value;options($("#hoursBarber"),results[0].data.map(x=>[x.id,x.name]));if(results[0].data.some(x=>x.id===previous))$("#hoursBarber").value=previous;await loadHours();
@@ -204,4 +204,23 @@ $("#hoursForm").onsubmit=async e=>{
  if(error)throw Error();if(data.length){status.textContent="El horario coincide con otro turno.";return;}
  const result=await authClient.from("barber_hours").insert({barber_id:b,weekday,opens,closes});if(result.error)throw Error();await loadHours();
  }catch{status.textContent="No se pudo guardar el horario.";}finally{btn.disabled=false;}
+};
+
+let editingItem=null;
+function openCatalogEdit(table,shop,x){
+ editingItem={table,shop,id:x.id};
+ $("#editName").value=x.name;
+ $("#editServiceFields").hidden=table!=="services";
+ for(const id of ["#editPrice","#editCurrency","#editDuration"])$(id).disabled=table!=="services";
+ $("#editPrice").value=x.price??0;$("#editCurrency").value=x.currency??"USD";$("#editDuration").value=x.duration_minutes??30;
+ $("#editStatus").textContent="";$("#editCatalogDialog").showModal();
+}
+$("#editCatalogClose").onclick=()=>$("#editCatalogDialog").close();
+$("#editCatalogForm").onsubmit=async e=>{
+ e.preventDefault();const item=editingItem,btn=e.currentTarget.querySelector('[type="submit"]'),status=$("#editStatus");
+ if(!item)return;
+ const name=$("#editName").value.trim();if(!name){status.textContent="Escribe un nombre.";return;}
+ const fields={name};if(item.table==="services")Object.assign(fields,{price:Number($("#editPrice").value),currency:$("#editCurrency").value,duration_minutes:Number($("#editDuration").value)});
+ btn.disabled=true;
+ try{const {data,error}=await authClient.from(item.table).update(fields).eq("id",item.id).eq("barbershop_id",item.shop).select("id");if(error||data.length!==1)throw Error();$("#editCatalogDialog").close();await ownerCatalog();}catch{status.textContent="No se pudo guardar el cambio.";}finally{btn.disabled=false;}
 };
