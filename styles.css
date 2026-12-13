@@ -29,3 +29,6 @@ dialog{border:1px solid #333;border-radius:16px;background:#111;color:white;widt
 .demo-note{font-size:10px;color:#c2ad70;line-height:1.4}.dialog-shell .primary-button{margin-top:7px}
 .empty{padding:20px;border:1px dashed #333;border-radius:10px;color:#999;font-size:12px;line-height:1.6}
 @media(min-width:600px){.hero{padding-top:80px;padding-bottom:65px}.shop-list{grid-template-columns:1fr 1fr}.shop-card{height:100%}}
+
+/* Mobile form layout */
+.dialog-shell form{display:grid;gap:10px;min-width:0}.dialog-shell form[hidden]{display:none}.dialog-shell input:not([type=radio]):not([type=checkbox]),.dialog-shell select,.dialog-shell textarea{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:#1c1c1c;color:var(--white);border:1px solid #393939;border-radius:8px;padding:12px;font:16px 'DM Sans',sans-serif;color-scheme:dark}.dialog-shell input[type=date]{appearance:none;-webkit-appearance:none;min-height:46px}.dialog-shell input[type=date]::-webkit-date-and-time-value{text-align:left}.dialog-shell form label{display:block;color:#bbb;font-size:13px}.dialog-shell form .primary-button{width:100%;min-height:44px}.dialog-shell{min-width:0;overflow-wrap:anywhere}.dialog-shell button:not(.close-button){min-height:44px}.dialog-shell details{min-width:0}.dialog-shell summary{cursor:pointer;padding:10px 0}
