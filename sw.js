@@ -1,5 +1,5 @@
-const CACHE="filo-pwa-v06";
-const ASSETS=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./assets/filo-icon.svg"];
+const CACHE="filo-pwa-v07";
+const ASSETS=["./","./index.html","./styles.css","./app.js?v=6","./manifest.webmanifest","./assets/filo-icon.svg"];
 self.addEventListener("install",e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:"reload"})));await self.skipWaiting();})()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("filo-pwa-")&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
 self.addEventListener("fetch",e=>{
