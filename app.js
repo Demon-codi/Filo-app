@@ -35,11 +35,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigat
 
 const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");
 async function accountState(user){
- $("#businessBtn").hidden=true;
+ $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
  $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
- if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;}catch{}}
+ if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;if(!error&&data.role==="admin"&&!$("#logoutBtn").hidden)$("#adminBtn").hidden=false;}catch{}}
 }
 async function openAccount(){
  $("#accountDialog").showModal();
@@ -264,7 +264,43 @@ async function loadSubscription(){
  const lines=[["Inicio de prueba",fmt(data.trial_started_at)],["Fin de prueba",fmt(data.trial_ends_at)],["Vigencia pagada",data.paid_until?fmt(data.paid_until):"Sin renovación registrada"]];
  if(!data.suspended&&Math.max(trial,paid)>now)lines.push(["Días restantes",Math.ceil((Math.max(trial,paid)-now)/86400000)]);
  for(const [label,value] of lines){const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b,document.createTextNode(String(value)));out.append(p);}
- const note=document.createElement("p");note.textContent="Estado informativo. Los cobros y el bloqueo por vencimiento aún no están habilitados.";out.append(note);
+ const note=document.createElement("p");note.textContent="Las nuevas reservas se bloquean al vencer la suscripción. Los pagos se verifican manualmente.";out.append(note);
  }catch{if(req===subscriptionRequest)status.textContent="No se pudo consultar la suscripción.";}
 }
 $("#subscriptionRefresh").onclick=loadSubscription;
+
+let adminRequest=0;
+async function requireAdmin(){
+ const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error("Acceso denegado");
+ const {data:p,error:pe}=await authClient.from("profiles").select("role").eq("id",u.user.id).single();if(pe||p.role!=="admin")throw Error("Acceso denegado");
+}
+$("#adminBtn").onclick=async()=>{
+ try{await requireAdmin();const {data,error}=await authClient.from("barbershops").select("id,name,active").order("name");if(error)throw error;
+ options($("#adminShop"),data.map(x=>[x.id,x.name+(x.active?"":" (inactiva)")]));$("#accountDialog").close();$("#adminDialog").showModal();await loadAdmin();
+ }catch{$("#accountStatus").textContent="No se pudo acceder a FILO ADMIN.";}
+};
+$("#adminClose").onclick=()=>{adminRequest++;$("#adminDialog").close();$("#adminPayments").replaceChildren();$("#adminDetails").replaceChildren();$("#renewalForm").reset();};
+async function loadAdmin(){
+ const req=++adminRequest,shop=$("#adminShop").value,status=$("#adminStatus"),details=$("#adminDetails"),payments=$("#adminPayments"),form=$("#renewalForm");
+ details.replaceChildren();payments.replaceChildren();form.hidden=true;status.textContent="Consultando…";
+ if(!shop){status.textContent="No hay barberías.";return;}
+ try{await requireAdmin();const [s,p]=await Promise.all([authClient.from("shop_subscriptions").select("trial_ends_at,paid_until,suspended").eq("barbershop_id",shop).maybeSingle(),authClient.from("subscription_payments").select("amount,currency,reference,recorded_at,period_end").eq("barbershop_id",shop).order("recorded_at",{ascending:false}).limit(50)]);
+ if(req!==adminRequest)return;if(s.error||p.error)throw Error();
+ const fmt=x=>new Date(x).toLocaleString("es-VE",{timeZone:"America/Caracas"});
+ status.textContent=s.data?"Suscripción consultada":"Barbería sin suscripción iniciada";
+ if(s.data){const x=s.data;details.textContent=(x.suspended?"Suspendida":Math.max(Date.parse(x.trial_ends_at),Date.parse(x.paid_until)||0)>Date.now()?"Vigente":"Vencida")+" · Fin de prueba: "+fmt(x.trial_ends_at)+" · Pagado hasta: "+(x.paid_until?fmt(x.paid_until):"Sin pagos");form.hidden=false;}
+ for(const x of p.data){const el=document.createElement("p");el.textContent=x.currency+" "+x.amount+" · "+x.reference+" · "+fmt(x.recorded_at)+" · Hasta "+fmt(x.period_end);payments.append(el);}
+ if(!p.data.length)payments.textContent="Sin pagos registrados.";
+ }catch{if(req===adminRequest)status.textContent="No se pudieron consultar los datos administrativos.";}
+}
+$("#adminShop").onchange=()=>{$("#renewalForm").reset();loadAdmin();};
+$("#adminRefresh").onclick=loadAdmin;
+$("#renewalForm").onsubmit=async e=>{
+ e.preventDefault();const shop=$("#adminShop").value,amount=$("#renewAmount").value,currency=$("#renewCurrency").value,reference=$("#renewReference").value.trim(),btn=e.currentTarget.querySelector("button");
+ if(!shop||!reference||!window.confirm("¿Confirmas que recibiste "+currency+" "+amount+" para esta barbería?"))return;
+ btn.disabled=true;$("#adminShop").disabled=true;$("#adminClose").disabled=true;
+ try{await requireAdmin();const {error}=await authClient.rpc("filo_record_renewal",{p_shop:shop,p_amount:amount,p_currency:currency,p_reference:reference});if(error){$("#adminStatus").textContent=error.code==="23505"?"Referencia ya registrada.":"No se pudo confirmar el registro. Consulta el historial antes de reintentar.";return;}
+ e.target.reset();await loadAdmin();$("#adminStatus").textContent="Renovación registrada.";
+ }catch{$("#adminStatus").textContent="No se pudo confirmar el registro. Consulta el historial antes de reintentar.";}
+ finally{btn.disabled=false;$("#adminShop").disabled=false;$("#adminClose").disabled=false;}
+};
