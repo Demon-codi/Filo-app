@@ -252,13 +252,14 @@ async function loadStats(){
  status.textContent="Calculando…";
  try{
  const rows=[];for(let offset=0;;offset+=500){
- const {data,error}=await authClient.from("bookings").select("id,status,price,currency,service_id,services(name)").eq("barbershop_id",shop).gte("appointment_at",start).lt("appointment_at",end).order("id").range(offset,offset+499);
+ const {data,error}=await authClient.from("bookings").select("id,status,price,currency,service_id,services(name),barber_id,barbers(name)").eq("barbershop_id",shop).gte("appointment_at",start).lt("appointment_at",end).order("id").range(offset,offset+499);
  if(req!==statsRequest)return;if(error)throw Error();rows.push(...data);if(data.length<500)break;
  }
- const counts={pending:0,confirmed:0,cancelled:0,completed:0},money={USD:0},popular=new Map();
- for(const x of rows){counts[x.status]=(counts[x.status]||0)+1;if(x.status==="completed"){if(x.currency in money)money[x.currency]+=Math.round(Number(x.price)*100);const item=popular.get(x.service_id)||{name:x.services?.name||"Servicio",count:0};item.count++;popular.set(x.service_id,item);}}
+ const counts={pending:0,confirmed:0,cancelled:0,completed:0},money={USD:0},popular=new Map(),performance=new Map();
+ for(const x of rows){counts[x.status]=(counts[x.status]||0)+1;const worker=performance.get(x.barber_id)||{name:x.barbers?.name||"Barbero",total:0,completed:0,cancelled:0,cents:0};worker.total++;if(x.status==="cancelled")worker.cancelled++;if(x.status==="completed"){worker.completed++;if(x.currency==="USD")worker.cents+=Math.round(Number(x.price)*100);}performance.set(x.barber_id,worker);if(x.status==="completed"){if(x.currency in money)money[x.currency]+=Math.round(Number(x.price)*100);const item=popular.get(x.service_id)||{name:x.services?.name||"Servicio",count:0};item.count++;popular.set(x.service_id,item);}}
  const lines=[["Total de citas",rows.length],["Pendientes",counts.pending],["Confirmadas",counts.confirmed],["Canceladas",counts.cancelled],["Completadas",counts.completed],["Facturación estimada USD (referencia)",(money.USD/100).toFixed(2)],["Servicios más realizados",[...popular.values()].sort((a,b)=>b.count-a.count).slice(0,5).map(x=>x.name+" ("+x.count+")").join(", ")||"Sin servicios completados"]];
  for(const [label,value] of lines){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(String(value)));out.append(p);}
+ const heading=document.createElement("h3");heading.textContent="Rendimiento por barbero";out.append(heading);for(const worker of [...performance.values()].sort((a,b)=>b.completed-a.completed||a.name.localeCompare(b.name))){const p=document.createElement("p");p.textContent=worker.name+" · "+worker.total+" citas · "+worker.completed+" completadas · "+worker.cancelled+" canceladas · $"+(worker.cents/100).toFixed(2)+" estimados";out.append(p);}if(!performance.size){const p=document.createElement("p");p.textContent="Sin citas en este período.";out.append(p);}
  status.textContent="Importes estimados de citas completadas; no representan pagos verificados.";
  }catch{if(req===statsRequest)status.textContent="No se pudieron calcular las estadísticas.";}
 }
