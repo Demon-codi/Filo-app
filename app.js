@@ -74,7 +74,7 @@ $("#authForm").addEventListener("submit",async e=>{
  }catch{$("#accountStatus").textContent="Error de conexión.";}
  finally{$("#authPassword").value="";buttons.forEach(b=>b.disabled=false);}
 });
-$("#logoutBtn").onclick=async()=>{try{let pushWarning=false;try{await disableDevicePush();}catch{pushWarning=true;try{const reg=await navigator.serviceWorker?.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub)await sub.unsubscribe();}catch{}}const {error}=await authClient.auth.signOut({scope:"local"});if(error)throw error;favoritesRevision++;bookingsRevision++;$("#messageDialog").close();$("#messageBody").replaceChildren();accountState(null);loadCatalog();if(pushWarning)$("#accountStatus").textContent="Sesión cerrada. No se pudo confirmar la desactivación de todos los avisos.";}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
+$("#logoutBtn").onclick=async()=>{try{let pushWarning=false;try{await disableDevicePush();}catch{pushWarning=true;try{const reg=await navigator.serviceWorker?.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub)await sub.unsubscribe();}catch{}}const {error}=await authClient.auth.signOut({scope:"local"});if(error)throw error;favoritesRevision++;bookingsRevision++;clearBusinessPanel();$("#businessDialog").close();$("#messageDialog").close();$("#messageBody").replaceChildren();accountState(null);loadCatalog();if(pushWarning)$("#accountStatus").textContent="Sesión cerrada. No se pudo confirmar la desactivación de todos los avisos.";}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
 
 loadCatalog();
 
@@ -144,13 +144,17 @@ async function loadBookings(){
  }catch{if(revision!==bookingsRevision)return;showMessage("Error","No se pudieron consultar tus citas.");}
 }
 
-$("#businessClose").onclick=()=>{$("#businessList").replaceChildren();$("#businessDialog").close();};
+let businessOpenRevision=0;
+function clearBusinessPanel(){businessOpenRevision++;agendaRequest++;catalogRequest++;hoursRequest++;statsRequest++;subscriptionRequest++;blocksRevision++;for(const id of ["businessList","ownerBarbers","ownerServices","hoursList","blocksList","statsResults","subscriptionDetails","businessShop","hoursBarber","agendaBarber"])document.getElementById(id).replaceChildren();for(const id of ["businessStatus","catalogStatus","hoursStatus","blocksStatus","statsStatus","subscriptionStatus","shopImageStatus","agendaStatus"])document.getElementById(id).textContent="";$("#shopImageFile").value="";}
+$("#businessClose").onclick=()=>{$("#businessDialog").close();};
+$("#businessDialog").addEventListener("close",()=>{if(!$("#businessDialog").open)clearBusinessPanel();});
 $("#businessBtn").onclick=async()=>{
+ const revision=++businessOpenRevision;
  try{
- const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();
- const {data,error}=await authClient.from("barbershops").select("id,name").eq("owner_id",u.user.id).order("name");if(error)throw error;
+ const {data:u,error:ue}=await authClient.auth.getUser();if(revision!==businessOpenRevision)return;if(ue||!u.user)throw Error();
+ const {data,error}=await authClient.from("barbershops").select("id,name").eq("owner_id",u.user.id).order("name");if(revision!==businessOpenRevision)return;if(error)throw error;
  $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await Promise.all([businessAgenda(),ownerCatalog(),loadStats(),loadSubscription()]);
- }catch{$("#accountStatus").textContent="No se pudo abrir FILO Business.";}
+ }catch{if(revision!==businessOpenRevision)return;$("#accountStatus").textContent="No se pudo abrir FILO Business.";}
 };
 let agendaRequest=0;
 async function businessAgenda(){
