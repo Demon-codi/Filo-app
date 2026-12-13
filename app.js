@@ -35,11 +35,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigat
 
 const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");
 async function accountState(user){
- $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;
+ $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;$("#applyShopBtn").hidden=true;
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
  $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
- if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;if(!error&&data.role==="admin"&&!$("#logoutBtn").hidden)$("#adminBtn").hidden=false;}catch{}}
+ if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;if(!error&&data.role==="admin"&&!$("#logoutBtn").hidden)$("#adminBtn").hidden=false;if(!error&&["customer","owner"].includes(data.role)&&!$("#logoutBtn").hidden)$("#applyShopBtn").hidden=false;}catch{}}
 }
 async function openAccount(){
  $("#accountDialog").showModal();
@@ -276,7 +276,7 @@ async function requireAdmin(){
 }
 $("#adminBtn").onclick=async()=>{
  try{await requireAdmin();const {data,error}=await authClient.from("barbershops").select("id,name,active").order("name");if(error)throw error;
- options($("#adminShop"),data.map(x=>[x.id,x.name+(x.active?"":" (inactiva)")]));$("#accountDialog").close();$("#adminDialog").showModal();await loadAdmin();
+ options($("#adminShop"),data.map(x=>[x.id,x.name+(x.active?"":" (inactiva)")]));$("#accountDialog").close();$("#adminDialog").showModal();await Promise.all([loadAdmin(),loadQueue()]);
  }catch{$("#accountStatus").textContent="No se pudo acceder a FILO ADMIN.";}
 };
 $("#adminClose").onclick=()=>{adminRequest++;$("#adminDialog").close();$("#adminPayments").replaceChildren();$("#adminDetails").replaceChildren();$("#renewalForm").reset();};
@@ -318,3 +318,24 @@ $("#adminActionForm").onsubmit=async e=>{
  }catch{$("#adminStatus").textContent="No se pudo confirmar la operación. Actualiza el historial antes de reintentar.";}
  finally{controls.forEach(x=>x.disabled=false);}
 };
+
+$("#applyShopBtn").onclick=()=>{$("#accountDialog").close();$("#applyShopDialog").showModal();loadMyApplications();};
+$("#applyShopClose").onclick=()=>$("#applyShopDialog").close();
+async function loadMyApplications(){
+ const out=$("#myApplications"),status=$("#applyShopStatus"),form=$("#applyShopForm");out.replaceChildren();form.hidden=true;
+ try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();const {data,error}=await authClient.from("shop_applications").select("name,status,reason").eq("applicant_id",u.user.id).order("created_at",{ascending:false});if(error)throw error;
+ for(const x of data){const p=document.createElement("p");p.textContent=x.name+" · "+({pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"}[x.status])+(x.reason?" · "+x.reason:"");out.append(p);}
+ form.hidden=data.some(x=>x.status==="pending");status.textContent=form.hidden?"Tu solicitud está en revisión.":"Puedes solicitar la incorporación de una barbería.";
+ }catch{status.textContent="No se pudieron consultar tus solicitudes.";}
+}
+$("#applyShopForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button");btn.disabled=true;try{const {error}=await authClient.from("shop_applications").insert({name:$("#applyName").value.trim(),address:$("#applyAddress").value.trim(),phone:$("#applyPhone").value.trim(),currency:$("#applyCurrency").value});if(error)throw error;e.target.reset();await loadMyApplications();}catch{$("#applyShopStatus").textContent="No se pudo confirmar el envío. Consulta tus solicitudes antes de reintentar.";}finally{btn.disabled=false;}};
+let queueRequest=0;
+async function loadQueue(){
+ const req=++queueRequest,out=$("#applicationQueue");out.textContent="Consultando…";
+ try{await requireAdmin();const {data,error}=await authClient.from("shop_applications").select("id,name,address,phone,currency,created_at").eq("status","pending").order("created_at").limit(100);if(req!==queueRequest)return;if(error)throw error;out.replaceChildren();
+ for(const x of data){const card=document.createElement("article"),p=document.createElement("p");p.textContent=x.name+" · "+x.address+" · "+x.phone+" · "+x.currency;card.append(p);const reason=document.createElement("input");reason.placeholder="Motivo de la decisión";reason.maxLength=500;reason.setAttribute("aria-label","Motivo");card.append(reason);const buttons=[];
+ for(const [approve,label] of [[true,"Aprobar"],[false,"Rechazar"]]){const b=document.createElement("button");b.type="button";b.className="primary-button";b.textContent=label;buttons.push(b);b.onclick=async()=>{if(!reason.value.trim()||!window.confirm(label+" solicitud de "+x.name+"?"))return;buttons.forEach(y=>y.disabled=true);try{await requireAdmin();const {error}=await authClient.rpc("filo_review_application",{p_id:x.id,p_approve:approve,p_reason:reason.value.trim()});if(error)throw error;await loadQueue();const {data:shops,error:se}=await authClient.from("barbershops").select("id,name,active").order("name");if(!se){options($("#adminShop"),shops.map(y=>[y.id,y.name+(y.active?"":" (inactiva)")]));await loadAdmin();}loadCatalog();}catch{$("#adminStatus").textContent="No se pudo confirmar la decisión. Actualiza las solicitudes.";buttons.forEach(y=>y.disabled=false);}};card.append(b);}out.append(card);}
+ if(!data.length)out.textContent="No hay solicitudes pendientes.";
+ }catch{if(req===queueRequest)out.textContent="No se pudieron consultar las solicitudes.";}
+}
+$("#queueRefresh").onclick=loadQueue;
