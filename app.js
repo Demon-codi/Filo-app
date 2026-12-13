@@ -74,7 +74,7 @@ $("#authForm").addEventListener("submit",async e=>{
  }catch{$("#accountStatus").textContent="Error de conexión.";}
  finally{$("#authPassword").value="";buttons.forEach(b=>b.disabled=false);}
 });
-$("#logoutBtn").onclick=async()=>{try{await disableDevicePush();const {error}=await authClient.auth.signOut();if(error)throw error;accountState(null);loadCatalog();}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
+$("#logoutBtn").onclick=async()=>{try{let pushWarning=false;try{await disableDevicePush();}catch{pushWarning=true;try{const reg=await navigator.serviceWorker?.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub)await sub.unsubscribe();}catch{}}const {error}=await authClient.auth.signOut({scope:"local"});if(error)throw error;accountState(null);loadCatalog();if(pushWarning)$("#accountStatus").textContent="Sesión cerrada. No se pudo confirmar la desactivación de todos los avisos.";}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
 
 loadCatalog();
 
