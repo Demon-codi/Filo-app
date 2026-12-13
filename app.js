@@ -122,7 +122,7 @@ $("#bookingForm").addEventListener("submit",async e=>{
 });
 async function loadBookings(){
  try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){await openAccount();return;}
- const {data,error}=await authClient.from("bookings").select("id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100);
+ const {data,error}=await authClient.from("bookings").select("id,barbershop_id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100);
  if(error)throw error;
  showMessage("Mis citas","");
  const out=$("#messageBody");out.style.whiteSpace="normal";
@@ -133,7 +133,7 @@ async function loadBookings(){
  const info=document.createElement("span");info.textContent=[x.services?.name,x.barbers?.name].filter(Boolean).join(" · ");
  const date=document.createElement("span");date.textContent=new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"})+" (Venezuela)";
  const price=document.createElement("strong");price.textContent="USD "+Number(x.price).toFixed(2)+" · Pago en barbería";
- card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){const cancel=document.createElement("button");cancel.type="button";cancel.className="primary-button";cancel.textContent="Cancelar cita";cancel.onclick=async()=>{if(!confirm("¿Cancelar esta cita?"))return;cancel.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:"cancelled"}).eq("id",x.id).eq("customer_id",u.user.id).in("status",["pending","confirmed"]).select("id");if(error||data.length!==1)throw error||new Error("Sin cambios");$("#messageDialog").close();await loadBookings();refreshUnread();}catch{cancel.disabled=false;alert("No se pudo cancelar la cita. Actualiza e inténtalo nuevamente.");}};card.append(cancel);}out.append(card);}
+ card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){const cancel=document.createElement("button");cancel.type="button";cancel.className="primary-button";cancel.textContent="Cancelar cita";cancel.onclick=async()=>{if(!confirm("¿Cancelar esta cita?"))return;cancel.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:"cancelled"}).eq("id",x.id).eq("customer_id",u.user.id).in("status",["pending","confirmed"]).select("id");if(error||data.length!==1)throw error||new Error("Sin cambios");$("#messageDialog").close();await loadBookings();refreshUnread();}catch{cancel.disabled=false;alert("No se pudo cancelar la cita. Actualiza e inténtalo nuevamente.");}};card.append(cancel);}if(x.status==="completed"){const rate=document.createElement("button");rate.type="button";rate.textContent="Valorar servicio";rate.onclick=()=>openReview(x);card.append(rate);}out.append(card);}
  }catch{showMessage("Error","No se pudieron consultar tus citas.");}
 }
 
@@ -427,6 +427,7 @@ async function openShopProfile(shop){
  add("p",shop.address||"Dirección no indicada");if(shop.description)add("p",shop.description);
  add("h3","Servicios y precios de referencia");for(const x of services.data)add("p",x.name+" · $"+Number(x.price).toFixed(2)+" · "+x.duration_minutes+" min");if(!services.data.length)add("p","Sin servicios disponibles.");
  add("h3","Barberos y horarios habituales");for(const x of barbers.data){add("h4",x.name);const hours=(x.barber_hours||[]).sort((a,b)=>a.weekday-b.weekday||a.opens.localeCompare(b.opens));for(const h of hours)add("p",weekdays[h.weekday]+" · "+h.opens.slice(0,5)+" – "+h.closes.slice(0,5));if(!hours.length)add("p","Horario no publicado.");}if(!barbers.data.length)add("p","Sin barberos disponibles.");
+ const reviewArea=document.createElement("section");out.append(reviewArea);loadShopReviews(shop.id,reviewArea);
  status.textContent="Horarios habituales, sujetos a disponibilidad. Pago directamente en la barbería.";book.disabled=!services.data.length||!barbers.data.length;
  }catch{if(rev===shopProfileRevision)status.textContent="No se pudo cargar el perfil. Intenta nuevamente.";}
 }
@@ -439,4 +440,14 @@ async function compressShopImage(file){
 if($("#shopImageUpload")){const upload=$("#shopImageUpload"),remove=$("#shopImageDelete"),status=$("#shopImageStatus");
  async function manageImage(deleting){const shop=$("#businessShop").value,slot=$("#shopImageSlot").value,file=$("#shopImageFile").files[0];if(!shop||!["logo","photo1","photo2","photo3","photo4"].includes(slot))return;if(!deleting&&!file){status.textContent="Selecciona una imagen.";return;}if(deleting&&!confirm("¿Eliminar esta imagen pública?"))return;upload.disabled=remove.disabled=true;status.textContent="Procesando…";try{const bucket=authClient.storage.from("filo-shop-images"),path=shop+"/"+slot+".jpg";if(deleting){const {error}=await bucket.remove([path]);if(error)throw error;}else{const blob=await compressShopImage(file);const {error}=await bucket.upload(path,blob,{contentType:"image/jpeg",cacheControl:"60",upsert:false});if(error)throw error;$("#shopImageFile").value="";}status.textContent=deleting?"Solicitud de eliminación completada.":"Imagen publicada.";}catch(e){status.textContent="No se pudo guardar el cambio. Si ya existe una imagen, elimínala antes de subir otra.";}finally{upload.disabled=remove.disabled=false;}}
  upload.onclick=()=>manageImage(false);remove.onclick=()=>manageImage(true);
+}
+
+function openReview(booking){
+ const dialog=$("#reviewDialog");if(!dialog)return;$("#messageDialog").close();$("#reviewForm").reset();$("#reviewStatus").textContent="";$("#reviewTitle").textContent="Valorar "+(booking.barbershops?.name||"barbería");dialog.showModal();
+ $("#reviewForm").onsubmit=async e=>{e.preventDefault();const button=$("#reviewSubmit");button.disabled=true;try{const {error}=await authClient.from("shop_reviews").insert({booking_id:booking.id,barbershop_id:booking.barbershop_id,rating:Number($("#reviewRating").value),comment:$("#reviewComment").value.trim()});if(error){$("#reviewStatus").textContent=error.code==="23505"?"Ya existe una reseña para esta cita.":"No se pudo publicar la reseña.";return;}dialog.close();showMessage("Gracias","Tu valoración fue publicada.");}catch{$("#reviewStatus").textContent="Error de conexión.";}finally{button.disabled=false;}};
+}
+if($("#reviewClose"))$("#reviewClose").onclick=()=>{$("#reviewDialog").close();loadBookings();};
+async function loadShopReviews(shop,area){
+ const heading=document.createElement("h3");heading.textContent="Opiniones verificadas";area.append(heading);const status=document.createElement("p");status.textContent="Cargando opiniones…";area.append(status);
+ try{const {data,error,count}=await authClient.from("shop_reviews").select("id,rating,comment,created_at",{count:"exact"}).eq("barbershop_id",shop).order("created_at",{ascending:false}).limit(20);if(error)throw error;status.textContent=count?count+" valoraciones · "+(count>20?"Últimas 20":"Todas las valoraciones"):"Todavía no hay valoraciones.";for(const review of data){const p=document.createElement("p");p.textContent="★".repeat(review.rating)+"☆".repeat(5-review.rating)+(review.comment?" · "+review.comment:"");area.append(p);}}catch{status.textContent="No se pudieron cargar las opiniones.";}
 }
