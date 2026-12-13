@@ -34,10 +34,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigat
 
 
 const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");
-function accountState(user){
+async function accountState(user){
+ $("#businessBtn").hidden=true;
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
  $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
+ if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;}catch{}}
 }
 async function openAccount(){
  $("#accountDialog").showModal();
@@ -112,3 +114,32 @@ async function loadBookings(){
  showMessage("Mis citas",data.length?data.map(x=>(x.barbershops?.name||"Barbería")+" · "+new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas"})+" · "+({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status)+" · "+x.currency+" "+x.price).join("\n"):"Todavía no tienes citas.");
  }catch{showMessage("Error","No se pudieron consultar tus citas.");}
 }
+
+$("#businessClose").onclick=()=>{$("#businessList").replaceChildren();$("#businessDialog").close();};
+$("#businessBtn").onclick=async()=>{
+ try{
+ const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();
+ const {data,error}=await authClient.from("barbershops").select("id,name").eq("owner_id",u.user.id).order("name");if(error)throw error;
+ $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await businessAgenda();
+ }catch{$("#accountStatus").textContent="No se pudo abrir FILO Business.";}
+};
+let agendaRequest=0;
+async function businessAgenda(){
+ const request=++agendaRequest,shop=$("#businessShop").value,list=$("#businessList"),status=$("#businessStatus");
+ list.replaceChildren();status.textContent="Cargando…";
+ if(!shop){status.textContent="No tienes barberías asignadas.";return;}
+ try{
+ const {data,error}=await authClient.from("bookings").select("id,appointment_at,status,price,currency,services(name),barbers(name)").eq("barbershop_id",shop).order("appointment_at",{ascending:false}).limit(100);
+ if(request!==agendaRequest)return;if(error)throw error;
+ status.textContent=data.length?data.length+" citas recientes":"No hay citas.";
+ for(const x of data){
+ const card=document.createElement("article");card.className="shop-card";const body=document.createElement("div");body.className="shop-content";
+ const p=document.createElement("p");p.textContent=(x.services?.name||"Servicio")+" · "+(x.barbers?.name||"Barbero")+" · "+new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas"})+" · "+x.currency+" "+x.price+" · "+({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status);body.append(p);
+ const actions=x.status==="pending"?[["confirmed","Confirmar"],["cancelled","Cancelar"]]:x.status==="confirmed"?[["cancelled","Cancelar"],...(new Date(x.appointment_at)<=new Date()?[["completed","Completar"]]:[])]:[];
+ for(const [next,label] of actions){const btn=document.createElement("button");btn.className="primary-button";btn.textContent=label;btn.onclick=async()=>{if(next==="cancelled"&&!window.confirm("¿Cancelar esta cita?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:next}).eq("id",x.id).eq("barbershop_id",shop).eq("status",x.status).select("id");if(error||data.length!==1)throw Error();await businessAgenda();}catch{status.textContent="No se pudo actualizar la cita. Actualiza la agenda.";btn.disabled=false;}};body.append(btn);}
+ card.append(body);list.append(card);
+ }
+ }catch{if(request===agendaRequest)status.textContent="No se pudo cargar la agenda.";}
+}
+$("#businessShop").onchange=businessAgenda;
+$("#businessRefresh").onclick=businessAgenda;
