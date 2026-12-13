@@ -58,7 +58,7 @@ $("#authForm").addEventListener("submit",async e=>{
  try{
  const signup=e.submitter?.value==="signup";
  const {data,error}=signup?await authClient.auth.signUp(credentials):await authClient.auth.signInWithPassword(credentials);
- if(error){$("#accountStatus").textContent="No se pudo completar la solicitud. Revisa tus datos e inténtalo nuevamente.";return;}
+ if(error){$("#accountStatus").textContent=({invalid_credentials:"Correo o contraseña incorrectos.",email_not_confirmed:"Confirma tu correo antes de iniciar sesión.",over_email_send_rate_limit:"Espera antes de solicitar otro correo.",over_request_rate_limit:"Demasiados intentos. Espera unos minutos."}[error.code]||"No se pudo iniciar sesión. Inténtalo más tarde.");return;}
  accountState(data.session?.user||null);
  if(signup&&!data.session)$("#accountStatus").textContent="Revisa tu correo para confirmar tu cuenta.";
  }catch{$("#accountStatus").textContent="Error de conexión.";}
