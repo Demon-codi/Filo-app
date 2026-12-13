@@ -120,7 +120,7 @@ $("#businessBtn").onclick=async()=>{
  try{
  const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();
  const {data,error}=await authClient.from("barbershops").select("id,name").eq("owner_id",u.user.id).order("name");if(error)throw error;
- $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await businessAgenda();
+ $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await Promise.all([businessAgenda(),ownerCatalog()]);
  }catch{$("#accountStatus").textContent="No se pudo abrir FILO Business.";}
 };
 let agendaRequest=0;
@@ -141,5 +141,35 @@ async function businessAgenda(){
  }
  }catch{if(request===agendaRequest)status.textContent="No se pudo cargar la agenda.";}
 }
-$("#businessShop").onchange=businessAgenda;
+$("#businessShop").onchange=()=>{businessAgenda();ownerCatalog();};
 $("#businessRefresh").onclick=businessAgenda;
+
+let catalogRequest=0;
+async function ownerCatalog(){
+ const req=++catalogRequest,shop=$("#businessShop").value,status=$("#catalogStatus");
+ for(const id of ["#ownerBarbers","#ownerServices"])$(id).replaceChildren();
+ status.textContent="Cargando…";
+ if(!shop){status.textContent="No tienes barberías asignadas.";return;}
+ try{
+ const results=await Promise.all([authClient.from("barbers").select("id,name,active").eq("barbershop_id",shop),authClient.from("services").select("id,name,price,currency,duration_minutes,active").eq("barbershop_id",shop)]);
+ if(req!==catalogRequest)return;
+ if(results.some(x=>x.error))throw Error();
+ for(const [i,table,target] of [[0,"barbers","#ownerBarbers"],[1,"services","#ownerServices"]]){
+ for(const x of results[i].data){
+ const row=document.createElement("div"),label=document.createElement("p"),btn=document.createElement("button");
+ label.textContent=x.name+(i===1?" · "+x.currency+" "+x.price+" · "+x.duration_minutes+" min":"")+(x.active?" · Activo":" · Inactivo");
+ btn.type="button";btn.textContent=x.active?"Desactivar":"Activar";
+ btn.onclick=async()=>{btn.disabled=true;try{const {data,error}=await authClient.from(table).update({active:!x.active}).eq("id",x.id).eq("barbershop_id",shop).select("id");if(error||data.length!==1)throw Error();await ownerCatalog();}catch{status.textContent="No se pudo actualizar.";btn.disabled=false;}};
+ row.append(label,btn);$(target).append(row);
+ }
+ }
+ status.textContent="Catálogo actualizado.";
+ }catch{if(req===catalogRequest)status.textContent="No se pudo cargar el catálogo.";}
+}
+async function addOwnerItem(e,table,fields){
+ e.preventDefault();const shop=$("#businessShop").value,btn=e.currentTarget.querySelector("button"),status=$("#catalogStatus");if(!shop)return;
+ const form=e.currentTarget;btn.disabled=true;
+ try{const {error}=await authClient.from(table).insert({barbershop_id:shop,...fields});if(error)throw Error();form.reset();await ownerCatalog();}catch{status.textContent="No se pudo guardar. Revisa los datos.";}finally{btn.disabled=false;}
+}
+$("#addBarber").onsubmit=e=>addOwnerItem(e,"barbers",{name:$("#newBarber").value.trim()});
+$("#addService").onsubmit=e=>addOwnerItem(e,"services",{name:$("#newService").value.trim(),price:Number($("#newPrice").value),currency:$("#newCurrency").value,duration_minutes:Number($("#newDuration").value)});
