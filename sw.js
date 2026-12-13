@@ -1,12 +1,13 @@
-const CACHE="filo-pwa-v05";
+const CACHE="filo-pwa-v06";
 const ASSETS=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./assets/filo-icon.svg"];
-self.addEventListener("install",e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.allSettled(ASSETS.map(p=>c.add(new Request(new URL(p,self.registration.scope),{cache:"reload"}))));await self.skipWaiting();})()));
+self.addEventListener("install",e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:"reload"})));await self.skipWaiting();})()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("filo-pwa-")&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
 self.addEventListener("fetch",e=>{
  if(e.request.method!=="GET"||new URL(e.request.url).origin!==self.location.origin)return;
  const allowed=ASSETS.some(p=>new URL(p,self.registration.scope).href===e.request.url);
- if(!allowed&&e.request.mode!=="navigate")return;
- e.respondWith(fetch(e.request,{cache:"no-cache"}).catch(async()=> (await caches.open(CACHE)).match(e.request.mode==="navigate"?"./index.html":e.request).then(r=>r||Response.error())));
+ const navigation=e.request.mode==="navigate"&&e.request.url.startsWith(self.registration.scope);
+ if(!allowed&&!navigation)return;
+ e.respondWith((async()=>{const c=await caches.open(CACHE);const key=navigation?new URL("index.html",self.registration.scope).href:e.request;try{const response=await fetch(e.request,{cache:"no-cache"});if(response.ok){if(allowed&&!navigation)try{await c.put(key,response.clone());}catch{}return response;}if(response.status<500)return response;}catch{}return await c.match(key)||Response.error();})());
 });
 
 self.addEventListener("push",event=>{
