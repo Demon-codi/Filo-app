@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 let deferredInstall=null;
-function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").textContent=body;$("#messageDialog").showModal();}
+function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
 async function loadCatalog(){
  const list=$("#shopList");list.textContent="Cargando barberías…";
  try{
@@ -117,9 +117,18 @@ $("#bookingForm").addEventListener("submit",async e=>{
 });
 async function loadBookings(){
  try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){await openAccount();return;}
- const {data,error}=await authClient.from("bookings").select("appointment_at,status,price,currency,barbershops(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false});
+ const {data,error}=await authClient.from("bookings").select("appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100);
  if(error)throw error;
- showMessage("Mis citas",data.length?data.map(x=>(x.barbershops?.name||"Barbería")+" · "+new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas"})+" · "+({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status)+" · "+x.currency+" "+x.price).join("\n"):"Todavía no tienes citas.");
+ showMessage("Mis citas","");
+ const out=$("#messageBody");out.style.whiteSpace="normal";
+ if(!data.length){out.textContent="Todavía no tienes citas.";return;}
+ for(const x of data){const card=document.createElement("span");card.style.cssText="display:grid;gap:8px;border:1px solid #393939;border-radius:12px;padding:14px;margin:0 0 12px;background:#1c1c1c";
+ const title=document.createElement("strong");title.style.color="#f5f5f2";title.textContent=x.barbershops?.name||"Barbería";
+ const state=document.createElement("strong");state.style.color=x.status==="confirmed"?"#d7ff45":x.status==="cancelled"?"#ffaaaa":"#ddd";state.textContent=({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status);
+ const info=document.createElement("span");info.textContent=[x.services?.name,x.barbers?.name].filter(Boolean).join(" · ");
+ const date=document.createElement("span");date.textContent=new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"})+" (Venezuela)";
+ const price=document.createElement("strong");price.textContent="USD "+Number(x.price).toFixed(2)+" · Pago en barbería";
+ card.append(title,state,info,date,price);out.append(card);}
  }catch{showMessage("Error","No se pudieron consultar tus citas.");}
 }
 
