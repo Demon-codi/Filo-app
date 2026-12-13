@@ -1,15 +1,19 @@
 const $=s=>document.querySelector(s);
 let deferredInstall=null;
 function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
+let catalogSearchRevision=0;
+const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 async function loadCatalog(){
+ const revision=++catalogSearchRevision;
  const list=$("#shopList");list.textContent="Cargando barberías…";
  try{
  if(!authClient)throw Error("offline");
- const {data,error}=await authClient.from("barbershops").select("id,name,address,description").eq("active",true).order("name");
- if(error)throw error;
- list.replaceChildren();$("#shopCount").textContent=data.length+" lugares";
- if(!data.length){list.textContent="Todavía no hay barberías disponibles.";return;}
- for(const shop of data){
+ const {data,error}=await authClient.from("barbershops").select("id,name,address,description,city,services(name,active)").eq("active",true).order("name");
+ if(revision!==catalogSearchRevision)return;if(error)throw error;
+ const terms=normalizeSearch($("#shopSearch")?.value).split(/\s+/).filter(Boolean);const service=normalizeSearch($("#serviceSearch")?.value);const matches=data.filter(shop=>{const names=(shop.services||[]).filter(x=>x.active).map(x=>normalizeSearch(x.name));const hay=normalizeSearch([shop.name,shop.address,shop.city,shop.description,...names].join(" "));return terms.every(t=>hay.includes(t))&&(!service||names.some(n=>n.includes(service)));});
+ list.replaceChildren();$("#shopCount").textContent=matches.length+" lugares";
+ if(!matches.length){list.textContent=data.length?"No encontramos barberías con esos filtros.":"Todavía no hay barberías disponibles.";return;}
+ for(const shop of matches){
  const card=document.createElement("article");card.className="shop-card";
  const content=document.createElement("div");content.className="shop-content";
  for(const [tag,cls,value] of [["h3","shop-title",shop.name],["p","shop-meta",shop.address],["p","muted",shop.description]]){
@@ -17,8 +21,9 @@ async function loadCatalog(){
  const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
  content.append(btn);card.append(content);list.append(card);
  }
- }catch{list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=loadCatalog;list.append(retry);}
+ }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=loadCatalog;list.append(retry);}
 }
+let searchTimer;for(const id of ["#shopSearch","#serviceSearch"]){$(id)?.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadCatalog,300);});}
 $("#bookingClose").onclick=()=>$("#bookingDialog").close();
 
 $("#messageClose").onclick=()=>$("#messageDialog").close();
