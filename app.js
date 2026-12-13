@@ -117,7 +117,7 @@ $("#bookingForm").addEventListener("submit",async e=>{
 });
 async function loadBookings(){
  try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){await openAccount();return;}
- const {data,error}=await authClient.from("bookings").select("appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100);
+ const {data,error}=await authClient.from("bookings").select("id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100);
  if(error)throw error;
  showMessage("Mis citas","");
  const out=$("#messageBody");out.style.whiteSpace="normal";
@@ -128,7 +128,7 @@ async function loadBookings(){
  const info=document.createElement("span");info.textContent=[x.services?.name,x.barbers?.name].filter(Boolean).join(" · ");
  const date=document.createElement("span");date.textContent=new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"})+" (Venezuela)";
  const price=document.createElement("strong");price.textContent="USD "+Number(x.price).toFixed(2)+" · Pago en barbería";
- card.append(title,state,info,date,price);out.append(card);}
+ card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){const cancel=document.createElement("button");cancel.type="button";cancel.className="primary-button";cancel.textContent="Cancelar cita";cancel.onclick=async()=>{if(!confirm("¿Cancelar esta cita?"))return;cancel.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:"cancelled"}).eq("id",x.id).eq("customer_id",u.user.id).in("status",["pending","confirmed"]).select("id");if(error||data.length!==1)throw error||new Error("Sin cambios");$("#messageDialog").close();await loadBookings();refreshUnread();}catch{cancel.disabled=false;alert("No se pudo cancelar la cita. Actualiza e inténtalo nuevamente.");}};card.append(cancel);}out.append(card);}
  }catch{showMessage("Error","No se pudieron consultar tus citas.");}
 }
 
