@@ -19,7 +19,7 @@ async function loadCatalog(){
  for(const [tag,cls,value] of [["h3","shop-title",shop.name],["p","shop-meta",shop.address],["p","muted",shop.description]]){
  const el=document.createElement(tag);el.className=cls;el.textContent=value||"";content.append(el);}
  const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
- content.append(btn);card.append(content);list.append(card);
+ const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.onclick=()=>openShopProfile(shop);if($("#shopProfileDialog"))content.append(details);content.append(btn);card.append(content);list.append(card);
  }
  }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=loadCatalog;list.append(retry);}
 }
@@ -413,3 +413,20 @@ $("#pushDisable").onclick=async()=>{const b=$("#pushDisable");b.disabled=true;tr
 $("#pushEnable").disabled=!FILO_PUSH_PUBLIC_KEY;
 $("#pushStatus").textContent="Activa los avisos en este dispositivo.";
 $("#pushEnable").onclick=async()=>{const b=$("#pushEnable"),status=$("#pushStatus");if(!FILO_PUSH_PUBLIC_KEY)return;if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){status.textContent="Instala FILO en la pantalla de inicio o usa un navegador compatible.";return;}b.disabled=true;let sub,stage="permiso";try{if(await Notification.requestPermission()!=="granted"){status.textContent="Permiso no concedido.";return;}stage="sesión";const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();stage="servicio local";await navigator.serviceWorker.register("./sw.js");const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("WorkerTimeout")),15000))]);if(!reg?.active)throw Error("WorkerInactive");stage="suscripción iOS";sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(FILO_PUSH_PUBLIC_KEY.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0))});stage="registro en servidor";const j=sub.toJSON();const {data:existing,error:lookupError}=await authClient.from("push_subscriptions").select("id").eq("endpoint",j.endpoint).maybeSingle();if(lookupError)throw lookupError;const keys={p256dh:j.keys.p256dh,auth_key:j.keys.auth};const {error}=existing?await authClient.from("push_subscriptions").update(keys).eq("id",existing.id):await authClient.from("push_subscriptions").insert({endpoint:j.endpoint,...keys});if(error)throw error;status.textContent="Avisos activados en este dispositivo.";}catch(e){if(sub)await sub.unsubscribe().catch(()=>{});const code=String(e?.code||e?.name||"Error").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,40);status.textContent="Error en "+stage+" ("+code+").";}finally{b.disabled=false;}};
+
+let shopProfileRevision=0;
+async function openShopProfile(shop){
+ const dialog=$("#shopProfileDialog"),out=$("#shopProfileContent"),status=$("#shopProfileStatus"),book=$("#shopProfileBook"),rev=++shopProfileRevision;
+ $("#shopProfileTitle").textContent=shop.name;out.replaceChildren();status.textContent="Cargando…";book.disabled=true;dialog.showModal();
+ book.onclick=()=>{dialog.close();startBooking(shop);};
+ const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;out.append(el);};
+ try{
+ const [services,barbers]=await Promise.all([authClient.from("services").select("name,price,duration_minutes").eq("barbershop_id",shop.id).eq("active",true).order("name"),authClient.from("barbers").select("id,name,barber_hours(weekday,opens,closes)").eq("barbershop_id",shop.id).eq("active",true).order("name")]);
+ if(rev!==shopProfileRevision||!dialog.open)return;if(services.error||barbers.error)throw Error();
+ add("p",shop.address||"Dirección no indicada");if(shop.description)add("p",shop.description);
+ add("h3","Servicios y precios de referencia");for(const x of services.data)add("p",x.name+" · $"+Number(x.price).toFixed(2)+" · "+x.duration_minutes+" min");if(!services.data.length)add("p","Sin servicios disponibles.");
+ add("h3","Barberos y horarios habituales");for(const x of barbers.data){add("h4",x.name);const hours=(x.barber_hours||[]).sort((a,b)=>a.weekday-b.weekday||a.opens.localeCompare(b.opens));for(const h of hours)add("p",weekdays[h.weekday]+" · "+h.opens.slice(0,5)+" – "+h.closes.slice(0,5));if(!hours.length)add("p","Horario no publicado.");}if(!barbers.data.length)add("p","Sin barberos disponibles.");
+ status.textContent="Horarios habituales, sujetos a disponibilidad. Pago directamente en la barbería.";book.disabled=!services.data.length||!barbers.data.length;
+ }catch{if(rev===shopProfileRevision)status.textContent="No se pudo cargar el perfil. Intenta nuevamente.";}
+}
+if($("#shopProfileClose"))$("#shopProfileClose").onclick=()=>{shopProfileRevision++;$("#shopProfileDialog").close();};
