@@ -79,7 +79,9 @@ async function startBooking(shop){
  if(!s.data.length||!b.data.length){showMessage(shop.name,"No hay servicios o barberos disponibles.");return;}
  selectedShop=shop;
  $("#dialogShopName").textContent=shop.name;
- options($("#serviceSelect"),s.data.map(x=>[x.id,x.name+" · "+x.currency+" "+x.price+" · "+x.duration_minutes+" min"]));
+ let rate=null;try{const {data,error}=await authClient.rpc("filo_current_rate");if(!error&&data?.length&&Number(data[0].ves_per_usd)>0)rate=data[0];}catch{}
+ options($("#serviceSelect"),s.data.map(x=>[x.id,x.name+" · $"+Number(x.price).toFixed(2)+(rate?" · aprox. Bs. "+(Number(x.price)*Number(rate.ves_per_usd)).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):"")+" · "+x.duration_minutes+" min"]));
+ $("#dialogDescription").textContent=rate?"Última tasa registrada: Bs. "+rate.ves_per_usd+" por USD, vigente desde "+rate.value_date+". El pago en bolívares se calcula el día del corte.":"Tasa no disponible. Precio de referencia en USD; pago en bolívares el día del corte.";
  options($("#barberSelect"),b.data.map(x=>[x.id,x.name]));
  $("#dateInput").min=todayVE();$("#dateInput").value=todayVE();
  $("#bookingDialog").showModal();await refreshSlots();
