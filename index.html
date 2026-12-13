@@ -94,6 +94,17 @@
     </div>
   </dialog>
 
-  <script src="app.js"></script>
+  <dialog id="accountDialog"><div class="dialog-shell">
+<button type="button" class="close-button" id="accountClose" aria-label="Cerrar">×</button>
+<h2>Mi cuenta</h2><p id="accountStatus" role="status"></p>
+<form id="authForm">
+<label for="authEmail">Correo electrónico</label><input id="authEmail" type="email" autocomplete="email" required>
+<label for="authPassword">Contraseña</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
+<button class="primary-button" type="submit" value="login">Iniciar sesión</button>
+<button class="primary-button" type="submit" value="signup">Crear cuenta</button>
+</form><button class="primary-button" id="logoutBtn" hidden>Cerrar sesión</button>
+</div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
