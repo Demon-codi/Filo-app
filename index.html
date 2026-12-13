@@ -48,7 +48,7 @@
   <nav class="bottom-nav" aria-label="Navegación principal">
     <button class="nav-item selected" data-view="home"><span>⌂</span>Inicio</button>
     <button class="nav-item" data-view="bookings"><span>▤</span>Mis citas</button>
-    <button class="nav-item" data-view="account"><span>◯</span>Cuenta</button>
+    <button class="nav-item" data-view="favorites"><span>♡</span>Favoritas</button><button class="nav-item" data-view="account"><span>◯</span>Cuenta</button>
   </nav>
 
   <dialog id="shopProfileDialog"><div class="dialog-shell"><button type="button" class="close-button" id="shopProfileClose" aria-label="Cerrar">×</button><h2 id="shopProfileTitle">Barbería</h2><div id="shopProfileContent"></div><p id="shopProfileStatus" role="status"></p><button type="button" class="primary-button" id="shopProfileBook" disabled>Reservar cita</button></div></dialog><dialog id="reviewDialog"><form id="reviewForm" class="dialog-shell"><button type="button" class="close-button" id="reviewClose" aria-label="Cerrar">×</button><h2 id="reviewTitle">Valorar servicio</h2><label for="reviewRating">Calificación</label><select id="reviewRating" required><option value="">Selecciona estrellas</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><label for="reviewComment">Comentario público (opcional)</label><textarea id="reviewComment" maxlength="500"></textarea><p>No incluyas información personal.</p><p id="reviewStatus" role="status"></p><button id="reviewSubmit" class="primary-button" type="submit">Publicar reseña</button></form></dialog><dialog id="bookingDialog">
