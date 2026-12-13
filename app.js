@@ -120,7 +120,7 @@ $("#businessBtn").onclick=async()=>{
  try{
  const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();
  const {data,error}=await authClient.from("barbershops").select("id,name").eq("owner_id",u.user.id).order("name");if(error)throw error;
- $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await Promise.all([businessAgenda(),ownerCatalog(),loadStats()]);
+ $("#accountDialog").close();options($("#businessShop"),data.map(x=>[x.id,x.name]));$("#businessDialog").showModal();await Promise.all([businessAgenda(),ownerCatalog(),loadStats(),loadSubscription()]);
  }catch{$("#accountStatus").textContent="No se pudo abrir FILO Business.";}
 };
 let agendaRequest=0;
@@ -141,7 +141,7 @@ async function businessAgenda(){
  }
  }catch{if(request===agendaRequest)status.textContent="No se pudo cargar la agenda.";}
 }
-$("#businessShop").onchange=()=>{businessAgenda();ownerCatalog();loadStats();};
+$("#businessShop").onchange=()=>{businessAgenda();ownerCatalog();loadStats();loadSubscription();};
 $("#businessRefresh").onclick=businessAgenda;
 
 let catalogRequest=0;
@@ -247,3 +247,24 @@ async function loadStats(){
 }
 $("#statsRefresh").onclick=loadStats;
 $("#statsMonth").onchange=loadStats;
+
+let subscriptionRequest=0;
+async function loadSubscription(){
+ const req=++subscriptionRequest,shop=$("#businessShop").value,status=$("#subscriptionStatus"),out=$("#subscriptionDetails");
+ out.replaceChildren();status.textContent="Consultando…";
+ if(!shop){status.textContent="Selecciona una barbería.";return;}
+ try{
+ const {data,error}=await authClient.from("shop_subscriptions").select("trial_started_at,trial_ends_at,paid_until,suspended").eq("barbershop_id",shop).maybeSingle();
+ if(req!==subscriptionRequest)return;if(error)throw Error();
+ if(!data){status.textContent="La prueba comenzará al activar tu barbería.";return;}
+ const now=Date.now(),trial=Date.parse(data.trial_ends_at),paid=data.paid_until?Date.parse(data.paid_until):0;
+ const state=data.suspended?"Suspendida":paid>now?"Suscripción vigente":trial>now?"Prueba gratuita":"Vencida";
+ status.textContent=state;
+ const fmt=x=>new Date(x).toLocaleString("es-VE",{timeZone:"America/Caracas"});
+ const lines=[["Inicio de prueba",fmt(data.trial_started_at)],["Fin de prueba",fmt(data.trial_ends_at)],["Vigencia pagada",data.paid_until?fmt(data.paid_until):"Sin renovación registrada"]];
+ if(!data.suspended&&Math.max(trial,paid)>now)lines.push(["Días restantes",Math.ceil((Math.max(trial,paid)-now)/86400000)]);
+ for(const [label,value] of lines){const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b,document.createTextNode(String(value)));out.append(p);}
+ const note=document.createElement("p");note.textContent="Estado informativo. Los cobros y el bloqueo por vencimiento aún no están habilitados.";out.append(note);
+ }catch{if(req===subscriptionRequest)status.textContent="No se pudo consultar la suscripción.";}
+}
+$("#subscriptionRefresh").onclick=loadSubscription;
