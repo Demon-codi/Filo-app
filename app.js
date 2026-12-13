@@ -163,6 +163,7 @@ async function ownerCatalog(){
  row.append(label,btn);$(target).append(row);
  }
  }
+ const previous=$("#hoursBarber").value;options($("#hoursBarber"),results[0].data.map(x=>[x.id,x.name]));if(results[0].data.some(x=>x.id===previous))$("#hoursBarber").value=previous;await loadHours();
  status.textContent="Catálogo actualizado.";
  }catch{if(req===catalogRequest)status.textContent="No se pudo cargar el catálogo.";}
 }
@@ -173,3 +174,34 @@ async function addOwnerItem(e,table,fields){
 }
 $("#addBarber").onsubmit=e=>addOwnerItem(e,"barbers",{name:$("#newBarber").value.trim()});
 $("#addService").onsubmit=e=>addOwnerItem(e,"services",{name:$("#newService").value.trim(),price:Number($("#newPrice").value),currency:$("#newCurrency").value,duration_minutes:Number($("#newDuration").value)});
+
+const weekdays=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+let hoursRequest=0;
+async function loadHours(){
+ const req=++hoursRequest,b=$("#hoursBarber").value,list=$("#hoursList"),status=$("#hoursStatus");
+ list.replaceChildren();status.textContent="Cargando…";
+ if(!b){status.textContent="Agrega un barbero primero.";return;}
+ try{
+ const {data,error}=await authClient.from("barber_hours").select("id,weekday,opens,closes").eq("barber_id",b).order("weekday").order("opens");
+ if(req!==hoursRequest)return;if(error)throw Error();
+ status.textContent=data.length?"Días sin horario: descanso.":"Sin horarios configurados.";
+ for(const x of data){
+ const row=document.createElement("div"),p=document.createElement("p"),btn=document.createElement("button");
+ p.textContent=weekdays[x.weekday]+" · "+x.opens.slice(0,5)+" – "+x.closes.slice(0,5);
+ btn.type="button";btn.textContent="Quitar horario";
+ btn.onclick=async()=>{if(!window.confirm("¿Quitar este horario? Las citas existentes no se cancelarán."))return;btn.disabled=true;try{const {data,error}=await authClient.from("barber_hours").delete().eq("id",x.id).eq("barber_id",b).select("id");if(error||data.length!==1)throw Error();await loadHours();}catch{status.textContent="No se pudo quitar el horario.";btn.disabled=false;}};
+ row.append(p,btn);list.append(row);
+ }
+ }catch{if(req===hoursRequest)status.textContent="No se pudieron consultar los horarios.";}
+}
+$("#hoursBarber").onchange=loadHours;
+$("#hoursForm").onsubmit=async e=>{
+ e.preventDefault();const b=$("#hoursBarber").value,opens=$("#hoursOpen").value,closes=$("#hoursClose").value,weekday=Number($("#hoursDay").value),status=$("#hoursStatus"),btn=e.currentTarget.querySelector("button");
+ if(!b||opens>=closes){status.textContent="Selecciona un barbero y un horario válido.";return;}
+ btn.disabled=true;
+ try{
+ const {data,error}=await authClient.from("barber_hours").select("id").eq("barber_id",b).eq("weekday",weekday).lt("opens",closes).gt("closes",opens);
+ if(error)throw Error();if(data.length){status.textContent="El horario coincide con otro turno.";return;}
+ const result=await authClient.from("barber_hours").insert({barber_id:b,weekday,opens,closes});if(result.error)throw Error();await loadHours();
+ }catch{status.textContent="No se pudo guardar el horario.";}finally{btn.disabled=false;}
+};
