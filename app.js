@@ -282,15 +282,19 @@ $("#adminBtn").onclick=async()=>{
 $("#adminClose").onclick=()=>{adminRequest++;$("#adminDialog").close();$("#adminPayments").replaceChildren();$("#adminDetails").replaceChildren();$("#renewalForm").reset();};
 async function loadAdmin(){
  const req=++adminRequest,shop=$("#adminShop").value,status=$("#adminStatus"),details=$("#adminDetails"),payments=$("#adminPayments"),form=$("#renewalForm");
- details.replaceChildren();payments.replaceChildren();form.hidden=true;status.textContent="Consultando…";
+ details.replaceChildren();payments.replaceChildren();$("#adminEvents").replaceChildren();$("#adminActionForm").hidden=true;form.hidden=true;status.textContent="Consultando…";
  if(!shop){status.textContent="No hay barberías.";return;}
- try{await requireAdmin();const [s,p]=await Promise.all([authClient.from("shop_subscriptions").select("trial_ends_at,paid_until,suspended").eq("barbershop_id",shop).maybeSingle(),authClient.from("subscription_payments").select("amount,currency,reference,recorded_at,period_end").eq("barbershop_id",shop).order("recorded_at",{ascending:false}).limit(50)]);
- if(req!==adminRequest)return;if(s.error||p.error)throw Error();
+ try{await requireAdmin();const [s,p,h,a]=await Promise.all([authClient.from("shop_subscriptions").select("trial_ends_at,paid_until,suspended").eq("barbershop_id",shop).maybeSingle(),authClient.from("subscription_payments").select("amount,currency,reference,recorded_at,period_end").eq("barbershop_id",shop).order("recorded_at",{ascending:false}).limit(50),authClient.from("barbershops").select("active").eq("id",shop).single(),authClient.from("admin_shop_events").select("action,reason,created_at,actor_id").eq("barbershop_id",shop).order("created_at",{ascending:false}).limit(50)]);
+ if(req!==adminRequest)return;if(s.error||p.error||h.error||a.error)throw Error();
  const fmt=x=>new Date(x).toLocaleString("es-VE",{timeZone:"America/Caracas"});
  status.textContent=s.data?"Suscripción consultada":"Barbería sin suscripción iniciada";
  if(s.data){const x=s.data;details.textContent=(x.suspended?"Suspendida":Math.max(Date.parse(x.trial_ends_at),Date.parse(x.paid_until)||0)>Date.now()?"Vigente":"Vencida")+" · Fin de prueba: "+fmt(x.trial_ends_at)+" · Pagado hasta: "+(x.paid_until?fmt(x.paid_until):"Sin pagos");form.hidden=false;}
  for(const x of p.data){const el=document.createElement("p");el.textContent=x.currency+" "+x.amount+" · "+x.reference+" · "+fmt(x.recorded_at)+" · Hasta "+fmt(x.period_end);payments.append(el);}
  if(!p.data.length)payments.textContent="Sin pagos registrados.";
+ const actions=!h.data.active?[["activate","Activar"]]:s.data?[s.data.suspended?["reactivate","Reactivar"]:["suspend","Suspender"]]:[];
+ options($("#adminAction"),actions);$("#adminActionForm").hidden=!actions.length;
+ for(const x of a.data){const el=document.createElement("p");el.textContent=({activate:"Activación",suspend:"Suspensión",reactivate:"Reactivación"}[x.action]||x.action)+" · "+fmt(x.created_at)+" · "+x.reason+" · Responsable: "+x.actor_id;$("#adminEvents").append(el);}
+ if(!a.data.length)$("#adminEvents").textContent="Sin operaciones registradas.";
  }catch{if(req===adminRequest)status.textContent="No se pudieron consultar los datos administrativos.";}
 }
 $("#adminShop").onchange=()=>{$("#renewalForm").reset();loadAdmin();};
@@ -303,4 +307,14 @@ $("#renewalForm").onsubmit=async e=>{
  e.target.reset();await loadAdmin();$("#adminStatus").textContent="Renovación registrada.";
  }catch{$("#adminStatus").textContent="No se pudo confirmar el registro. Consulta el historial antes de reintentar.";}
  finally{btn.disabled=false;$("#adminShop").disabled=false;$("#adminClose").disabled=false;}
+};
+
+$("#adminActionForm").onsubmit=async e=>{
+ e.preventDefault();const shop=$("#adminShop").value,action=$("#adminAction").value,reason=$("#adminReason").value.trim(),btn=e.currentTarget.querySelector("button");
+ if(!shop||!reason||!["activate","suspend","reactivate"].includes(action)||!window.confirm("¿Confirmas esta operación administrativa?"))return;
+ const controls=[btn,$("#adminShop"),$("#adminClose"),$("#adminRefresh"),$("#renewalForm").querySelector("button")];controls.forEach(x=>x.disabled=true);
+ try{await requireAdmin();const {error}=await authClient.rpc("filo_shop_action",{p_shop:shop,p_action:action,p_reason:reason});if(error)throw error;
+ e.target.reset();await loadAdmin();$("#adminStatus").textContent="Operación registrada.";loadCatalog();
+ }catch{$("#adminStatus").textContent="No se pudo confirmar la operación. Actualiza el historial antes de reintentar.";}
+ finally{controls.forEach(x=>x.disabled=false);}
 };
