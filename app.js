@@ -32,6 +32,7 @@ function openBooking(id){
  $("#dateInput").value=d.toISOString().slice(0,10);
  $("#bookingDialog").showModal();
 }
+$("#bookingClose").onclick=()=>$("#bookingDialog").close();
 $("#bookingForm").addEventListener("submit",e=>{
  e.preventDefault();
  const service=activeShop.services[Number($("#serviceSelect").value)];
@@ -53,7 +54,7 @@ document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=
  if(view==="home"){window.scrollTo({top:0,behavior:"smooth"});return}
  if(view==="bookings"){
   const list=JSON.parse(localStorage.getItem("filo_demo_bookings")||"[]");
-  showMessage("Mis citas",list.length?list.map((x,i)=>`${i+1}. ${x.shop} · ${x.service} · ${x.date} ${x.time}`).join("\\n"):"Todavía no tienes reservas de prueba en este dispositivo.");
+  showMessage("Mis citas",list.length?list.map((x,i)=>`${i+1}. ${x.shop} · ${x.service} · ${x.date} ${x.time}`).join("\n"):"Todavía no tienes reservas de prueba en este dispositivo.");
  } else showMessage("Cuenta","El registro y el inicio de sesión se incorporarán en la siguiente etapa.");
 }));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
