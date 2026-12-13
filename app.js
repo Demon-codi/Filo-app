@@ -292,13 +292,14 @@ async function loadAdmin(){
  const req=++adminRequest,shop=$("#adminShop").value,status=$("#adminStatus"),details=$("#adminDetails"),payments=$("#adminPayments"),form=$("#renewalForm");
  details.replaceChildren();payments.replaceChildren();$("#adminEvents").replaceChildren();$("#adminActionForm").hidden=true;form.hidden=true;status.textContent="Consultando…";
  if(!shop){status.textContent="No hay barberías.";return;}
- try{await requireAdmin();const [s,p,h,a]=await Promise.all([authClient.from("shop_subscriptions").select("trial_ends_at,paid_until,suspended").eq("barbershop_id",shop).maybeSingle(),authClient.from("subscription_payments").select("amount,currency,reference,recorded_at,period_end").eq("barbershop_id",shop).order("recorded_at",{ascending:false}).limit(50),authClient.from("barbershops").select("active").eq("id",shop).single(),authClient.from("admin_shop_events").select("action,reason,created_at,actor_id").eq("barbershop_id",shop).order("created_at",{ascending:false}).limit(50)]);
+ try{await requireAdmin();const [s,p,h,a]=await Promise.all([authClient.from("shop_subscriptions").select("trial_ends_at,paid_until,suspended").eq("barbershop_id",shop).maybeSingle(),authClient.from("subscription_payments").select("amount,currency,reference,recorded_at,period_end").eq("barbershop_id",shop).order("recorded_at",{ascending:false}).limit(50),authClient.from("barbershops").select("name,active").eq("id",shop).single(),authClient.from("admin_shop_events").select("action,reason,created_at,actor_id").eq("barbershop_id",shop).order("created_at",{ascending:false}).limit(50)]);
  if(req!==adminRequest)return;if(s.error||p.error||h.error||a.error)throw Error();
  const fmt=x=>new Date(x).toLocaleString("es-VE",{timeZone:"America/Caracas"});
  status.textContent=s.data?"Suscripción consultada":"Barbería sin suscripción iniciada";
  if(s.data){const x=s.data;details.textContent=(x.suspended?"Suspendida":Math.max(Date.parse(x.trial_ends_at),Date.parse(x.paid_until)||0)>Date.now()?"Vigente":"Vencida")+" · Fin de prueba: "+fmt(x.trial_ends_at)+" · Pagado hasta: "+(x.paid_until?fmt(x.paid_until):"Sin pagos");form.hidden=false;}
  for(const x of p.data){const el=document.createElement("p");el.textContent=x.currency+" "+x.amount+" · "+x.reference+" · "+fmt(x.recorded_at)+" · Hasta "+fmt(x.period_end);payments.append(el);}
  if(!p.data.length)payments.textContent="Sin pagos registrados.";
+ const selected=$("#adminShop").selectedOptions[0];if(selected&&selected.value===shop)selected.textContent=h.data.name+(h.data.active?"":" (inactiva)");
  const actions=!h.data.active?[["activate","Activar"]]:s.data?[s.data.suspended?["reactivate","Reactivar"]:["suspend","Suspender"]]:[];
  options($("#adminAction"),actions);$("#adminActionForm").hidden=!actions.length;
  for(const x of a.data){const el=document.createElement("p");el.textContent=({activate:"Activación",suspend:"Suspensión",reactivate:"Reactivación"}[x.action]||x.action)+" · "+fmt(x.created_at)+" · "+x.reason+" · Responsable: "+x.actor_id;$("#adminEvents").append(el);}
