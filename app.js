@@ -64,7 +64,7 @@ $("#authForm").addEventListener("submit",async e=>{
  }catch{$("#accountStatus").textContent="Error de conexión.";}
  finally{$("#authPassword").value="";buttons.forEach(b=>b.disabled=false);}
 });
-$("#logoutBtn").onclick=async()=>{try{const {error}=await authClient.auth.signOut();if(error)throw error;accountState(null);}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
+$("#logoutBtn").onclick=async()=>{try{await disableDevicePush();const {error}=await authClient.auth.signOut();if(error)throw error;accountState(null);}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
 
 loadCatalog();
 
@@ -387,3 +387,17 @@ $("#recoveryForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.quer
 let blocksRevision=0;
 async function loadBlocks(){const rev=++blocksRevision,b=$("#hoursBarber").value,out=$("#blocksList"),status=$("#blocksStatus");out.replaceChildren();status.textContent="";if(!b)return;try{const {data,error}=await authClient.from("barber_blocks").select("id,starts_at,ends_at,reason").eq("barber_id",b).gt("ends_at",new Date().toISOString()).order("starts_at").limit(100);if(rev!==blocksRevision)return;if(error)throw error;for(const x of data){const card=document.createElement("div");card.className="empty";const p=document.createElement("p");const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"short",timeStyle:"short"});p.textContent=x.reason+" · "+fmt(x.starts_at)+" — "+fmt(x.ends_at);const btn=document.createElement("button");btn.type="button";btn.className="primary-button";btn.textContent="Quitar bloqueo";btn.onclick=async()=>{if(!confirm("¿Volver a habilitar este horario?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("barber_blocks").delete().eq("id",x.id).eq("barber_id",b).select("id");if(error||data.length!==1)throw Error();await loadBlocks();}catch{status.textContent="No se pudo quitar el bloqueo.";btn.disabled=false;}};card.append(p,btn);out.append(card);}if(!data.length)out.textContent="Sin bloqueos próximos.";}catch{if(rev===blocksRevision)status.textContent="No se pudieron consultar los bloqueos.";}}
 $("#blocksForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=$("#hoursBarber").value,start=$("#blockStart").value,end=$("#blockEnd").value,status=$("#blocksStatus"),btn=form.querySelector("button");if(!b||!start||!end||end<=start||new Date(end+"-04:00")<=new Date()){status.textContent="Selecciona un barbero y un intervalo válido.";return;}btn.disabled=true;try{const {error}=await authClient.from("barber_blocks").insert({barber_id:b,starts_at:new Date(start+"-04:00").toISOString(),ends_at:new Date(end+"-04:00").toISOString(),reason:$("#blockReason").value.trim()||"No disponible"});if(error){status.textContent=error.code==="23P01"||error.message==="Bloqueo incompatible con la agenda"?"El intervalo coincide con una cita o bloqueo existente.":"No se pudo bloquear el horario.";return;}form.reset();await loadBlocks();status.textContent="Horario bloqueado.";}catch{status.textContent="No se pudo confirmar el bloqueo.";}finally{btn.disabled=false;}};
+
+ // Public VAPID key will be configured only when the sending service is ready.
+const FILO_PUSH_PUBLIC_KEY="";
+async function disableDevicePush(){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window))return;
+ const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;
+ const sub=await reg.pushManager.getSubscription();if(!sub)return;
+ const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error("Sesión no disponible");
+ const {error}=await authClient.from("push_subscriptions").delete().eq("endpoint",sub.endpoint).eq("user_id",u.user.id);if(error)throw error;
+ if(!await sub.unsubscribe())throw Error("No se pudo desactivar el dispositivo");
+}
+$("#pushDisable").onclick=async()=>{const b=$("#pushDisable");b.disabled=true;try{await disableDevicePush();$("#pushStatus").textContent="Avisos desactivados en este dispositivo.";}catch{$("#pushStatus").textContent="No se pudieron desactivar los avisos.";}finally{b.disabled=false;}};
+$("#pushEnable").disabled=!FILO_PUSH_PUBLIC_KEY;
+$("#pushEnable").onclick=async()=>{const b=$("#pushEnable"),status=$("#pushStatus");if(!FILO_PUSH_PUBLIC_KEY)return;if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){status.textContent="Instala FILO en la pantalla de inicio o usa un navegador compatible.";return;}b.disabled=true;let sub;try{if(await Notification.requestPermission()!=="granted"){status.textContent="Permiso no concedido.";return;}const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)throw Error();sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:FILO_PUSH_PUBLIC_KEY});const j=sub.toJSON();const {error}=await authClient.from("push_subscriptions").upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth_key:j.keys.auth},{onConflict:"endpoint"});if(error)throw error;status.textContent="Avisos activados en este dispositivo.";}catch{if(sub)await sub.unsubscribe().catch(()=>{});status.textContent="No se pudo activar el dispositivo.";}finally{b.disabled=false;}};
