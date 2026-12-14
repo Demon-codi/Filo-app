@@ -33,20 +33,28 @@ const smtp = createServer(socket => {
 smtp.listen(2525, '0.0.0.0');
 await once(smtp, 'listening');
 
-const auth = async (path, body) => {
+const auth = async (path, body, expectedError) => {
   const r = await fetch('http://auth:9999/' + path, {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
     redirect: 'error', signal: AbortSignal.timeout(10000)
   });
   const result = await r.json();
+  if (expectedError) {
+    assert.ok(!r.ok && result.error_code===expectedError,'Unexpected registration validation');
+    return;
+  }
   assert.ok(r.ok, path + ' HTTP ' + r.status + ' ' + (result.error_code || result.code || ''));
   return result;
 };
 
 try {
+  // A 64-byte random suffix plus four 2-byte characters fits, a fifth does not.
+  await auth('signup',{email:'limit@filo.example',password:'á'.repeat(5)+process.env.LAB_PASS},'validation_failed');
+  assert.equal(mailbox.length,0);
   for (const name of ['admin', 'owner', 'alice', 'bob', 'owner2']) {
     const email = name + '@filo.example';
-    const signup = await auth('signup', {email, password: name + process.env.LAB_PASS});
+    const password=(name==='alice'?'á'.repeat(4):name)+process.env.LAB_PASS;
+    const signup = await auth('signup',{email,password});
     assert.ok(!signup.access_token, 'Email confirmation must be required');
     const message = mailbox.shift();
     assert.ok(message?.includes(email), 'Missing confirmation email');

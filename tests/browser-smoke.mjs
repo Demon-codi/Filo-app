@@ -58,6 +58,10 @@ try {
  await page.getByText('Crea una contraseña de al menos 12 caracteres.').waitFor();
  assert.equal(await page.locator('#authPassword').inputValue(),'');
  assert.equal(await page.locator('#logoutBtn').isVisible(),false);
+ await page.locator('#authPassword').fill('á'.repeat(37));
+ await page.locator('#authForm button[value="signup"]').click();
+ await page.locator('#accountStatus').getByText(/límite de 72 bytes/).waitFor();
+ assert.equal(await page.locator('#authPassword').inputValue(),'');
  await page.locator('#authPassword').fill('new-account-test');
  await page.locator('#authForm button[value="signup"]').click();
  await page.getByText('Revisa tu correo para confirmar tu cuenta.').waitFor();
@@ -71,6 +75,12 @@ try {
  await page.evaluate(()=>window.testOpenRecoveryLink());
  await page.locator('#recoveryDialog[open]').waitFor();
  assert.equal(await page.locator('#accountDialog[open]').count(),0);
+ await page.locator('#newPassword').fill('á'.repeat(37));
+ await page.locator('#recoveryForm button').click();
+ await page.locator('#recoveryStatus').getByText(/límite de 72 bytes/).waitFor();
+ await page.locator('#newPassword').fill('á'.repeat(36));
+ await page.locator('#recoveryForm button').click();
+ await page.locator('#recoveryStatus').getByText(/Elige otra contraseña/).waitFor();
  await page.locator('#newPassword').fill('updated-test-password');
  await page.locator('#recoveryForm button').click();
  await page.getByText('Contraseña actualizada correctamente.').waitFor();
