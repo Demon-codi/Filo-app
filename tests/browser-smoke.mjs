@@ -41,6 +41,9 @@ try {
  await page.locator('#serviceSearch').fill('');
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#bookingDialog[open]').waitFor();
+ const bookingDate=page.locator('#dateInput');
+ assert.match(await bookingDate.inputValue(),/^\d{4}-\d{2}-\d{2}$/);
+ assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
  await page.locator('#bookingForm button[type="submit"]').click();
