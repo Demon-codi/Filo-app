@@ -44,3 +44,10 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 ## Reanudación
 
 Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecutar primero los casos pendientes o afectados por cambios. Registrar fecha, SHA, entorno, evidencia, resultado y siguiente acción. No trasladar registros de personas, claves, archivos del laboratorio ni resultados privados a Git.
+
+### Continuación del 14 de diciembre · Autenticación y recuperación de datos
+
+- El ensayo local de copia y restauración reprodujo en una segunda base las filas sintéticas y las políticas. Queda confirmar el mecanismo de recuperación contratado para la plataforma alojada y los archivos de Storage.
+- El registro en Auth local admitió 72 bytes de contraseña y rechazó 74 con caracteres acentuados. Chromium y WebKit comprobaron los mensajes en registro y recuperación. El inicio de sesión conserva el tratamiento de las credenciales existentes.
+- Chromium actualizó la PWA de v15 a v16 y abrió la aplicación sin red. Se conservaron los once recursos locales y la caché de otra aplicación.
+- La validación de longitud no comprueba filtraciones. Para resolver este requisito se necesita un control de servidor que cubra tanto el alta como el cambio de contraseña. Consultar [protección de contraseñas](https://supabase.com/docs/guides/auth/password-security) y [extensiones de Auth](https://supabase.com/docs/guides/auth/auth-hooks) antes de decidir. No enviar contraseñas a servicios externos ni registrar sus valores.

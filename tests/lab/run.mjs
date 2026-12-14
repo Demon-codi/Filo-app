@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import {checkRestore} from './restore.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const read = name => readFileSync(resolve(dir, name), 'utf8');
@@ -20,6 +21,10 @@ function compose(args, input, capture=false) {
   const result = spawnSync('docker', ['compose', '--env-file', '/dev/null', '-f', 'compose.yaml', '-p', project, ...args], {
     cwd: dir, env: {...process.env, ...secrets}, encoding: 'utf8', input, timeout: 300000
   });
+  if (capture==='fingerprint') {
+    if (result.error || result.status !== 0) throw Error('Restore comparison failed');
+    return result.stdout.trim();
+  }
   if (capture) {
     if (result.error || result.status !== 0) throw Error('Local browser relay failed');
     return JSON.parse(result.stdout);
@@ -65,6 +70,7 @@ try {
       JSON.stringify(request),true);
     await checkBrowser({sdk,relay,password:secrets.LAB_PASS});
   }
+  if (process.argv.includes('--restore')) checkRestore(compose);
 } finally {
   compose(['down','--volumes','--timeout','5']);
   console.log('Removed ephemeral lab ' + project);

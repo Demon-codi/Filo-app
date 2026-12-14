@@ -55,3 +55,13 @@ Playwright sirve la interfaz desde memoria y sustituye la configuración del cli
 El cliente reserva, el propietario filtra la agenda y cancela, el cliente vuelve a entrar y marca el aviso como leído. El administrador descarta el segundo factor y el panel permanece cerrado. El desafío correcto del segundo factor se verifica por separado en el recorrido HTTP del laboratorio. Este modo necesita la interfaz del repositorio completo.
 
 La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El laboratorio excluye Storage y el envío push externo.
+
+## Ensayo de restauración
+
+Añadir `--restore` al comando con SDK para crear una copia lógica en formato personalizado y restaurarla mediante `pg_restore` en otra base del mismo contenedor. Al combinar opciones, colocar `--browser` antes de `--restore`.
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --restore
+```
+
+El archivo y las dos bases se mantienen en memoria temporal. Se cotejan los contenidos sintéticos de las tablas de aplicación, Auth y los esquemas de prueba presentes. También se comparan las definiciones de las políticas y se exige RLS en todas las tablas públicas. Una divergencia interrumpe la prueba. Es un ensayo lógico con los roles del clúster local. Quedan fuera la recreación de roles globales, los archivos binarios externos y las copias de la plataforma alojada.

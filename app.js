@@ -59,6 +59,17 @@ async function openAccount(){
  try{const {data,error}=await authClient.auth.getUser();if(revision!==accountRevision)return;accountState(error?null:data.user);}catch{$("#accountStatus").textContent="No se pudo conectar.";}
 }
 $("#accountClose").onclick=()=>$("#accountDialog").close();
+// Validate only new credentials. Never truncate, normalize or alter an existing password.
+function passwordProblem(password){
+ if(Array.from(password).length<12)return "Crea una contraseña de al menos 12 caracteres.";
+ if(new TextEncoder().encode(password).length>72)return "La contraseña supera el límite de 72 bytes. Los acentos y emojis pueden ocupar varios bytes.";
+ return "";
+}
+function passwordRejection(error){
+ if(error?.code==="weak_password")return "Elige otra contraseña larga, única y difícil de adivinar.";
+ if(error?.code==="same_password")return "Elige una contraseña distinta de la anterior.";
+ return "";
+}
 $("#authForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!authClient)return;
@@ -67,9 +78,10 @@ $("#authForm").addEventListener("submit",async e=>{
  const credentials={email:$("#authEmail").value.trim(),password:$("#authPassword").value};
  try{
  const signup=e.submitter?.value==="signup";
- if(signup&&credentials.password.length<12){$("#accountStatus").textContent="Crea una contraseña de al menos 12 caracteres.";return;}
+ const problem=signup&&passwordProblem(credentials.password);
+ if(problem){$("#accountStatus").textContent=problem;return;}
  const {data,error}=signup?await authClient.auth.signUp({...credentials,options:{emailRedirectTo:"https://demon-codi.github.io/Filo-app/"}}):await authClient.auth.signInWithPassword(credentials);
- if(error){$("#accountStatus").textContent=({invalid_credentials:"Correo o contraseña incorrectos.",email_not_confirmed:"Confirma tu correo antes de iniciar sesión.",over_email_send_rate_limit:"Espera antes de solicitar otro correo.",over_request_rate_limit:"Demasiados intentos. Espera unos minutos."}[error.code]||"No se pudo iniciar sesión. Inténtalo más tarde.");return;}
+ if(error){$("#accountStatus").textContent=(signup&&passwordRejection(error))||({invalid_credentials:"Correo o contraseña incorrectos.",email_not_confirmed:"Confirma tu correo antes de iniciar sesión.",over_email_send_rate_limit:"Espera antes de solicitar otro correo.",over_request_rate_limit:"Demasiados intentos. Espera unos minutos."}[error.code]||"No se pudo iniciar sesión. Inténtalo más tarde.");return;}
  accountState(data.session?.user||null);loadCatalog();
  if(signup&&!data.session)$("#accountStatus").textContent="Revisa tu correo para confirmar tu cuenta.";
  }catch{$("#accountStatus").textContent="Error de conexión.";}
@@ -440,7 +452,24 @@ $("#rateForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySel
 
 $("#forgotPassword").onclick=async()=>{const email=$("#authEmail"),btn=$("#forgotPassword"),status=$("#accountStatus");if(!email.value||!email.reportValidity())return;btn.disabled=true;try{const {error}=await authClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:"https://demon-codi.github.io/Filo-app/"});status.textContent=error?"No se pudo solicitar la recuperación. Espera unos minutos e inténtalo nuevamente.":"Si existe una cuenta con ese correo, recibirás un enlace de recuperación.";}catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}};
 if(authClient)authClient.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){setTimeout(()=>{if($("#accountDialog").open)$("#accountDialog").close();if(!$("#recoveryDialog").open)$("#recoveryDialog").showModal();},0);}});
-$("#recoveryForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button"),status=$("#recoveryStatus");btn.disabled=true;try{if($("#newPassword").value.length<12){status.textContent="Usa al menos 12 caracteres.";return;}const {error}=await authClient.auth.updateUser({password:$("#newPassword").value});if(error){status.textContent="No se pudo cambiar la contraseña. Solicita otro enlace si ha vencido.";return;}$("#newPassword").value="";$("#recoveryDialog").close();await openAccount();$("#accountStatus").textContent="Contraseña actualizada correctamente.";}catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}};
+$("#recoveryForm").onsubmit=async e=>{
+ e.preventDefault();
+ const btn=e.target.querySelector("button"),status=$("#recoveryStatus"),field=$("#newPassword");
+ const problem=passwordProblem(field.value);
+ if(problem){status.textContent=problem;return;}
+ btn.disabled=true;
+ try{
+  const {error}=await authClient.auth.updateUser({password:field.value});
+  if(error){
+   status.textContent=passwordRejection(error)||"No se pudo cambiar la contraseña. Solicita otro enlace si ha vencido.";
+   return;
+  }
+  field.value="";
+  $("#recoveryDialog").close();
+  await openAccount();
+  $("#accountStatus").textContent="Contraseña actualizada correctamente.";
+ }catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}
+};
 
 let blocksRevision=0;
 async function loadBlocks(){const rev=++blocksRevision,b=$("#hoursBarber").value,out=$("#blocksList"),status=$("#blocksStatus");out.replaceChildren();status.textContent="";if(!b)return;try{const {data,error}=await authClient.from("barber_blocks").select("id,starts_at,ends_at,reason").eq("barber_id",b).gt("ends_at",new Date().toISOString()).order("starts_at").limit(100);if(rev!==blocksRevision)return;if(error)throw error;for(const x of data){const card=document.createElement("div");card.className="empty";const p=document.createElement("p");const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"short",timeStyle:"short"});p.textContent=x.reason+" · "+fmt(x.starts_at)+" — "+fmt(x.ends_at);const btn=document.createElement("button");btn.type="button";btn.className="primary-button";btn.textContent="Quitar bloqueo";btn.onclick=async()=>{if(!confirm("¿Volver a habilitar este horario?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("barber_blocks").delete().eq("id",x.id).eq("barber_id",b).select("id");if(error||data.length!==1)throw Error();await loadBlocks();}catch{status.textContent="No se pudo quitar el bloqueo.";btn.disabled=false;}};card.append(p,btn);out.append(card);}if(!data.length)out.textContent="Sin bloqueos próximos.";}catch{if(rev===blocksRevision)status.textContent="No se pudieron consultar los bloqueos.";}}
