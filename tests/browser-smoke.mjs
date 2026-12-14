@@ -11,7 +11,7 @@ try {
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url());
  if(url.hostname==='127.0.0.1')return route.continue();
- if(url.hostname==='cdn.jsdelivr.net')return route.fulfill({contentType:'application/javascript',body:`let user=null;const shop={id:'test',name:'Barbería Ávila',address:'Centro',city:'Maturín',description:'Prueba',services:[{name:'Degradado',active:true}]};window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user}}),onAuthStateChange:()=>({}),signInWithPassword:async()=>({data:{session:{user:user={id:'customer-test',email:'test@example.com'}}},error:null}),signOut:async()=>{user=null;return {error:null}}},from:(table)=>{const q={select(){return this},eq(){return this},order(){return this},limit(){return this},is(){return this},single(){return Promise.resolve({data:{role:'customer'},error:null})},then(resolve){return Promise.resolve({data:table==='barbershops'?[shop]:[],count:0,error:null}).then(resolve)}};return q}})};`});
+ if(url.hostname==='cdn.jsdelivr.net')return route.fulfill({contentType:'application/javascript',body:`let user=null,booking=null;const slot=new Date(Date.now()+86400000).toISOString();const shop={id:'test',name:'Barbería Ávila',address:'Centro',city:'Maturín',description:'Prueba',services:[{name:'Degradado',active:true}]};window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user}}),onAuthStateChange:()=>({}),signInWithPassword:async()=>({data:{session:{user:user={id:'customer-test',email:'test@example.com'}}},error:null}),signOut:async()=>{user=null;return {error:null}}},rpc:async(name)=>({data:name==='filo_available_slots'?[{slot}]:[],error:null}),from:(table)=>{let updating=false;const q={select(){return this},eq(){return this},order(){return this},limit(){return this},in(){return this},insert(value){if(table==='bookings'){if(value.payment_method!=='at_shop')throw Error('Wrong payment method');booking={id:'booking-test',appointment_at:value.appointment_at,status:'confirmed',price:7,barbershops:{name:shop.name},services:{name:'Degradado'},barbers:{name:'Barbero prueba'}};}return Promise.resolve({error:null})},update(value){updating=true;booking.status=value.status;return this},is(){return this},single(){return Promise.resolve({data:{role:'customer'},error:null})},then(resolve){return Promise.resolve({data:table==='barbershops'?[shop]:table==='services'?[{id:'service-test',name:'Degradado',price:7,duration_minutes:40}]:table==='barbers'?[{id:'barber-test',name:'Barbero prueba'}]:table==='bookings'&&booking?[booking]:[],count:0,error:null}).then(resolve)}};return q}})};`});
  return route.abort();
  });
  await page.goto('http://127.0.0.1:8765/');
@@ -37,6 +37,20 @@ try {
  await page.locator('#messageClose').click();
  await page.locator('[data-view="favorites"]').click();
  await page.getByText('Todavía no tienes favoritas.').waitFor();
+ await page.locator('#messageClose').click();
+ await page.locator('#serviceSearch').fill('');
+ await page.locator('.shop-card .primary-button').click();
+ await page.locator('#bookingDialog[open]').waitFor();
+ await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ await page.locator('#timeSelect').selectOption({index:1});
+ await page.locator('#bookingForm button[type="submit"]').click();
+ await page.getByText('Tu cita está confirmada. Pagarás en la barbería.').waitFor();
+ await page.locator('#messageClose').click();
+ await page.locator('[data-view="bookings"]').click();
+ await page.getByRole('button',{name:'Cancelar cita'}).waitFor();
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Cancelar cita'}).click();
+ await page.getByText('Cancelada',{exact:true}).waitFor();
  await page.locator('#messageClose').click();
  await page.locator('[data-view="account"]').click();
  await page.locator('#logoutBtn').click();
