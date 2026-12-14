@@ -17,6 +17,13 @@ try {
  await page.goto('http://127.0.0.1:8765/');
  await page.locator('.shop-card').waitFor();
  assert.equal(await page.locator('.shop-card').count(),1);
+ await page.getByRole('button',{name:'Ver perfil'}).click();
+ await page.locator('#shopProfileContent').getByText('Degradado · $7.00 · 40 min').waitFor();
+ await page.locator('#shopProfileContent').getByText('Barbero prueba').waitFor();
+ await page.locator('#shopProfileBook').click();
+ await page.locator('#accountDialog[open]').waitFor();
+ assert.equal(await page.locator('#bookingDialog[open]').count(),0);
+ await page.locator('#accountClose').click();
  await page.locator('#shopSearch').fill('avila');
  await page.waitForTimeout(250);
  assert.equal(await page.locator('.shop-card').count(),1);
@@ -28,9 +35,17 @@ try {
  assert.equal(await page.locator('#accountDialog[open]').count(),0);
  await page.locator('[data-view="account"]').click();
  await page.locator('#authEmail').fill('test@example.com');
+ await page.locator('#authPassword').fill('short-pass1');
+ await page.locator('#authForm button[value="signup"]').click();
+ await page.getByText('Crea una contraseña de al menos 12 caracteres.').waitFor();
+ assert.equal(await page.locator('#authPassword').inputValue(),'');
+ assert.equal(await page.locator('#logoutBtn').isVisible(),false);
  await page.locator('#authPassword').fill('test-password-123');
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#logoutBtn').waitFor();
+ await page.locator('#applyShopBtn').waitFor();
+ assert.equal(await page.locator('#businessBtn').isVisible(),false);
+ assert.equal(await page.locator('#adminBtn').isVisible(),false);
  await page.locator('#accountClose').click();
  await page.locator('[data-view="bookings"]').click();
  await page.getByText('Todavía no tienes citas.').waitFor();
@@ -76,6 +91,8 @@ try {
  await page.locator('#authEmail').fill('owner@example.com');
  await page.locator('#authPassword').fill('test-password-123');
  await page.locator('#authForm button[value="login"]').click();
+ await page.locator('#businessBtn').waitFor();
+ assert.equal(await page.locator('#adminBtn').isVisible(),false);
  await page.locator('#businessBtn').click();
  await page.locator('#businessDialog[open]').waitFor();
  await page.locator('#businessDialog summary').filter({hasText:'Barberos y servicios'}).click();
@@ -103,6 +120,8 @@ try {
  await page.locator('#authEmail').fill('admin@example.com');
  await page.locator('#authPassword').fill('test-password-123');
  await page.locator('#authForm button[value="login"]').click();
+ await page.locator('#adminBtn').waitFor();
+ assert.equal(await page.locator('#businessBtn').isVisible(),false);
  await page.evaluate(()=>window.testAssurance('aal1'));
  page.once('dialog',d=>d.dismiss());
  await page.locator('#adminBtn').click();
@@ -129,6 +148,19 @@ try {
   assert.deepEqual(await adminAction.locator('option').evaluateAll(options=>options.map(o=>o.value)),[action]);
  }
  await checkAdminSubscription(/^Vigente\b/,'suspend');
+ // A dismissed confirmation must leave the subscription and the form intact.
+ await page.locator('#adminReason').fill('Operación cancelada');
+ const [confirmation]=await Promise.all([
+  page.waitForEvent('dialog').then(async dialog=>{
+   await dialog.dismiss();
+   return dialog.type();
+  }),
+  page.locator('#adminActionForm button').click()
+ ]);
+ assert.equal(confirmation,'confirm');
+ assert.equal(await page.locator('#adminReason').inputValue(),'Operación cancelada');
+ await page.locator('#adminRefresh').click();
+ await checkAdminSubscription(/^Vigente\b/,'suspend');
  for(const [action,status,nextAction] of [
   ['suspend',/^Suspendida\b/,'reactivate'],
   ['reactivate',/^Vigente\b/,'suspend']
@@ -145,9 +177,10 @@ try {
  page.once('dialog',d=>d.accept());
  await page.locator('#renewalForm button').click();
  await page.locator('#adminStatus').getByText('Renovación registrada.',{exact:true}).waitFor();
+ await checkAdminSubscription(/^Vigente\b.*Pagado hasta: \d/,'suspend');
  await page.locator('#adminClose').click();
  assert.equal(await page.locator('#adminPayments').textContent(),'');
  assert.equal(await page.locator('#adminDetails').textContent(),'');
  assert.deepEqual(errors,[]);
- console.log('Browser smoke checks passed: customer lifecycle, booking conflict, cancellation, logout privacy, owner panel, admin MFA, suspension, reactivation and renewal.');
+ console.log('Browser smoke checks passed: guest profile, signup validation, roles, bookings, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and renewal.');
 } finally {await browser?.close();server.kill();}
