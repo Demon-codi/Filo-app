@@ -44,7 +44,7 @@ const auth = async (path, body) => {
 };
 
 try {
-  for (const name of ['admin', 'owner', 'alice', 'bob']) {
+  for (const name of ['admin', 'owner', 'alice', 'bob', 'owner2']) {
     const email = name + '@filo.example';
     const signup = await auth('signup', {email, password: name + process.env.LAB_PASS});
     assert.ok(!signup.access_token, 'Email confirmation must be required');
@@ -55,7 +55,7 @@ try {
     const session = await auth('verify', {token_hash:token, type:'signup'});
     assert.ok(session.access_token && session.user.email === email, 'Confirmation failed');
   }
-  console.log('4 synthetic signups and email confirmations passed');
+  console.log('5 synthetic signups and email confirmations passed');
   const email = 'alice@filo.example';
   await auth('recover', {email});
   const recovery = mailbox.shift();
