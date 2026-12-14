@@ -1,6 +1,6 @@
 # Laboratorio de integración de FILO
 
-Prueba los contratos de FILO contra PostgreSQL 17.12, Supabase Auth y PostgREST reales en Docker. Las imágenes se fijan por versión y digest. Los cuatro usuarios, las credenciales, los correos y todas las transacciones se crean en una red interna desechable. No se publica ningún puerto ni se monta el directorio de trabajo en contenedores.
+Prueba los contratos de FILO contra PostgreSQL 17.12, Supabase Auth y PostgREST reales en Docker. Las imágenes se fijan por versión y digest. Los cinco usuarios, las credenciales, los correos y todas las transacciones se crean en una red interna desechable. No se publica ningún puerto ni se monta el directorio de trabajo en contenedores.
 
 ## Ejecución
 
@@ -17,7 +17,7 @@ El archivo privado se distribuye por separado a los responsables de FILO. Contie
 ## Qué se ejecuta
 
 1. PostgreSQL inicializa roles limitados. Auth aplica sus migraciones. El proceso instala las funciones de contexto de sesión para PostgREST y carga el esquema de FILO.
-2. Cuatro cuentas ficticias se registran y confirman en un buzón SMTP en memoria. Una recupera su contraseña y entra con la nueva. Solo el proceso de preparación asigna el rol administrativo a la cuenta local reservada.
+2. Cinco cuentas ficticias se registran y confirman en un buzón SMTP en memoria. Una recupera su contraseña y entra con la nueva. Solo el proceso de preparación asigna el rol administrativo a la cuenta local reservada.
 3. Los usuarios actúan por HTTP mediante sus sesiones. El administrador verifica un segundo factor TOTP antes de aprobar la solicitud de una barbería. El propietario configura barbero, servicio y horario. Se comprueban los 30 días de prueba y el catálogo público.
 4. Dos clientes intentan reservar el mismo turno en paralelo. Se exige un único éxito y un conflicto de exclusión. Se comprueban visibilidad de perfiles, citas, favoritas, suscripciones, avisos y pagos.
 5. Se verifica que suspender conserva las citas e impide reservar, que reactivar devuelve la disponibilidad y que cancelar libera el turno. Repetir una referencia en bolívares debe conservar un pago y la misma vigencia.
@@ -40,3 +40,18 @@ node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js
 ```
 
 Un adaptador local envía las rutas de Auth y REST a los contenedores correspondientes. El SDK se ejecuta en Node dentro de la red aislada y verifica inicio y cierre de sesión, rol, citas y requisito de MFA. El navegador, la persistencia del dispositivo y el envío externo requieren pruebas aparte.
+
+## Recorrido completo en navegador
+
+Desde la raíz del repositorio, instalar las dependencias del [README principal](../../README.md). Usar el esquema privado y el SDK verificado del paso anterior. Elegir el motor con `FILO_BROWSER`. Cada ejecución prepara cuentas y turnos nuevos.
+
+```sh
+FILO_BROWSER=chromium node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --browser
+FILO_BROWSER=webkit node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --browser
+```
+
+Playwright sirve la interfaz desde memoria y sustituye la configuración del cliente por un origen reservado para pruebas. Bloquea el trabajador de servicio y toda salida a Internet de la página. El SDK y la interfaz se comunican con los contenedores por entrada y salida estándar de Docker, sin publicar puertos. Las respuestas de sesión no se escriben en los registros.
+
+El cliente reserva, el propietario filtra la agenda y cancela, el cliente vuelve a entrar y marca el aviso como leído. El administrador descarta el segundo factor y el panel permanece cerrado. El desafío correcto del segundo factor se verifica por separado en el recorrido HTTP del laboratorio. Este modo necesita la interfaz del repositorio completo.
+
+La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El laboratorio excluye Storage y el envío push externo.

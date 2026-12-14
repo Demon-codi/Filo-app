@@ -173,3 +173,40 @@ assert.equal(Date.parse((await subscription()).paid_until), Date.parse(expiry));
 assert.equal((await rest(verified,'subscription_payments?select=reference')).length,1);
 assert.deepEqual(await rest(other,'subscription_payments?select=reference'),[]);
 console.log('Single VES renewal, duplicate rejection, unchanged expiry and payment privacy passed');
+
+// Two independent owners, with overlapping opening hours and distinct price lists.
+const secondOwner=await login('owner2');
+await rest(secondOwner,'shop_applications',{
+  name:'Segundo local',address:'Otra dirección de prueba',phone:'00000000001',currency:'USD'
+});
+const [pending]=await rest(secondOwner,'shop_applications?select=id');
+const secondShop=await rest(verified,'rpc/filo_review_application',{...review,p_id:pending.id});
+assert.notEqual(secondShop,shop);
+assert.equal(await role(secondOwner),'owner');
+await rest(secondOwner,'barbers',{barbershop_id:secondShop,name:'Segundo barbero'});
+await rest(secondOwner,'services',{barbershop_id:secondShop,name:'Barba',duration_minutes:30,price:5,currency:'USD'});
+const atShop='?select=id&barbershop_id=eq.'+secondShop;
+const [worker]=await rest(secondOwner,'barbers'+atShop);
+const [cut]=await rest(secondOwner,'services'+atShop);
+await rest(secondOwner,'barber_hours',{barber_id:worker.id,weekday:day.getUTCDay(),opens:'09:00',closes:'13:00'});
+await rest(bob,'bookings',{
+  customer_id:bob.user.id,barbershop_id:secondShop,barber_id:worker.id,service_id:cut.id,
+  appointment_at:initial[0].slot,payment_method:'at_shop'
+});
+assert.equal((await rest(null,'barbershops?select=id&active=eq.true')).length,2);
+for(const [session,id,count,price] of [[owner,shop,2,7],[secondOwner,secondShop,1,5]]){
+  const rows=await rest(session,'bookings?select=barbershop_id,price,services(name),barbers(name)');
+  assert.equal(rows.length,count);
+  assert.ok(rows.every(row=>row.barbershop_id===id&&row.price===price&&row.services&&row.barbers));
+  assert.deepEqual(await rest(session,'shop_subscriptions?select=barbershop_id'),[{barbershop_id:id}]);
+  assert.deepEqual(await rest(session,'subscription_payments?select=reference'),[]);
+}
+assert.equal((await slots())[0].slot,initial[0].slot);
+await action('suspend');
+const independent=await rest(bob,'rpc/filo_available_slots',{
+  p_barber:worker.id,p_service:cut.id,p_day:dayString
+});
+assert.ok(independent.length>0);
+assert.ok(!independent.some(row=>row.slot===initial[0].slot));
+await action('reactivate');
+console.log('Two-shop agenda, statistics inputs, subscription isolation and independent availability passed');

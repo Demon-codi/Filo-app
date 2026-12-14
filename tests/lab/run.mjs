@@ -16,10 +16,14 @@ if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
 const random = () => randomBytes(32).toString('hex');
 const secrets = {LAB_DB: random(), LAB_AUTH: random(), LAB_REST: random(), LAB_JWT: random(), LAB_PASS: random()};
 const project = 'filo-test-' + random().slice(0, 12);
-function compose(args, input) {
+function compose(args, input, capture=false) {
   const result = spawnSync('docker', ['compose', '--env-file', '/dev/null', '-f', 'compose.yaml', '-p', project, ...args], {
     cwd: dir, env: {...process.env, ...secrets}, encoding: 'utf8', input, timeout: 300000
   });
+  if (capture) {
+    if (result.error || result.status !== 0) throw Error('Local browser relay failed');
+    return JSON.parse(result.stdout);
+  }
   let output = (result.stdout + result.stderr).trim();
   for (const secret of Object.values(secrets)) output = output.replaceAll(secret, '[redacted]');
   if (result.error || result.status !== 0) throw Error(args[0] + ' failed: ' + output.slice(-1200));
@@ -53,6 +57,14 @@ try {
   db("UPDATE public.profiles SET role='admin' WHERE id=(SELECT id FROM auth.users WHERE email='admin@filo.example');");
   test(read('flows.mjs'));
   if (sdk) test('globalThis.self=globalThis;\n'+sdk+'\n'+read('sdk.mjs'));
+  if (process.argv[4]==='--browser') {
+    if (!sdk) throw Error('Browser mode requires the verified SDK');
+    const {checkBrowser}=await import('./browser.mjs');
+    const localFetch=read('local-fetch.mjs');
+    const relay=request=>compose(['exec','-T','runner','node','--input-type=module','-e',localFetch],
+      JSON.stringify(request),true);
+    await checkBrowser({sdk,relay,password:secrets.LAB_PASS});
+  }
 } finally {
   compose(['down','--volumes','--timeout','5']);
   console.log('Removed ephemeral lab ' + project);
