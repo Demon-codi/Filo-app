@@ -75,13 +75,15 @@ try {
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#businessBtn').click();
  await page.locator('#businessDialog[open]').waitFor();
+ await page.locator('#businessDialog summary').filter({hasText:'Barberos y servicios'}).click();
  await page.locator('#ownerBarbers').getByText('Barbero prueba · Activo').waitFor();
  await page.locator('#ownerServices').getByText(/Degradado/).waitFor();
+ await page.locator('#businessDialog summary').filter({hasText:'Estadísticas del negocio'}).click();
  await page.locator('#statsResults').getByText('Total de citas:',{exact:true}).waitFor();
  await page.locator('#businessClose').click();
  await page.waitForFunction(()=>document.querySelector('#ownerBarbers').children.length===0);
  assert.equal(await page.locator('#ownerServices').textContent(),'');
  assert.equal(await page.locator('#statsResults').textContent(),'');
  assert.deepEqual(errors,[]);
- console.log('Browser smoke checks passed: catalog, accent search, service filter, guest account gate and dialog close.');
+ console.log('Browser smoke checks passed: customer lifecycle, booking conflict, cancellation, logout privacy and owner panel.');
 } finally {await browser?.close();server.kill();}
