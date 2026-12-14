@@ -11,7 +11,7 @@ try {
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url());
  if(url.hostname==='127.0.0.1')return route.continue();
- if(url.hostname==='cdn.jsdelivr.net')return route.fulfill({contentType:'application/javascript',body:`window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:null}}),onAuthStateChange:()=>({})},from:()=>({select(){return this},eq(){return this},order(){return Promise.resolve({data:[{id:'test',name:'Barbería Ávila',address:'Centro',city:'Maturín',description:'Prueba',services:[{name:'Degradado',active:true}]}],error:null})}})})};`});
+ if(url.hostname==='cdn.jsdelivr.net')return route.fulfill({contentType:'application/javascript',body:`let user=null;const shop={id:'test',name:'Barbería Ávila',address:'Centro',city:'Maturín',description:'Prueba',services:[{name:'Degradado',active:true}]};window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user}}),onAuthStateChange:()=>({}),signInWithPassword:async()=>({data:{session:{user:user={id:'customer-test',email:'test@example.com'}}},error:null}),signOut:async()=>{user=null;return {error:null}}},from:(table)=>{const q={select(){return this},eq(){return this},order(){return this},limit(){return this},is(){return this},single(){return Promise.resolve({data:{role:'customer'},error:null})},then(resolve){return Promise.resolve({data:table==='barbershops'?[shop]:[],count:0,error:null}).then(resolve)}};return q}})};`});
  return route.abort();
  });
  await page.goto('http://127.0.0.1:8765/');
@@ -26,6 +26,21 @@ try {
  await page.locator('#accountDialog[open]').waitFor();
  await page.locator('#accountClose').click();
  assert.equal(await page.locator('#accountDialog[open]').count(),0);
+ await page.locator('[data-view="account"]').click();
+ await page.locator('#authEmail').fill('test@example.com');
+ await page.locator('#authPassword').fill('test-password-123');
+ await page.locator('#authForm button[value="login"]').click();
+ await page.locator('#logoutBtn').waitFor();
+ await page.locator('#accountClose').click();
+ await page.locator('[data-view="bookings"]').click();
+ await page.getByText('Todavía no tienes citas.').waitFor();
+ await page.locator('#messageClose').click();
+ await page.locator('[data-view="favorites"]').click();
+ await page.getByText('Todavía no tienes favoritas.').waitFor();
+ await page.locator('#messageClose').click();
+ await page.locator('[data-view="account"]').click();
+ await page.locator('#logoutBtn').click();
+ await page.locator('#authForm').waitFor();
  assert.deepEqual(errors,[]);
  console.log('Browser smoke checks passed: catalog, accent search, service filter, guest account gate and dialog close.');
 } finally {await browser?.close();server.kill();}
