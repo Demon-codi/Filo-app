@@ -1,0 +1,29 @@
+# Laboratorio de integración de FILO
+
+Prueba los contratos de FILO contra PostgreSQL 17.12, Supabase Auth y PostgREST reales en Docker. Las imágenes se fijan por versión y digest. Los cuatro usuarios, las credenciales, los correos y todas las transacciones se crean en una red interna desechable. No se publica ningún puerto ni se monta el directorio de trabajo en contenedores.
+
+## Ejecución
+
+Se necesitan Node.js 22, Docker local con Compose v2 y el archivo privado de esquema de FILO. Se probó en Linux x86-64. Desde la raíz del repositorio o del paquete privado, ejecuta
+
+```sh
+node tests/lab/run.mjs ./filo-lab-schema.sql
+```
+
+La primera ejecución descarga las imágenes. No requiere tokens, cuenta de Supabase, proyecto remoto ni claves de producción. El programa compara el SHA-256 del archivo con la versión revisada antes de crear contenedores. Cada ejecución usa un proyecto de Compose con nombre aleatorio, claves nuevas y una base temporal en memoria. Al finalizar, incluso si falla una aserción, se eliminan los contenedores, la red y los volúmenes de ese proyecto. Si el equipo se apaga abruptamente, comprueba el nombre del proyecto con `docker compose ls` antes de retirar exclusivamente los recursos huérfanos de esa ejecución.
+
+El archivo privado se distribuye por separado a los responsables de FILO. Contiene definiciones de tablas, restricciones, funciones de negocio, disparadores, índices, permisos y políticas, sin filas ni secretos. Mantén el paquete fuera de carpetas públicas. Si cambia el esquema, genera una copia revisada y actualiza su huella junto con las pruebas que justifican el cambio. Nunca uses un volcado con registros ni restaures este archivo en un proyecto de Supabase existente.
+
+## Qué se ejecuta
+
+1. PostgreSQL inicializa roles limitados. Auth aplica sus migraciones. El proceso instala las funciones de contexto de sesión para PostgREST y carga el esquema de FILO.
+2. Cuatro cuentas ficticias se registran y confirman en un buzón SMTP en memoria. Una recupera su contraseña y entra con la nueva. Solo el proceso de preparación asigna el rol administrativo a la cuenta local reservada.
+3. Los usuarios actúan por HTTP mediante sus sesiones. El administrador verifica un segundo factor TOTP antes de aprobar la solicitud de una barbería. El propietario configura barbero, servicio y horario. Se comprueban los 30 días de prueba y el catálogo público.
+4. Dos clientes intentan reservar el mismo turno en paralelo. Se exige un único éxito y un conflicto de exclusión. Se comprueban visibilidad de perfiles, citas, favoritas, suscripciones, avisos y pagos.
+5. Se verifica que suspender conserva las citas e impide reservar, que reactivar devuelve la disponibilidad y que cancelar libera el turno. Repetir una referencia en bolívares debe conservar un pago y la misma vigencia.
+
+Los importes son datos ficticios y no definen tarifas comerciales. No se ejecutan tareas programadas, consultas al BCV, envíos externos, Edge Functions, Storage, notificaciones físicas ni pagos reales. El buzón interno verifica la generación y el consumo de enlaces, sin medir la entrega a proveedores públicos.
+
+## Otras pruebas
+
+GitHub Actions ejecuta por separado `node tests/static-checks.mjs` y `node tests/browser-smoke.mjs` en Chromium y WebKit. Esos recorridos usan un cliente simulado. El laboratorio requiere el archivo privado y se ejecuta aparte.

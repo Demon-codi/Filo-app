@@ -1,0 +1,7 @@
+# Keep private test inputs and local runtime settings outside the public repository.
+filo-lab-schema.sql
+filo-lab*.zip
+.env
+.env.*
+!.env.example
+node_modules/
