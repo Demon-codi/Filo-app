@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {checkWorkerCache} from './worker-cache.mjs';
+import {checkWorkerCache,checkWorkerNotifications} from './worker-cache.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const app=read('app.js'),html=read('index.html'),worker=read('sw.js');
 new vm.Script(app,{filename:'app.js'});
@@ -17,4 +17,5 @@ const version=html.match(/app\.js\?v=\d+/)?.[0];
 assert.ok(version&&assets.includes('./'+version),'App and worker versions must match');
 for(const path of assets)assert.ok(read(path==='./'?'index.html':path).length,'Empty offline asset: '+path);
 await checkWorkerCache(workerScript);
-console.log('FILO static and offline cache checks passed');
+await checkWorkerNotifications(workerScript);
+console.log('FILO static, offline cache and notification checks passed');

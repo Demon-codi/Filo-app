@@ -1,0 +1,150 @@
+// Loaded in place of the Supabase SDK by Playwright. All state belongs to this page.
+(() => {
+  const appUrl = 'https://demon-codi.github.io/Filo-app/';
+  const shop = {
+    id: 'test', name: 'Barbería Ávila', active: true, address: 'Centro',
+    city: 'Maturín', description: 'Prueba', services: [{name: 'Degradado', active: true}]
+  };
+  const day = 86400000;
+  const date = offset => new Date(Date.now() + offset * day).toISOString();
+  const slot = date(1);
+  const payments = [];
+  const events = [];
+  let booking = null;
+  let rejectNextBooking = true;
+  let subscriptionState = 'trial';
+  window.testSubscriptionState = value => { subscriptionState = value; };
+
+  const listeners = [];
+  const roles = new Map([
+    ['test@example.com', 'customer'],
+    ['owner@example.com', 'owner'],
+    ['admin@example.com', 'admin']
+  ]);
+  let user = null;
+  let assurance = 'aal1';
+  let recoveryRequested = false;
+  let customerPassword = 'original-test-password';
+
+  function changeSession(event, email) {
+    const role = roles.get(email);
+    user = role ? {email, role, id: role + '-test'} : null;
+    assurance = 'aal1';
+    for (const listener of listeners) listener(event, user && {user});
+  }
+  window.testOpenRecoveryLink = () => {
+    if (!recoveryRequested) throw Error('No recovery request');
+    recoveryRequested = false;
+    changeSession('PASSWORD_RECOVERY', 'test@example.com');
+  };
+  window.testExternalSignOut = () => changeSession('SIGNED_OUT');
+
+  const auth = {
+    onAuthStateChange(listener) { listeners.push(listener); },
+    async getUser() { return {data: {user}}; },
+    async signUp({email, password, options}) {
+      if (email !== 'new@example.com' || password.length < 12 || options.emailRedirectTo !== appUrl)
+        throw Error('Unexpected signup');
+      return {data: {session: null}};
+    },
+    async resetPasswordForEmail(email, {redirectTo}) {
+      if (email !== 'test@example.com' || redirectTo !== appUrl) throw Error('Unexpected recovery');
+      recoveryRequested = true;
+      return {error: null};
+    },
+    async updateUser({password}) {
+      if (user?.role !== 'customer' || password.length < 12) throw Error('Unexpected password change');
+      customerPassword = password;
+      return {error: null};
+    },
+    async signInWithPassword({email, password}) {
+      const expected = roles.get(email) === 'customer' ? customerPassword : 'test-password-123';
+      if (!roles.has(email) || password !== expected) return {error: {code: 'invalid_credentials'}};
+      changeSession('SIGNED_IN', email);
+      return {data: {session: {user}}};
+    },
+    async signOut() {
+      changeSession('SIGNED_OUT');
+      return {error: null};
+    },
+    mfa: {
+      async getAuthenticatorAssuranceLevel() {
+        return {data: {currentLevel: assurance, nextLevel: 'aal2'}};
+      },
+      async listFactors() { return {data: {totp: [{id: 'test-factor', status: 'verified'}]}}; },
+      async challengeAndVerify({factorId, code}) {
+        if (user?.role !== 'admin' || factorId !== 'test-factor' || code !== '654321')
+          return {error: {message: 'Invalid test code'}};
+        assurance = 'aal2';
+        return {error: null};
+      }
+    }
+  };
+
+  async function rpc(name, args) {
+    if (name === 'filo_available_slots') return {data: [{slot}]};
+    if (name !== 'filo_shop_action' && name !== 'filo_record_renewal') return {data: []};
+    if (user?.role !== 'admin' || assurance !== 'aal2' || args.p_shop !== shop.id)
+      throw Error('Invalid admin operation');
+    if (name === 'filo_shop_action') {
+      const expected = subscriptionState === 'suspended' ? 'reactivate' : 'suspend';
+      if (!args.p_reason || args.p_action !== expected) throw Error('Invalid admin action');
+      subscriptionState = expected === 'suspend' ? 'suspended' : 'trial';
+      events.unshift({action: args.p_action, reason: args.p_reason, created_at: date(0), actor_id: user.id});
+    } else {
+      if (args.p_currency !== 'VES' || Number(args.p_amount) !== 100 || args.p_reference !== 'test-renewal')
+        throw Error('Invalid renewal');
+      if (payments.some(p => p.reference === args.p_reference)) return {error: {code: '23505'}};
+      payments.push({currency: args.p_currency, amount: args.p_amount, reference: args.p_reference,
+        recorded_at: date(0), period_end: date(60)});
+      subscriptionState = 'paid';
+    }
+    return {error: null};
+  }
+
+  function from(table) {
+    const query = {
+      async single() { return {data: table === 'barbershops' ? shop : {role: user?.role}}; },
+      async maybeSingle() {
+        if (table !== 'shop_subscriptions') return {data: null};
+        return {data: {
+          trial_started_at: date(0),
+          trial_ends_at: date(subscriptionState === 'expired' ? -1 : 30),
+          paid_until: subscriptionState === 'paid' ? payments[0]?.period_end ?? date(60) : null,
+          suspended: subscriptionState === 'suspended'
+        }};
+      },
+      async insert(value) {
+        if (table !== 'bookings') return {error: null};
+        if (value.payment_method !== 'at_shop') throw Error('Wrong payment method');
+        if (rejectNextBooking) {
+          rejectNextBooking = false;
+          return {error: {code: '23P01'}};
+        }
+        booking = {id: 'booking-test', appointment_at: value.appointment_at, status: 'confirmed', price: 7,
+          barbershops: {name: shop.name}, services: {name: 'Degradado'}, barbers: {name: 'Barbero prueba'}};
+        return {error: null};
+      },
+      update(value) {
+        if (table !== 'bookings') throw Error('Unexpected update');
+        booking.status = value.status;
+        return this;
+      },
+      then(resolve) {
+        const rows = {
+          barbershops: [shop],
+          services: [{id: 'service-test', name: 'Degradado', price: 7, duration_minutes: 40}],
+          barbers: [{id: 'barber-test', name: 'Barbero prueba', active: true}],
+          bookings: booking ? [booking] : [],
+          subscription_payments: payments,
+          admin_shop_events: events
+        };
+        resolve({data: rows[table] ?? [], count: 0, error: null});
+      }
+    };
+    for (const method of ['select', 'eq', 'order', 'limit', 'gte', 'gt', 'lt', 'range', 'in', 'is'])
+      query[method] = () => query;
+    return query;
+  }
+  window.supabase = {createClient: () => ({auth, rpc, from})};
+})();

@@ -65,3 +65,50 @@ export async function checkWorkerCache(worker) {
   assert.equal(await navigate('./'), 'offline shell');
   assert.deepEqual(writes, []);
 }
+
+// Drive the push handlers without requesting permission or sending real notifications.
+export async function checkWorkerNotifications(worker) {
+  const scope = 'https://filo.example/Filo-app/';
+  const handlers = new Map();
+  const actions = [];
+  const windows = [{url: 'https://filo.example/other/', focus: () => actions.push('other')}];
+  let notice;
+  worker.runInNewContext({
+    URL,
+    self: {
+      registration: {
+        scope,
+        async showNotification(title, options) { notice = {title, ...options}; }
+      },
+      addEventListener(name, listener) { handlers.set(name, listener); }
+    },
+    clients: {
+      async matchAll() { return windows; },
+      async openWindow(url) { actions.push(url); }
+    }
+  });
+
+  async function dispatch(type, fields) {
+    let pending;
+    handlers.get(type)({...fields, waitUntil(task) { pending = task; }});
+    assert.ok(pending, type + ' must keep the worker alive');
+    await pending;
+  }
+
+  await dispatch('push', {data: {json: () => { throw Error('Invalid JSON'); }}});
+  assert.equal(notice.title, 'FILO');
+  assert.equal(notice.body, 'Tienes una nueva notificación.');
+  assert.equal(notice.icon, scope + 'filo-icon.svg');
+  const payload = {title: 'FILO', body: 'Cita confirmada', tag: 'booking', url: 'https://other.example/'};
+  await dispatch('push', {data: {json: () => payload}});
+  assert.equal(notice.body, payload.body);
+  assert.equal(notice.tag, payload.tag);
+  assert.equal(notice.data.url, scope);
+
+  const notification = {...notice, close: () => actions.push('close')};
+  await dispatch('notificationclick', {notification});
+  assert.deepEqual(actions.splice(0), ['close', scope]);
+  windows.push({url: scope + 'index.html', focus: () => actions.push('focus')});
+  await dispatch('notificationclick', {notification});
+  assert.deepEqual(actions, ['close', 'focus']);
+}

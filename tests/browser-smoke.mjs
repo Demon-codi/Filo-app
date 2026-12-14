@@ -10,8 +10,10 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url());
- if(url.hostname==='127.0.0.1')return route.continue();
- if(url.hostname==='cdn.jsdelivr.net')return route.fulfill({contentType:'application/javascript',body:`let user=null,booking=null,rejectNextBooking=true,role='customer',subscriptionState='trial',assurance='aal2';window.testAssurance=value=>assurance=value;window.testSubscriptionState=value=>subscriptionState=value;const slot=new Date(Date.now()+86400000).toISOString();const shop={id:'test',name:'Barbería Ávila',address:'Centro',city:'Maturín',description:'Prueba',services:[{name:'Degradado',active:true}]};window.supabase={createClient:()=>({auth:{mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:assurance,nextLevel:'aal2'},error:null}),listFactors:async()=>({data:{totp:[{id:'test-factor',status:'verified'}]},error:null}),challengeAndVerify:async()=>({error:{message:'Invalid code'}})},getUser:async()=>({data:{user}}),onAuthStateChange:()=>({}),signInWithPassword:async(credentials)=>({data:{session:{user:user={id:(role=credentials.email.startsWith('admin')?'admin':credentials.email.startsWith('owner')?'owner':'customer')+'-test',email:credentials.email}}},error:null}),signOut:async()=>{user=null;return {error:null}}},rpc:async(name,args)=>{if(name==='filo_shop_action'){if(role!=='admin'||assurance!=='aal2'||args.p_shop!=='test'||!args.p_reason)throw Error('Invalid admin action');subscriptionState=args.p_action==='suspend'?'suspended':'trial';}if(name==='filo_record_renewal'){if(role!=='admin'||assurance!=='aal2'||args.p_currency!=='VES'||Number(args.p_amount)!==100||args.p_reference!=='test-renewal')throw Error('Invalid renewal');subscriptionState='paid';}return {data:name==='filo_available_slots'?[{slot}]:[],error:null}},from:(table)=>{let updating=false;const q={select(){return this},eq(){return this},order(){return this},limit(){return this},gte(){return this},gt(){return this},lt(){return this},range(){return this},maybeSingle(){return Promise.resolve({data:table==='shop_subscriptions'?{trial_started_at:new Date().toISOString(),trial_ends_at:new Date(Date.now()+(subscriptionState==='expired'?-1:30)*86400000).toISOString(),paid_until:subscriptionState==='paid'?new Date(Date.now()+60*86400000).toISOString():null,suspended:subscriptionState==='suspended'}:null,error:null})},in(){return this},insert(value){if(table==='bookings'){if(value.payment_method!=='at_shop')throw Error('Wrong payment method');if(rejectNextBooking){rejectNextBooking=false;return Promise.resolve({error:{code:'23P01'}});}booking={id:'booking-test',appointment_at:value.appointment_at,status:'confirmed',price:7,barbershops:{name:shop.name},services:{name:'Degradado'},barbers:{name:'Barbero prueba'}};}return Promise.resolve({error:null})},update(value){updating=true;booking.status=value.status;return this},is(){return this},single(){return Promise.resolve({data:table==='barbershops'?{...shop,active:true}:{role},error:null})},then(resolve){return Promise.resolve({data:table==='barbershops'?[shop]:table==='services'?[{id:'service-test',name:'Degradado',price:7,duration_minutes:40}]:table==='barbers'?[{id:'barber-test',name:'Barbero prueba',active:true}]:table==='bookings'&&booking?[booking]:[],count:0,error:null}).then(resolve)}};return q}})};`});
+ if(url.origin==='http://127.0.0.1:8765')return route.continue();
+ if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.endsWith('/supabase.js')){
+  return route.fulfill({path:'tests/fixtures/supabase.js',contentType:'application/javascript'});
+ }
  return route.abort();
  });
  await page.goto('http://127.0.0.1:8765/');
@@ -34,13 +36,36 @@ try {
  await page.locator('#accountClose').click();
  assert.equal(await page.locator('#accountDialog[open]').count(),0);
  await page.locator('[data-view="account"]').click();
- await page.locator('#authEmail').fill('test@example.com');
+ await page.locator('#authEmail').fill('new@example.com');
  await page.locator('#authPassword').fill('short-pass1');
  await page.locator('#authForm button[value="signup"]').click();
  await page.getByText('Crea una contraseña de al menos 12 caracteres.').waitFor();
  assert.equal(await page.locator('#authPassword').inputValue(),'');
  assert.equal(await page.locator('#logoutBtn').isVisible(),false);
- await page.locator('#authPassword').fill('test-password-123');
+ await page.locator('#authPassword').fill('new-account-test');
+ await page.locator('#authForm button[value="signup"]').click();
+ await page.getByText('Revisa tu correo para confirmar tu cuenta.').waitFor();
+ assert.equal(await page.locator('#authPassword').inputValue(),'');
+ assert.equal(await page.locator('#logoutBtn').isVisible(),false);
+
+ // Deliver the simulated recovery event only after the form requested the link.
+ await page.locator('#authEmail').fill('test@example.com');
+ await page.locator('#forgotPassword').click();
+ await page.getByText('Si existe una cuenta con ese correo, recibirás un enlace de recuperación.').waitFor();
+ await page.evaluate(()=>window.testOpenRecoveryLink());
+ await page.locator('#recoveryDialog[open]').waitFor();
+ assert.equal(await page.locator('#accountDialog[open]').count(),0);
+ await page.locator('#newPassword').fill('updated-test-password');
+ await page.locator('#recoveryForm button').click();
+ await page.getByText('Contraseña actualizada correctamente.').waitFor();
+ assert.equal(await page.locator('#newPassword').inputValue(),'');
+ await page.locator('#logoutBtn').click();
+ await page.locator('#authEmail').fill('test@example.com');
+ await page.locator('#authPassword').fill('original-test-password');
+ await page.locator('#authForm button[value="login"]').click();
+ await page.getByText('Correo o contraseña incorrectos.').waitFor();
+ assert.equal(await page.locator('#authPassword').inputValue(),'');
+ await page.locator('#authPassword').fill('updated-test-password');
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#logoutBtn').waitFor();
  await page.locator('#applyShopBtn').waitFor();
@@ -122,23 +147,31 @@ try {
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#adminBtn').waitFor();
  assert.equal(await page.locator('#businessBtn').isVisible(),false);
- await page.evaluate(()=>window.testAssurance('aal1'));
- page.once('dialog',d=>d.dismiss());
- await page.locator('#adminBtn').click();
- await page.waitForFunction(()=>!document.querySelector('#adminDialog').open);
- assert.equal(await page.locator('#accountDialog[open]').count(),1);
- const prompts=[];
- const rejectCode=async d=>{prompts.push(d.type());if(d.type()==='prompt')await d.accept('123456');else await d.accept();};
- page.on('dialog',rejectCode);
- await page.locator('#adminBtn').click();
- await page.waitForFunction(()=>document.querySelector('#accountDialog').open);
- await page.waitForFunction(()=>!document.querySelector('#adminDialog').open);
- for(let i=0;i<50&&prompts.length<2;i++)await page.waitForTimeout(100);
- page.off('dialog',rejectCode);
- assert.deepEqual(prompts,['prompt','alert']);
+ async function openAdminWithCode(code){
+  const [prompt]=await Promise.all([
+   page.waitForEvent('dialog').then(async dialog=>{
+    if(code===null)await dialog.dismiss();
+    else await dialog.accept(code);
+    return dialog.type();
+   }),
+   page.locator('#adminBtn').click()
+  ]);
+  assert.equal(prompt,'prompt');
+ }
+ await openAdminWithCode(null);
  assert.equal(await page.locator('#adminDialog[open]').count(),0);
- await page.evaluate(()=>window.testAssurance('aal2'));
- await page.locator('#adminBtn').click();
+ assert.equal(await page.locator('#accountDialog[open]').count(),1);
+ const [warning]=await Promise.all([
+  page.waitForEvent('dialog',dialog=>dialog.type()==='alert').then(async dialog=>{
+   await dialog.accept();
+   return dialog.message();
+  }),
+  openAdminWithCode('123456')
+ ]);
+ assert.equal(warning,'No se pudo verificar el código.');
+ assert.equal(await page.locator('#accountDialog[open]').count(),1);
+ assert.equal(await page.locator('#adminDialog[open]').count(),0);
+ await openAdminWithCode('654321');
  await page.locator('#adminDialog[open]').waitFor();
  await page.locator('#adminStatus').getByText('Suscripción consultada',{exact:true}).waitFor();
  await page.locator('#adminPayments').getByText('Sin pagos registrados.',{exact:true}).waitFor();
@@ -161,6 +194,7 @@ try {
  assert.equal(await page.locator('#adminReason').inputValue(),'Operación cancelada');
  await page.locator('#adminRefresh').click();
  await checkAdminSubscription(/^Vigente\b/,'suspend');
+ await page.locator('#adminEvents').getByText('Sin operaciones registradas.').waitFor();
  for(const [action,status,nextAction] of [
   ['suspend',/^Suspendida\b/,'reactivate'],
   ['reactivate',/^Vigente\b/,'suspend']
@@ -172,15 +206,35 @@ try {
   await checkAdminSubscription(status,nextAction);
   await page.locator('#adminStatus').getByText('Operación registrada.',{exact:true}).waitFor();
  }
- await page.locator('#renewAmount').fill('100');
- await page.locator('#renewReference').fill('test-renewal');
- page.once('dialog',d=>d.accept());
- await page.locator('#renewalForm button').click();
- await page.locator('#adminStatus').getByText('Renovación registrada.',{exact:true}).waitFor();
- await checkAdminSubscription(/^Vigente\b.*Pagado hasta: \d/,'suspend');
+ const history=page.locator('#adminEvents p');
+ assert.equal(await history.count(),2);
+ assert.match(await history.nth(0).textContent(),/^Reactivación .*Prueba automatizada/);
+ assert.match(await history.nth(1).textContent(),/^Suspensión .*Prueba automatizada/);
+ for(const status of ['Renovación registrada.','Referencia ya registrada.']){
+  await page.locator('#renewAmount').fill('100');
+  await page.locator('#renewReference').fill('test-renewal');
+  page.once('dialog',d=>d.accept());
+  await page.locator('#renewalForm button').click();
+  await page.locator('#adminStatus').getByText(status,{exact:true}).waitFor();
+  await checkAdminSubscription(/^Vigente\b.*Pagado hasta: \d/,'suspend');
+  await page.locator('#adminPayments').getByText(/VES 100 · test-renewal/).waitFor();
+ }
  await page.locator('#adminClose').click();
  assert.equal(await page.locator('#adminPayments').textContent(),'');
  assert.equal(await page.locator('#adminDetails').textContent(),'');
+ // Reopen with the verified session. External sign-out must clear the private history.
+ await page.locator('[data-view="account"]').click();
+ await page.locator('#adminBtn').click();
+ await page.locator('#adminPayments').getByText(/test-renewal/).waitFor();
+ assert.equal(await page.locator('#adminPayments p').count(),1);
+ await page.evaluate(()=>window.testExternalSignOut());
+ assert.equal(await page.locator('#adminDialog[open]').count(),0);
+ for(const id of ['adminShop','adminDetails','adminEvents','adminPayments']){
+  assert.equal(await page.locator('#'+id).textContent(),'',id);
+ }
+ await page.locator('[data-view="account"]').click();
+ await page.locator('#authForm').waitFor();
+ assert.equal(await page.locator('#adminBtn').isVisible(),false);
  assert.deepEqual(errors,[]);
- console.log('Browser smoke checks passed: guest profile, signup validation, roles, bookings, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and renewal.');
+ console.log('Browser smoke checks passed: guest profile, signup, recovery, roles, bookings, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and duplicate renewal.');
 } finally {await browser?.close();server.kill();}
