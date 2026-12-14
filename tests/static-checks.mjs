@@ -16,6 +16,24 @@ const assets=JSON.parse(assetList[1]);
 const version=html.match(/app\.js\?v=\d+/)?.[0];
 assert.ok(version&&assets.includes('./'+version),'App and worker versions must match');
 for(const path of assets)assert.ok(read(path==='./'?'index.html':path).length,'Empty offline asset: '+path);
+const sdk=html.match(/src="(https:\/\/cdn\.jsdelivr\.net[^"]+supabase\.js)"/)?.[1];
+assert.ok(sdk&&worker.includes('const SDK="'+sdk+'"'),'Worker must use the same SDK as the app');
+const sri=html.match(/integrity="(sha384-[a-zA-Z0-9+/]{64})"/)?.[1];
+assert.ok(sri&&worker.includes('integrity:"'+sri+'"'),'Offline and online SDK integrity must match');
+for(const [,asset] of html.matchAll(/href="((?:fonts|icons)\/[^"]+|styles\.css[^"]*)"/g)){
+ assert.ok(assets.includes('./'+asset),'Missing offline resource '+asset);
+}
+const manifest=JSON.parse(read('manifest.webmanifest'));
+for(const size of [180,192,512]){
+ const name='icons/filo-'+size+'.png';
+ if(size===180)assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="'+name+'"'));
+ else assert.ok(manifest.icons.some(i=>i.src===name&&i.sizes===size+'x'+size&&i.type==='image/png'));
+ assert.ok(assets.includes('./'+name));
+ const png=readFileSync(new URL('../'+name,import.meta.url));
+ assert.equal(png.toString('ascii',1,4),'PNG');
+ assert.equal(png.readUInt32BE(16),size);
+ assert.equal(png.readUInt32BE(20),size);
+}
 await checkWorkerCache(workerScript);
 await checkWorkerNotifications(workerScript);
 console.log('FILO static, offline cache and notification checks passed');

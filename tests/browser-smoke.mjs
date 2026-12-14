@@ -1,6 +1,11 @@
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+// Only the simulated SDK is allowed in this test document.
+const fixtureHash=createHash('sha384').update(readFileSync('tests/fixtures/supabase.js')).digest('base64');
+const testHTML=readFileSync('index.html','utf8').replace(/integrity="sha384-[^"]+"/,'integrity="sha384-'+fixtureHash+'"');
 const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1'],{stdio:'ignore'});
 let browser;
 try {
@@ -9,6 +14,9 @@ try {
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
+ if(route.request().url()==='http://127.0.0.1:8765/'){
+  return route.fulfill({body:testHTML,contentType:'text/html; charset=utf-8'});
+ }
  const url=new URL(route.request().url());
  if(url.origin==='http://127.0.0.1:8765')return route.continue();
  if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.endsWith('/supabase.js')){
@@ -19,6 +27,14 @@ try {
  await page.goto('http://127.0.0.1:8765/');
  await page.locator('.shop-card').waitFor();
  assert.equal(await page.locator('.shop-card').count(),1);
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const controls=page.locator('.catalog-filters input,.shop-card button,#notificationsBtn,.nav-item');
+  assert.ok(await controls.count()>=10);
+  assert.deepEqual(await controls.evaluateAll(items=>items.filter(el=>el.offsetHeight<44||el.offsetWidth<44)
+   .map(el=>el.id||el.textContent)),[]);
+ }
  await page.getByRole('button',{name:'Ver perfil'}).click();
  await page.locator('#shopProfileContent').getByText('Degradado · $7.00 · 40 min').waitFor();
  await page.locator('#shopProfileContent').getByText('Barbero prueba').waitFor();
@@ -86,6 +102,13 @@ try {
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
+ await page.context().setOffline(true);
+ await page.waitForFunction(()=>document.querySelector('#timeSelect').disabled);
+ assert.equal(await page.locator('#timeSelect').inputValue(),'');
+ await page.context().setOffline(false);
+ await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ assert.equal(await page.locator('#timeSelect').inputValue(),'');
+ await page.locator('#timeSelect').selectOption({index:1});
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Ese turno acaba de ocuparse. Elige otro.').waitFor();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
@@ -120,6 +143,16 @@ try {
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
  await page.locator('#businessBtn').click();
  await page.locator('#businessDialog[open]').waitFor();
+ // Sign-outs must not destroy the owner's static filter options.
+ const agendaFilter=page.locator('#agendaStatus');
+ assert.equal(await agendaFilter.locator('option').count(),5);
+ await agendaFilter.selectOption('confirmed');
+ await page.locator('#businessClose').click();
+ await page.waitForFunction(()=>!document.querySelector('#businessShop').children.length);
+ await page.locator('[data-view="account"]').click();
+ await page.locator('#businessBtn').click();
+ await page.locator('#businessDialog[open]').waitFor();
+ await agendaFilter.selectOption('all');
  await page.locator('#businessDialog summary').filter({hasText:'Barberos y servicios'}).click();
  await page.locator('#ownerBarbers').getByText('Barbero prueba · Activo').waitFor();
  await page.locator('#ownerServices').getByText(/Degradado/).waitFor();
@@ -227,7 +260,12 @@ try {
  await page.locator('#adminBtn').click();
  await page.locator('#adminPayments').getByText(/test-renewal/).waitFor();
  assert.equal(await page.locator('#adminPayments p').count(),1);
+ await page.locator('#adminReason').fill('Motivo sin enviar');
+ await page.locator('#renewReference').fill('pendiente');
  await page.evaluate(()=>window.testExternalSignOut());
+ for(const id of ['authEmail','adminReason','renewReference']){
+  assert.equal(await page.locator('#'+id).inputValue(),'',id);
+ }
  assert.equal(await page.locator('#adminDialog[open]').count(),0);
  for(const id of ['adminShop','adminDetails','adminEvents','adminPayments']){
   assert.equal(await page.locator('#'+id).textContent(),'',id);
