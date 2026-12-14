@@ -95,6 +95,8 @@ try {
  assert.equal(await page.locator('#statsResults').textContent(),'');
  await page.locator('[data-view="account"]').click();
  await page.locator('#logoutBtn').click();
+ // The owner scenario ends suspended. Start the admin scenario with an active trial.
+ await page.evaluate(()=>window.testSubscriptionState('trial'));
  await page.locator('#authEmail').fill('admin@example.com');
  await page.locator('#authPassword').fill('test-password-123');
  await page.locator('#authForm button[value="login"]').click();
@@ -118,12 +120,22 @@ try {
  await page.locator('#adminDialog[open]').waitFor();
  await page.locator('#adminStatus').getByText('Suscripción consultada',{exact:true}).waitFor();
  await page.locator('#adminPayments').getByText('Sin pagos registrados.',{exact:true}).waitFor();
- for(const action of ['suspend','reactivate']){
- await page.locator('#adminAction').selectOption(action);
- await page.locator('#adminReason').fill('Prueba automatizada');
- page.once('dialog',d=>d.accept());
- await page.locator('#adminActionForm button').click();
- await page.locator('#adminStatus').getByText('Operación registrada.',{exact:true}).waitFor();
+ const adminAction=page.locator('#adminAction');
+ async function checkAdminSubscription(status,action){
+  await page.locator('#adminDetails').filter({hasText:status}).waitFor();
+  assert.deepEqual(await adminAction.locator('option').evaluateAll(options=>options.map(o=>o.value)),[action]);
+ }
+ await checkAdminSubscription(/^Vigente\b/,'suspend');
+ for(const [action,status,nextAction] of [
+  ['suspend',/^Suspendida\b/,'reactivate'],
+  ['reactivate',/^Vigente\b/,'suspend']
+ ]){
+  await adminAction.selectOption(action);
+  await page.locator('#adminReason').fill('Prueba automatizada');
+  page.once('dialog',d=>d.accept());
+  await page.locator('#adminActionForm button').click();
+  await checkAdminSubscription(status,nextAction);
+  await page.locator('#adminStatus').getByText('Operación registrada.',{exact:true}).waitFor();
  }
  await page.locator('#renewAmount').fill('100');
  await page.locator('#renewReference').fill('test-renewal');
@@ -134,5 +146,5 @@ try {
  assert.equal(await page.locator('#adminPayments').textContent(),'');
  assert.equal(await page.locator('#adminDetails').textContent(),'');
  assert.deepEqual(errors,[]);
- console.log('Browser smoke checks passed: customer lifecycle, booking conflict, cancellation, logout privacy and owner panel.');
+ console.log('Browser smoke checks passed: customer lifecycle, booking conflict, cancellation, logout privacy, owner panel, admin MFA, suspension, reactivation and renewal.');
 } finally {await browser?.close();server.kill();}
