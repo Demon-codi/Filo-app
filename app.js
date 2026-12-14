@@ -24,7 +24,7 @@ async function loadCatalog(localOnly=false){
  const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
  const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.onclick=()=>openShopProfile(shop);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.textContent=saved.has(shop.id)?"♥ Guardada":"♡ Guardar";favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
  }
- }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=loadCatalog;list.append(retry);}
+ }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=()=>authClient?loadCatalog():location.reload();list.append(retry);}
 }
 let searchTimer;for(const id of ["#shopSearch","#serviceSearch"]){$(id)?.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadCatalog(true),150);});}
 $("#bookingClose").onclick=()=>$("#bookingDialog").close();
@@ -112,7 +112,13 @@ async function startBooking(shop){
 }
 async function refreshSlots(){
  const req=++slotRequest;
- const el=$("#timeSelect");options(el,[["","Cargando…"]]);el.disabled=true;
+ const el=$("#timeSelect");
+ if(!navigator.onLine){
+  el.disabled=true;
+  options(el,[["","Sin conexión. Espera para elegir hora."]]);
+  return;
+ }
+ options(el,[["","Cargando…"]]);el.disabled=true;
  try{
  const {data,error}=await authClient.rpc("filo_available_slots",{p_barber:$("#barberSelect").value,p_service:$("#serviceSelect").value,p_day:$("#dateInput").value});
  if(req!==slotRequest)return;
@@ -123,14 +129,33 @@ async function refreshSlots(){
 }
 for(const id of ["#serviceSelect","#barberSelect","#dateInput"])$(id).addEventListener("change",refreshSlots);
 $("#bookingForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!selectedShop||!$("#timeSelect").value||$("#timeSelect").disabled)return;
- const btn=e.currentTarget.querySelector('[type="submit"]');btn.disabled=true;
+ e.preventDefault();
+ const time=$("#timeSelect"),btn=e.currentTarget.querySelector('[type="submit"]');
+ if(!navigator.onLine||!selectedShop||!time.value||time.disabled||btn.disabled)return;
+ const revision=sessionRevision, request=slotRequest;
+ const booking={barbershop_id:selectedShop.id,barber_id:$("#barberSelect").value,
+  service_id:$("#serviceSelect").value,appointment_at:time.value,payment_method:"at_shop"};
+ btn.disabled=true;
+ const current=()=>revision===sessionRevision&&$("#bookingDialog").open;
+ const uncertain="No se pudo confirmar el resultado. Revisa Mis citas antes de volver a reservar.";
  try{
- const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();
- const {error}=await authClient.from("bookings").insert({barbershop_id:selectedShop.id,customer_id:u.user.id,barber_id:$("#barberSelect").value,service_id:$("#serviceSelect").value,appointment_at:$("#timeSelect").value,payment_method:"at_shop"});
- if(error){$("#dialogDescription").textContent=error.code==="23P01"?"Ese turno acaba de ocuparse. Elige otro.":"No se pudo reservar. Revisa tu cuenta y el horario.";await refreshSlots();return;}
- $("#bookingDialog").close();showMessage("¡Reserva confirmada!","Tu cita está confirmada. Pagarás en la barbería.");refreshUnread();
- }catch{$("#dialogDescription").textContent="No se pudo completar la solicitud.";}finally{btn.disabled=false;}
+  const {data:u,error:ue}=await authClient.auth.getUser();
+  if(!current())return;
+  if(ue||!u.user)throw Error();
+  if(request!==slotRequest||!navigator.onLine||time.disabled||time.value!==booking.appointment_at||selectedShop.id!==booking.barbershop_id)return;
+  const {error}=await authClient.from("bookings").insert({...booking,customer_id:u.user.id});
+  if(!current())return;
+  if(error){
+   $("#dialogDescription").textContent=error.code==="23P01"?"Ese turno acaba de ocuparse. Elige otro.":uncertain;
+   await refreshSlots();
+   return;
+  }
+  $("#bookingDialog").close();
+  showMessage("¡Reserva confirmada!","Tu cita está confirmada. Pagarás en la barbería.");
+  refreshUnread();
+ }catch{
+  if(current()){$("#dialogDescription").textContent=uncertain;await refreshSlots();}
+ }finally{btn.disabled=false;}
 });
 let bookingsRevision=0;
 async function loadBookings(){
@@ -487,7 +512,19 @@ async function loadFavorites(){
 
 const connectionNotice=document.createElement("p");connectionNotice.setAttribute("role","status");connectionNotice.style.cssText="padding:10px 16px;background:#352c12;color:#fff;text-align:center;margin:0";document.querySelector("main").prepend(connectionNotice);
 function updateConnectionNotice(){connectionNotice.hidden=navigator.onLine&&!!authClient;connectionNotice.textContent=connectionNotice.hidden?"":"Conexión no disponible. Necesitas Internet para consultar disponibilidad y confirmar reservas.";}
-window.addEventListener("offline",updateConnectionNotice);window.addEventListener("online",()=>{updateConnectionNotice();loadCatalog();});updateConnectionNotice();
+function connectionChanged(){
+ updateConnectionNotice();
+ // A selected time may have been taken. Never replay a reservation on reconnect.
+ if($("#bookingDialog").open)refreshSlots();
+ if(navigator.onLine&&authClient){
+  loadCatalog();
+  refreshUnread();
+  if($("#notificationsDialog").open)loadNotifications();
+ }
+}
+window.addEventListener("offline",connectionChanged);
+window.addEventListener("online",connectionChanged);
+updateConnectionNotice();
 
 const privacyButton=document.createElement("button");privacyButton.type="button";privacyButton.textContent="Privacidad y eliminación de cuenta";$("#logoutBtn").before(privacyButton);
 privacyButton.onclick=async()=>{try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){alert("Inicia sesión primero.");return;}const {data,error}=await authClient.from("account_deletion_requests").select("requested_at").eq("user_id",u.user.id).maybeSingle();if(error)throw error;if(data){if(!confirm("Existe una solicitud pendiente. ¿Quieres retirarla?"))return;const {error:e}=await authClient.from("account_deletion_requests").delete().eq("user_id",u.user.id);if(e)throw e;alert("Solicitud retirada.");}else{if(!confirm("¿Solicitar la eliminación de tu cuenta? No se eliminará inmediatamente. Tus citas y obligaciones pendientes deberán revisarse."))return;const {error:e}=await authClient.from("account_deletion_requests").insert({user_id:u.user.id});if(e)throw e;alert("Solicitud registrada. Pendiente de revisión.");}}catch{alert("No se pudo completar la operación. Intenta nuevamente.");}};

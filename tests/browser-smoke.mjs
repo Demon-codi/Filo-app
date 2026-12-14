@@ -86,6 +86,13 @@ try {
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
+ await page.context().setOffline(true);
+ await page.waitForFunction(()=>document.querySelector('#timeSelect').disabled);
+ assert.equal(await page.locator('#timeSelect').inputValue(),'');
+ await page.context().setOffline(false);
+ await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ assert.equal(await page.locator('#timeSelect').inputValue(),'');
+ await page.locator('#timeSelect').selectOption({index:1});
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Ese turno acaba de ocuparse. Elige otro.').waitFor();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
