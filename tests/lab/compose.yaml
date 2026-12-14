@@ -1,0 +1,56 @@
+# Only the disposable Docker network is reachable. No published ports, bind mounts or external volumes.
+networks:
+  default:
+    internal: true
+services:
+  db:
+    image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    environment:
+      POSTGRES_PASSWORD: ${LAB_DB:?}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  auth:
+    image: supabase/gotrue:v2.186.0@sha256:f2112b9289422f205df4ea15b8b550d425ae42528ea54521faa32cc7b62490de
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://auth:9999
+      GOTRUE_SITE_URL: http://runner:3000
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://auth_admin:${LAB_AUTH:?}@db:5432/postgres
+      GOTRUE_DB_NAMESPACE: auth
+      GOTRUE_JWT_SECRET: ${LAB_JWT:?}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_PASSWORD_MIN_LENGTH: "12"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /verify
+      GOTRUE_SMTP_HOST: runner
+      GOTRUE_SMTP_PORT: "2525"
+      GOTRUE_SMTP_ADMIN_EMAIL: lab@filo.example
+      GOTRUE_SMTP_SENDER_NAME: FILO
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: "20"
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+  rest:
+    image: postgrest/postgrest:v14.5@sha256:b574528fe109c8343c1247155734d03df8c34b462f342dca0ccc20244fc36ef9
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${LAB_REST:?}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${LAB_JWT:?}
+      PGRST_JWT_AUD: authenticated
+  runner:
+    image: node:22.22.0-alpine3.23@sha256:e4bf2a82ad0a4037d28035ae71529873c069b13eb0455466ae0bc13363826e34
+    user: node
+    read_only: true
+    command: ["node", "-e", "setInterval(()=>{},60000)"]
+    environment:
+      LAB_PASS: ${LAB_PASS:?}
