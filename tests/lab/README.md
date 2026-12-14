@@ -27,3 +27,5 @@ Los importes son datos ficticios y no definen tarifas comerciales. No se ejecuta
 ## Otras pruebas
 
 GitHub Actions ejecuta por separado `node tests/static-checks.mjs` y `node tests/browser-smoke.mjs` en Chromium y WebKit. Esos recorridos usan un cliente simulado. El laboratorio requiere el archivo privado y se ejecuta aparte.
+
+La prueba de horarios usa la hora de Caracas. Comprueba ambos extremos de la jornada, bloquea un descanso y exige que desaparezcan también los turnos que se solapan parcialmente. Al quitar el bloqueo se recuperan los horarios originales. Las pruebas también verifican la cancelación por el propietario y que leer un aviso no cambia el estado de lectura de otro destinatario.

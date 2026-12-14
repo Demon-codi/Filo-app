@@ -96,12 +96,27 @@ assert.deepEqual(await favorites(alice),[{barbershop_id:shop}]);
 assert.deepEqual(await favorites(bob),[]);
 const slots = () => rest(alice,'rpc/filo_available_slots',{p_barber:barber.id,p_service:service.id,p_day:dayString});
 const initial = await slots();
-assert.ok(initial.length >= 4);
+// The 30-minute service must fit completely inside 09:00–13:00 in Caracas.
+const atLocal = time => Date.parse(dayString+'T'+time+':00-04:00');
+assert.equal(Date.parse(initial[0].slot),atLocal('09:00'));
+assert.equal(Date.parse(initial.at(-1).slot),atLocal('12:30'));
 const reserve = (customer, at, expected) => rest(customer,'bookings',{
   barbershop_id:shop,customer_id:customer.user.id,barber_id:barber.id,service_id:service.id,
   appointment_at:at,payment_method:'at_shop'
 },'POST',expected);
 const appointments = session => rest(session,'bookings?select=id,status,customer_id,price,payment_method,currency,payment_currency');
+await rest(owner,'barber_blocks',{
+  barber_id:barber.id, reason:'Descanso',
+  starts_at:new Date(atLocal('10:00')), ends_at:new Date(atLocal('11:00'))
+});
+const [pause] = await rest(owner,'barber_blocks?select=id');
+assert.deepEqual(await rest(alice,'barber_blocks?select=id'),[]);
+assert.deepEqual(await slots(),initial.filter(({slot}) =>
+  Date.parse(slot)<=atLocal('09:30') || Date.parse(slot)>=atLocal('11:00')));
+await reserve(bob,new Date(atLocal('09:45')).toISOString(),'P0001');
+await rest(owner,'barber_blocks?id=eq.'+pause.id,null,'DELETE');
+assert.deepEqual(await slots(),initial);
+console.log('Local opening and closing times, partial overlaps, private breaks and restoration passed');
 const race = await Promise.allSettled([alice,bob].map(c=>reserve(c,initial[0].slot)));
 assert.equal(race.filter(r=>r.status==='fulfilled').length,1,'Exactly one booking should succeed');
 assert.match(race.find(r=>r.status==='rejected').reason.message,/23P01/);
@@ -137,7 +152,17 @@ const notices = session => rest(session,'notifications?select=kind&booking_id=eq
 for (const [recipient, kinds] of [[customer,['cancelled','confirmed']],[owner,['cancelled','new_booking']],[other,[]]]) {
   assert.deepEqual((await notices(recipient)).map(n=>n.kind).sort(), kinds);
 }
-console.log('Favorite isolation and recipient-specific booking notifications passed');
+const unread = session => rest(session,'notifications?select=id&read_at=is.null&booking_id=eq.'+booking.id);
+const before = await unread(customer);
+assert.equal(before.length,2);
+await rest(customer,'notifications?id=eq.'+before[0].id,{read_at:new Date()},'PATCH');
+assert.deepEqual(await unread(customer),before.slice(1));
+assert.equal((await unread(owner)).length,2);
+const [second] = await appointments(other);
+await rest(owner,'bookings?id=eq.'+second.id,{status:'cancelled'},'PATCH');
+assert.equal((await appointments(other))[0].status,'cancelled');
+assert.deepEqual(await slots(),initial);
+console.log('Favorite isolation, per-recipient read state and owner cancellation passed');
 console.log('Suspension, preservation of prior bookings, reactivation and cancellation passed');
 
 const renewal = {p_shop:shop,p_amount:100,p_currency:'VES',p_reference:'lab-renewal'};
