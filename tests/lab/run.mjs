@@ -9,6 +9,10 @@ const read = name => readFileSync(resolve(dir, name), 'utf8');
 const schema = readFileSync(resolve(process.argv[2] || '../filo-lab-schema.sql'), 'utf8');
 if (createHash('sha256').update(schema).digest('hex') !== '599f6de7d22e8196a8fbd80d519b654e0e05e6bbe81b5e40e24d988d70d4dcd2')
   throw Error('Use the reviewed, data-free FILO lab snapshot. No containers started.');
+const sdk = process.argv[3] && readFileSync(resolve(process.argv[3]),'utf8');
+if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
+    'K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi')
+  throw Error('Unexpected SDK digest. No containers started.');
 const random = () => randomBytes(32).toString('hex');
 const secrets = {LAB_DB: random(), LAB_AUTH: random(), LAB_REST: random(), LAB_JWT: random(), LAB_PASS: random()};
 const project = 'filo-test-' + random().slice(0, 12);
@@ -48,6 +52,7 @@ try {
   test(read('signup.mjs'));
   db("UPDATE public.profiles SET role='admin' WHERE id=(SELECT id FROM auth.users WHERE email='admin@filo.example');");
   test(read('flows.mjs'));
+  if (sdk) test('globalThis.self=globalThis;\n'+sdk+'\n'+read('sdk.mjs'));
 } finally {
   compose(['down','--volumes','--timeout','5']);
   console.log('Removed ephemeral lab ' + project);

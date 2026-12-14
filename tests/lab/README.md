@@ -29,3 +29,14 @@ Los importes son datos ficticios y no definen tarifas comerciales. No se ejecuta
 GitHub Actions ejecuta por separado `node tests/static-checks.mjs` y `node tests/browser-smoke.mjs` en Chromium y WebKit. Esos recorridos usan un cliente simulado. El laboratorio requiere el archivo privado y se ejecuta aparte.
 
 La prueba de horarios usa la hora de Caracas. Comprueba ambos extremos de la jornada, bloquea un descanso y exige que desaparezcan también los turnos que se solapan parcialmente. Al quitar el bloqueo se recuperan los horarios originales. Las pruebas también verifican la cancelación por el propietario y que leer un aviso no cambia el estado de lectura de otro destinatario.
+
+## Comprobar el SDK del navegador
+
+Para probar también la biblioteca real, descarga el archivo UMD fuera del repositorio y pásalo como segundo argumento. El laboratorio exige la huella SHA-384 revisada antes de iniciar Docker.
+
+```sh
+curl -fsS https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js -o ../filo-sdk.js
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js
+```
+
+Un adaptador local envía las rutas de Auth y REST a los contenedores correspondientes. El SDK se ejecuta en Node dentro de la red aislada y verifica inicio y cierre de sesión, rol, citas y requisito de MFA. El navegador, la persistencia del dispositivo y el envío externo requieren pruebas aparte.

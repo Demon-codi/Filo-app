@@ -16,6 +16,8 @@ const assets=JSON.parse(assetList[1]);
 const version=html.match(/app\.js\?v=\d+/)?.[0];
 assert.ok(version&&assets.includes('./'+version),'App and worker versions must match');
 for(const path of assets)assert.ok(read(path==='./'?'index.html':path).length,'Empty offline asset: '+path);
+const sdk=html.match(/src="(https:\/\/cdn\.jsdelivr\.net[^"]+supabase\.js)"/)?.[1];
+assert.ok(sdk&&worker.includes('const SDK="'+sdk+'"'),'Worker must use the same SDK as the app');
 const sri=html.match(/integrity="(sha384-[a-zA-Z0-9+/]{64})"/)?.[1];
 assert.ok(sri&&worker.includes('integrity:"'+sri+'"'),'Offline and online SDK integrity must match');
 for(const [,asset] of html.matchAll(/href="((?:fonts|icons)\/[^"]+|styles\.css[^"]*)"/g)){
