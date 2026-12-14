@@ -1,6 +1,6 @@
-const CACHE="filo-pwa-v13";
+const CACHE="filo-pwa-v14";
 const SDK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js";
-const ASSETS=["./","./index.html","./styles.css","./app.js?v=9","./manifest.webmanifest","./assets/filo-icon.svg"];
+const ASSETS=["./","./index.html","./styles.css","./app.js?v=10","./manifest.webmanifest","./filo-icon.svg"];
 self.addEventListener("install",e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:"reload"})));try{await c.add(new Request(SDK,{mode:"cors",cache:"reload"}));}catch{}await self.skipWaiting();})()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("filo-pwa-")&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
 self.addEventListener("fetch",e=>{
@@ -16,7 +16,7 @@ self.addEventListener("push",event=>{
  let payload={};try{payload=event.data?.json()||{};}catch{}
  const title=typeof payload.title==="string"?payload.title.slice(0,100):"FILO";
  const body=typeof payload.body==="string"?payload.body.slice(0,240):"Tienes una nueva notificación.";
- event.waitUntil(self.registration.showNotification(title,{body,icon:new URL("assets/filo-icon.svg",self.registration.scope).href,tag:typeof payload.tag==="string"?payload.tag.slice(0,100):undefined,data:{url:self.registration.scope}}));
+ event.waitUntil(self.registration.showNotification(title,{body,icon:new URL("filo-icon.svg",self.registration.scope).href,tag:typeof payload.tag==="string"?payload.tag.slice(0,100):undefined,data:{url:self.registration.scope}}));
 });
 self.addEventListener("notificationclick",event=>{
  event.notification.close();

@@ -8,7 +8,7 @@
   "description": "Encuentra barberías y reserva tu próximo corte.",
   "icons": [
     {
-      "src": "assets/filo-icon.svg",
+      "src": "filo-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
