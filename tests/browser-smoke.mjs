@@ -59,6 +59,16 @@ try {
  await page.locator('[data-view="account"]').click();
  await page.locator('#logoutBtn').click();
  await page.locator('#authForm').waitFor();
+ assert.equal(await page.locator('#messageBody').textContent(),'');
+ await page.locator('#accountClose').click();
+ await page.locator('[data-view="bookings"]').click();
+ await page.locator('#accountDialog[open]').waitFor();
+ assert.equal(await page.locator('#messageDialog[open]').count(),0);
+ await page.locator('#accountClose').click();
+ await page.locator('[data-view="favorites"]').click();
+ await page.locator('#accountDialog[open]').waitFor();
+ assert.equal(await page.locator('#messageDialog[open]').count(),0);
+ await page.locator('#accountClose').click();
  assert.deepEqual(errors,[]);
  console.log('Browser smoke checks passed: catalog, accent search, service filter, guest account gate and dialog close.');
 } finally {await browser?.close();server.kill();}
