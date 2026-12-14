@@ -120,6 +120,16 @@ try {
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
  await page.locator('#businessBtn').click();
  await page.locator('#businessDialog[open]').waitFor();
+ // Sign-outs must not destroy the owner's static filter options.
+ const agendaFilter=page.locator('#agendaStatus');
+ assert.equal(await agendaFilter.locator('option').count(),5);
+ await agendaFilter.selectOption('confirmed');
+ await page.locator('#businessClose').click();
+ await page.waitForFunction(()=>!document.querySelector('#businessShop').children.length);
+ await page.locator('[data-view="account"]').click();
+ await page.locator('#businessBtn').click();
+ await page.locator('#businessDialog[open]').waitFor();
+ await agendaFilter.selectOption('all');
  await page.locator('#businessDialog summary').filter({hasText:'Barberos y servicios'}).click();
  await page.locator('#ownerBarbers').getByText('Barbero prueba · Activo').waitFor();
  await page.locator('#ownerServices').getByText(/Degradado/).waitFor();
@@ -227,7 +237,12 @@ try {
  await page.locator('#adminBtn').click();
  await page.locator('#adminPayments').getByText(/test-renewal/).waitFor();
  assert.equal(await page.locator('#adminPayments p').count(),1);
+ await page.locator('#adminReason').fill('Motivo sin enviar');
+ await page.locator('#renewReference').fill('pendiente');
  await page.evaluate(()=>window.testExternalSignOut());
+ for(const id of ['authEmail','adminReason','renewReference']){
+  assert.equal(await page.locator('#'+id).inputValue(),'',id);
+ }
  assert.equal(await page.locator('#adminDialog[open]').count(),0);
  for(const id of ['adminShop','adminDetails','adminEvents','adminPayments']){
   assert.equal(await page.locator('#'+id).textContent(),'',id);
