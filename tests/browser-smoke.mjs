@@ -103,6 +103,16 @@ try {
  await page.locator('#adminBtn').click();
  await page.waitForFunction(()=>!document.querySelector('#adminDialog').open);
  assert.equal(await page.locator('#accountDialog[open]').count(),1);
+ const prompts=[];
+ const rejectCode=async d=>{prompts.push(d.type());if(d.type()==='prompt')await d.accept('123456');else await d.accept();};
+ page.on('dialog',rejectCode);
+ await page.locator('#adminBtn').click();
+ await page.waitForFunction(()=>document.querySelector('#accountDialog').open);
+ await page.waitForFunction(()=>!document.querySelector('#adminDialog').open);
+ for(let i=0;i<50&&prompts.length<2;i++)await page.waitForTimeout(100);
+ page.off('dialog',rejectCode);
+ assert.deepEqual(prompts,['prompt','alert']);
+ assert.equal(await page.locator('#adminDialog[open]').count(),0);
  await page.evaluate(()=>window.testAssurance('aal2'));
  await page.locator('#adminBtn').click();
  await page.locator('#adminDialog[open]').waitFor();
