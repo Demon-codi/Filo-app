@@ -142,6 +142,61 @@ try {
  await page.getByText('Todavía no tienes favoritas.').waitFor();
  await page.locator('#messageClose').click();
  await page.locator('#serviceSearch').fill('');
+ // A late quotation from one shop must never reopen a closed booking at another.
+ const lateRate=await page.evaluate(async()=>{
+   const rpc=authClient.rpc;
+   let release,started;
+   const pending=new Promise(resolve=>{release=resolve;});
+   const requested=new Promise(resolve=>{started=resolve;});
+   authClient.rpc=function(name,...args){
+     if(name!=='filo_current_rate')return rpc.call(this,name,...args);
+     authClient.rpc=rpc;
+     started();
+     return pending;
+   };
+   const first=startBooking({id:'first',name:'Primera'});
+   await requested;
+   await startBooking({id:'second',name:'Segunda'});
+   document.querySelector('#bookingClose').click();
+   release({data:[{ves_per_usd:30,value_date:todayVE()}]});
+   await first;
+   return document.querySelector('#bookingDialog').open;
+ });
+ assert.equal(lateRate,false,'A delayed rate reopened the booking');
+ // The optional rate must never block slots or reset a selection.
+ await page.evaluate(()=>{
+   const rpc=authClient.rpc;
+   authClient.rpc=function(name,...args){
+     if(name!=='filo_current_rate')return rpc.call(this,name,...args);
+     authClient.rpc=rpc;
+     return new Promise(resolve=>{window.finishRate=()=>resolve({data:[{ves_per_usd:20,value_date:todayVE()}]});});
+   };
+ });
+ await page.locator('.shop-card .primary-button').click();
+ await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ const selected=await page.selectOption('#timeSelect',{index:1});
+ assert.doesNotMatch(await page.locator('#serviceSelect').textContent(),/aprox/);
+ await page.evaluate(()=>window.finishRate());
+ await page.locator('#dialogDescription').filter({hasText:/Última tasa/}).waitFor();
+ assert.match(await page.locator('#serviceSelect').textContent(),/aprox\. Bs\. 140[,.]00/);
+ assert.equal(await page.inputValue('#timeSelect'),selected[0]);
+ await page.locator('#bookingClose').click();
+ for(const offset of [-4,-5,1,null]){
+   await page.evaluate(async days=>{
+     const rpc=authClient.rpc;
+     authClient.rpc=async function(name,...args){
+       if(name!=='filo_current_rate')return rpc.call(this,name,...args);
+       if(days===null)throw Error('Rate unavailable');
+       const day=new Date(Date.parse(todayVE())+days*86400000).toISOString().slice(0,10);
+       return {data:[{ves_per_usd:20,value_date:day}]};
+     };
+     try{await startBooking({id:'test',name:'Barbería Ávila'});}
+     finally{authClient.rpc=rpc;}
+   },offset);
+   assert.equal((await page.locator('#serviceSelect').textContent()).includes('aprox. Bs.'),offset===-4);
+   if(offset!==-4)assert.match(await page.locator('#dialogDescription').textContent(),/Tasa reciente no disponible/);
+   await page.locator('#bookingClose').click();
+ }
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#bookingDialog[open]').waitFor();
  const bookingDate=page.locator('#dateInput');
