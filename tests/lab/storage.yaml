@@ -1,0 +1,19 @@
+# Optional service. Inherits the lab's internal network and publishes no ports.
+services:
+  storage:
+    image: supabase/storage-api:v1.98.7@sha256:4d72e2a446855a8c5e9c91b5772b39a28e9f492ef032bb30f2bb9e9749efca6f
+    environment:
+      DATABASE_URL: postgres://supabase_storage_admin:${LAB_STORAGE_DB:?}@db:5432/postgres
+      AUTH_JWT_SECRET: ${LAB_JWT:?}
+      ANON_KEY: ${LAB_ANON:?}
+      SERVICE_KEY: ${LAB_SERVICE:?}
+      STORAGE_PUBLIC_URL: http://storage:5000
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      FILE_SIZE_LIMIT: "2097152"
+      GLOBAL_S3_BUCKET: local
+      TENANT_ID: filo
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    tmpfs:
+      - /var/lib/storage

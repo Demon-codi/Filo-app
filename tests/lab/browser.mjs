@@ -10,10 +10,11 @@ assert.ok(app.includes('createClient("'+origin+'","lab")'));
 const files=new Set(['index.html','app.js','styles.css','fonts/manrope-latin.woff2','fonts/dm-sans-latin.woff2']);
 const sdkUrl=read('index.html').toString().match(/src="(https:\/\/cdn\.jsdelivr\.net[^"]+supabase\.js)"/)[1];
 
-export async function checkBrowser({sdk,relay,password}){
+export async function checkBrowser({sdk,relay,password,storage}){
   const engine=process.env.FILO_BROWSER||'chromium';
   const browser=await ({chromium,webkit}[engine]).launch();
   const errors=[];
+  const changes=[];
   try{
     const page=await browser.newPage({
       viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'
@@ -26,6 +27,7 @@ export async function checkBrowser({sdk,relay,password}){
       if(url.href===sdkUrl)return route.fulfill({
         contentType:'application/javascript',headers:{'access-control-allow-origin':origin},body:sdk
       });
+      if(url.protocol==='blob:'&&url.origin===origin)return route.continue();
       if(url.origin!==origin)return route.abort();
       const file=url.pathname.slice(1)||'index.html';
       if(files.has(file)){
@@ -33,8 +35,8 @@ export async function checkBrowser({sdk,relay,password}){
         const contentType={js:'text/javascript',css:'text/css',html:'text/html; charset=utf-8',woff2:'font/woff2'}[ext];
         return route.fulfill({contentType,body:file==='app.js'?app:read(file)});
       }
-      const match=file.match(/^(auth|rest)\/v1\/(.+)$/);
-      if(!match)return route.abort();
+      const match=file.match(/^(auth|rest|storage)\/v1\/(.+)$/);
+      if(!match||(!storage&&match[1]==='storage'))return route.abort();
       const headers={};
       for(const [key,value] of Object.entries(req.headers())){
         if(['accept','prefer','content-type','authorization','x-supabase-api-version'].includes(key))
@@ -42,8 +44,13 @@ export async function checkBrowser({sdk,relay,password}){
       }
       if(headers.authorization==='Bearer lab')delete headers.authorization;
       const response=relay({service:match[1],path:match[2]+url.search,
-        headers,body:req.postData(),method:req.method()});
+        headers,body:req.postDataBuffer()?.toString("base64"),method:req.method()});
       if(response.status>=400)errors.push(match[1]+' '+response.status);
+      if(match[1]==='storage'&&response.status===200){
+        const result=JSON.parse(response.body);
+        if(req.method()==='POST'&&result.Key?.endsWith('/logo.jpg'))changes.push('uploaded');
+        if(req.method()==='DELETE'&&result.length===1&&result[0].name.endsWith('/logo.jpg'))changes.push('removed');
+      }
       return route.fulfill(response);
     });
     const click=selector=>page.locator(selector).click();
@@ -80,6 +87,19 @@ export async function checkBrowser({sdk,relay,password}){
 
     await login('owner');
     await click('#businessBtn');
+    if(storage){
+      await page.getByText('Imágenes del negocio',{exact:true}).click();
+      await page.setInputFiles('#shopImageFile',{
+        name:'logo.jpg',mimeType:'image/jpeg',buffer:read('tests/lab/filo.jpg')
+      });
+      await click('#shopImageUpload');
+      await page.getByText('Imagen publicada.',{exact:true}).waitFor();
+      page.once('dialog',d=>d.accept());
+      await click('#shopImageDelete');
+      await page.getByText('Solicitud de eliminación completada.',{exact:true}).waitFor();
+      assert.deepEqual(changes,['uploaded','removed']);
+      console.log(engine,'owner gallery upload and removal through the browser passed');
+    }
     await page.fill('#agendaDay',day);
     await page.dispatchEvent('#agendaDay','change');
     await page.selectOption('#agendaStatus','confirmed');

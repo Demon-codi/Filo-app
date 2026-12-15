@@ -22,7 +22,7 @@ El archivo privado se distribuye por separado a los responsables de FILO. Contie
 4. Dos clientes intentan reservar el mismo turno en paralelo. Se exige un único éxito y un conflicto de exclusión. Se comprueban visibilidad de perfiles, citas, favoritas, suscripciones, avisos y pagos.
 5. Se verifica que suspender conserva las citas e impide reservar, que reactivar devuelve la disponibilidad y que cancelar libera el turno. Repetir una referencia en bolívares debe conservar un pago y la misma vigencia.
 
-Los importes son datos ficticios y no definen tarifas comerciales. No se ejecutan tareas programadas, consultas al BCV, envíos externos, Edge Functions, Storage, notificaciones físicas ni pagos reales. El buzón interno verifica la generación y el consumo de enlaces, sin medir la entrega a proveedores públicos.
+Los importes son datos ficticios y no definen tarifas comerciales. No se ejecutan tareas programadas, consultas al BCV, envíos externos, Edge Functions, notificaciones físicas ni pagos reales. El buzón interno verifica la generación y el consumo de enlaces, sin medir la entrega a proveedores públicos.
 
 ## Otras pruebas
 
@@ -54,14 +54,27 @@ Playwright sirve la interfaz desde memoria y sustituye la configuración del cli
 
 El cliente reserva, el propietario filtra la agenda y cancela, el cliente vuelve a entrar y marca el aviso como leído. El administrador descarta el segundo factor y el panel permanece cerrado. El desafío correcto del segundo factor se verifica por separado en el recorrido HTTP del laboratorio. Este modo necesita la interfaz del repositorio completo.
 
-La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El laboratorio excluye Storage y el envío push externo.
+La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El modo básico excluye Storage. El envío push externo queda fuera de todos los recorridos.
 
 ## Ensayo de restauración
 
-Añadir `--restore` al comando con SDK para crear una copia lógica en formato personalizado y restaurarla mediante `pg_restore` en otra base del mismo contenedor. Al combinar opciones, colocar `--browser` antes de `--restore`.
+Añadir `--restore` al comando con SDK para crear una copia lógica en formato personalizado y restaurarla mediante `pg_restore` en otra base del mismo contenedor.
 
 ```sh
 node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --restore
 ```
 
 El archivo y las dos bases se mantienen en memoria temporal. Se cotejan los contenidos sintéticos de las tablas de aplicación, Auth y los esquemas de prueba presentes. También se comparan las definiciones de las políticas y se exige RLS en todas las tablas públicas. Una divergencia interrumpe la prueba. Es un ensayo lógico con los roles del clúster local. Quedan fuera la recreación de roles globales, los archivos binarios externos y las copias de la plataforma alojada.
+
+## Almacenamiento de imágenes
+
+El modo opcional `--storage` necesita la configuración privada de Storage sin archivos de usuarios. Las políticas y los límites del contenedor de imágenes se aplican solo al servicio desechable del laboratorio. La huella SHA-256 se comprueba antes de arrancar. El servicio utiliza la red interna y guarda los archivos en memoria. Se recomienda disponer de espacio adicional en Docker, especialmente con el controlador VFS.
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --restore --storage=../filo-storage-lab.sql
+FILO_BROWSER=chromium node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --browser --storage=../filo-storage-lab.sql
+```
+
+El modo de navegador también admite WebKit. El archivo JPEG de prueba procede del icono de FILO. El recorrido compara el contenido de los archivos públicos y comprueba por separado quién puede listar o retirar imágenes. Cada propietario opera con una sesión de Auth propia. El proceso del navegador y el de pruebas HTTP no reciben las claves de administración de Storage.
+
+La restauración de PostgreSQL incluye las tablas de metadatos de Storage cuando está activo. En un paso independiente el laboratorio descarga el JPEG ficticio, guarda sus bytes en memoria, retira el objeto y lo vuelve a publicar desde la copia. La prueba exige que el archivo recuperado coincida byte por byte. En producción se requiere un respaldo de archivos independiente de la copia lógica.

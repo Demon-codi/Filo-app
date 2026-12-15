@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import {storageSettings} from './storage.mjs';
 import {checkRestore} from './restore.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
@@ -16,9 +17,16 @@ if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
   throw Error('Unexpected SDK digest. No containers started.');
 const random = () => randomBytes(32).toString('hex');
 const secrets = {LAB_DB: random(), LAB_AUTH: random(), LAB_REST: random(), LAB_JWT: random(), LAB_PASS: random()};
+const storageOption=process.argv.slice(4).find(arg=>arg.startsWith('--storage='));
+const storage=storageOption && storageSettings(storageOption.slice('--storage='.length),secrets.LAB_JWT);
+const files=['-f','compose.yaml'];
+if (storage) {
+  Object.assign(secrets,storage.keys,{LAB_STORAGE_DB:random()});
+  files.push('-f','storage.yaml');
+}
 const project = 'filo-test-' + random().slice(0, 12);
 function compose(args, input, capture=false) {
-  const result = spawnSync('docker', ['compose', '--env-file', '/dev/null', '-f', 'compose.yaml', '-p', project, ...args], {
+  const result = spawnSync('docker', ['compose', '--env-file', '/dev/null', ...files, '-p', project, ...args], {
     cwd: dir, env: {...process.env, ...secrets}, encoding: 'utf8', input, timeout: 300000
   });
   if (capture==='fingerprint') {
@@ -58,17 +66,38 @@ try {
   compose(['up','-d','rest']);
   try { test(wait + "\nawait ready('http://rest:3000/barbershops?select=id');"); }
   catch (error) { compose(['logs','--tail=4','rest']); throw error; }
+  if (storage) {
+    db("\\set storage_password '"+secrets.LAB_STORAGE_DB+"'\n"+read('storage-bootstrap.sql'));
+    compose(['up','-d','storage']);
+    try { test(wait + "\nawait ready('http://storage:5000/status');"); }
+    catch (error) { compose(['logs','--tail=4','storage']); throw error; }
+    db(storage.sql);
+    // Only the internal Storage process reads the lab bucket with this role.
+    // Limit its metadata access to the fixture instead of granting global privileges.
+    db(`CREATE POLICY lab_bucket_lookup ON storage.buckets FOR SELECT TO service_role
+        USING (id='filo-shop-images');
+        -- SELECT FOR SHARE during an upload needs an UPDATE policy as well.
+        CREATE POLICY lab_bucket_lock ON storage.buckets FOR UPDATE TO service_role
+        USING (id='filo-shop-images') WITH CHECK (false);
+        CREATE POLICY lab_gallery_internal ON storage.objects FOR ALL TO service_role
+        USING (bucket_id='filo-shop-images');`);
+  }
   test(read('signup.mjs'));
   db("UPDATE public.profiles SET role='admin' WHERE id=(SELECT id FROM auth.users WHERE email='admin@filo.example');");
-  test(read('flows.mjs'));
+  let flows=read('flows.mjs');
+  if (storage) {
+    const jpeg=readFileSync(resolve(dir,'filo.jpg')).toString('base64');
+    flows+="\nconst imageBytes=Buffer.from('"+jpeg+"','base64');\n"+read('images.mjs');
+  }
+  test(flows);
   if (sdk) test('globalThis.self=globalThis;\n'+sdk+'\n'+read('sdk.mjs'));
-  if (process.argv[4]==='--browser') {
+  if (process.argv.includes('--browser')) {
     if (!sdk) throw Error('Browser mode requires the verified SDK');
     const {checkBrowser}=await import('./browser.mjs');
     const localFetch=read('local-fetch.mjs');
     const relay=request=>compose(['exec','-T','runner','node','--input-type=module','-e',localFetch],
       JSON.stringify(request),true);
-    await checkBrowser({sdk,relay,password:secrets.LAB_PASS});
+    await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage});
   }
   if (process.argv.includes('--restore')) checkRestore(compose);
 } finally {
