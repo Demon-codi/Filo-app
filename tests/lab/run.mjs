@@ -98,6 +98,8 @@ try {
   if(!devices)flows+='\n'+read('rates.mjs');
   test(flows);
   if(!devices){
+    db(read('booking-push.sql'));
+    console.log('Booking push routing, device removal and duplicate cancellation passed');
     db(read('reminders.sql'));
     console.log('Reminder timing, deduplication, recipient and device isolation passed');
   }
