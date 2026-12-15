@@ -40,7 +40,8 @@ try{
     kty:'EC',crv:'P-256',x:publicBytes.subarray(1,33).toString('base64url'),
     y:publicBytes.subarray(33).toString('base64url')
   }});
-  for(const endpoint of ['https://web.push.apple.com/fixture','https://fcm.googleapis.com/fcm/send/fixture']){
+  for(const endpoint of ['https://web.push.apple.com/fixture','https://fcm.googleapis.com/fcm/send/fixture',
+    'https://fcm.googleapis.com/wp/send/synthetic:id_A-B']){
     const device=createECDH('prime256v1');
     const keys={p256dh:device.generateKeys('base64url'),auth:randomBytes(16).toString('base64url')};
     const result=await sender.send({endpoint,keys});
@@ -48,6 +49,7 @@ try{
     const {options,body}=captured;
     const {headers}=options;
     assert.equal(options.hostname,new URL(endpoint).hostname);
+    assert.equal(options.path,new URL(endpoint).pathname);
     assert.equal(options.method,'POST');
     assert.equal(headers['Content-Encoding'],'aes128gcm');
     assert.equal(Number(headers.TTL),60);
@@ -66,7 +68,7 @@ try{
     [['reset','reset'],0,{code:'ECONNRESET'}],
     [['untrusted'],0,{code:'UNABLE_TO_VERIFY_LEAF_SIGNATURE'}],
     [['lostResponse'],1,{uncertain:true}],
-    ...[302,401,410,429,503].map(statusCode=>[[statusCode],1,{statusCode}])
+    ...[302,400,401,410,413,429,503].map(statusCode=>[[statusCode],1,{statusCode}])
   ]){
     connections=writes=0;
     steps=[...plan];
@@ -76,5 +78,5 @@ try{
     assert.equal(writes,expectedWrites);
   }
   console.log('Pre-send recovery, TLS rejection and no replay after write or HTTP response passed');
-  console.log('Two synthetic devices verified VAPID and decrypted the fixed message locally');
+  console.log('Three synthetic devices verified VAPID and decrypted the fixed message locally');
 }finally{https.request=original;}

@@ -79,7 +79,7 @@ try{
 
 // Expose only a bounded outcome, even when the transport puts secrets in the error.
 for(const [details,expected] of [
-  [{statusCode:400},'rejected'],[{statusCode:403},'denied'],[{statusCode:410},'expired'],
+  [{statusCode:400},'rejected'],[{statusCode:413},'tooLarge'],[{statusCode:403},'denied'],[{statusCode:410},'expired'],
   [{statusCode:429},'limited'],[{statusCode:503},'unavailable'],[{code:'ECONNRESET'},'transport'],
   [{message:'Socket timeout'},'timeout'],[{code:'UNABLE_TO_VERIFY_LEAF_SIGNATURE'},'tls'],
   [{uncertain:true},'uncertain'],[{code:'private detail'},'failed']
@@ -99,3 +99,27 @@ for(const [details,expected] of [
   assert.deepEqual(queue.request('state','b'),[200,{state:'idle'}]);
   queue.close();
 }
+
+// Chrome subscriptions can use either Google route. No provider receives a request.
+for(const route of ['fcm','wp']){
+  const device={endpoint:'https://fcm.googleapis.com/'+route+'/send/synthetic:id_A-B',keys};
+  const deliveries=[];
+  const queue=pushQueue({publicKey,send:async sub=>deliveries.push(sub)},clock);
+  const arm=()=>queue.request('watch','phone',JSON.stringify(device));
+  try{
+    assert.equal(arm()[0],202);
+    queue.booking('other',true);
+    assert.equal(queue.watching('phone'),true);
+    queue.booking('phone',true);
+    queue.booking('phone',true);
+    await tick(30000);
+    assert.deepEqual(deliveries,[device]);
+    assert.equal(arm()[0],202);
+    queue.booking('phone',true);
+    queue.cancel('phone');
+    await tick(30000);
+    assert.deepEqual(deliveries,[device]);
+    assert.deepEqual(queue.request('state','phone'),[200,{state:'cancelled'}]);
+  }finally{queue.close();}
+}
+console.log('Both synthetic Google routes passed booking, session isolation and cancellation checks');

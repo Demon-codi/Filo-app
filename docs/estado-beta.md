@@ -25,6 +25,7 @@
 | [PR 17](https://github.com/Demon-codi/Filo-app/pull/17) · 3085785 | Integrada | Aviso voluntario al reservar o cancelar en la misma sesión |
 | [PR 18](https://github.com/Demon-codi/Filo-app/pull/18) · 0cbb47e | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49636674959) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49636675058) | Recuperación de la conexión previa al envío sin repetir el mensaje |
 | [PR 19](https://github.com/Demon-codi/Filo-app/pull/19) · 92c5724 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49641002347) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49641002289) | Resultado físico de cancelación en iPhone |
+| [PR 20](https://github.com/Demon-codi/Filo-app/pull/20) · 4b4f294 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49643621110), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49643621101) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49643618697) | Verificación de reservas tras un corte, catálogo y PWA v20. Coincidieron los doce recursos publicados |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -137,7 +138,7 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 ### Interrupción del envío al reservar · 15 de diciembre de 2026
 
-- **Alta, abierta.** Reserva confirmada en el iPhone con `3085785`. La sesión de prueba autorizó el aviso, verificó la notificación interna y registró un error de transporte. El titular no recibió el aviso. La reserva debe conservar su confirmación aunque falle el envío.
+- **Incidencia inicial.** Reserva confirmada en el iPhone con `3085785`. La sesión de prueba autorizó el aviso, verificó la notificación interna y registró un error de transporte. El titular no recibió el aviso. La reserva debe conservar su confirmación aunque falle el envío.
 - En una comprobación separada sin datos del teléfono se reprodujo un corte anterior a la negociación TLS. La fase exacta del intento original se desconoce. El emisor del laboratorio permite una segunda conexión ante fallos transitorios previos al envío y distingue un resultado incierto tras comenzar la transmisión.
 - Un proxy HTTPS local interrumpió el primer túnel. El segundo permitió una única petición y el receptor respondió con HTTP 201. Si el receptor cerraba tras recibir la petición, no había reenvío. Se comprobaron también certificados no válidos, rechazos HTTP y la firma y el descifrado por dos receptores simulados. El resultado físico posterior se registra a continuación.
 
@@ -145,7 +146,7 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 - **iPhone, superada según el titular.** Tras el ajuste de la PR 18, el titular confirmó el recorrido de cancelación y recepción en el [laboratorio privado](dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba). Se comprobó en modo de solo lectura que la cita preparada quedó cancelada en la base ficticia.
 - El emisor registró dos aceptaciones del proveedor y un rechazo previo. La categoría del rechazo agrupa HTTP 400 y 413. Se desconoce la causa exacta. Los registros no vinculan un envío concreto a una persona ni prueban cuántos avisos fueron visibles.
-- **Alta, en seguimiento.** El fallo de entrega al crear la reserva y el rechazo inicial permanecen en el historial. El éxito de la cancelación no basta para cerrar la incidencia de creación ni para validar el despachador alojado.
+- Esta prueba cubrió la cancelación. La creación de la reserva se comprobó por separado con la versión v20.
 
 ### Conexiones móviles · 15 de diciembre de 2026
 
@@ -155,6 +156,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - La primera ejecución en GitHub detectó en Chromium una lectura adicional tras reconectar. Se reprodujo con eventos de red repetidos. Tras el ajuste, Chromium y WebKit locales hicieron una sola lectura automática y una manual, con una única escritura.
 - En Chromium local, la PWA pasó de v19 a v20, conservó una caché ajena y abrió sin red con once recursos locales. El ensayo bloqueó el SDK externo. Las pruebas de teléfono y entrega física siguen separadas.
 
+### Creación de reserva en iPhone y preparación de Android · 15 de diciembre de 2026
+
+- **iPhone, caso de creación superado en FILO Lab.** Con el código de `4b4f294` el titular confirmó la recepción del aviso vinculado a la reserva y la apertura de FILO al tocarlo. La consulta de solo lectura de ese intervalo en la base ficticia devolvió una reserva confirmada y un aviso de confirmación para el cliente. El emisor temporal registró una aceptación. La evidencia de entrega física procede del titular.
+- Se conserva el antecedente de transporte y el rechazo de causa indeterminada. En `4a9b403` el laboratorio distingue los nuevos rechazos HTTP 400 y 413 sin registrar direcciones de suscripción ni respuestas privadas. La sesión anterior agrupaba ambos códigos.
+- Con Node 22 pasaron el cifrado y la verificación de firma para un receptor simulado de Apple y dos de Google. Ambas rutas de Google pasaron los casos de reserva, aislamiento entre sesiones y cancelación antes del envío. Falta la prueba en Android físico.
+
 ### Siguiente sesión
 
-Priorizar la recepción al crear una reserva en la revisión corregida, luego la [prueba en Android](dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba). Registrar por separado la apertura al tocar el aviso, la baja efectiva y la entrega del despachador alojado. Siguen pendientes el correo externo, la protección de contraseñas, las copias recuperables, el responsable legal y la tarifa mensual. No usar la web pública para pruebas de escritura.
+Continuar con la [prueba en Android](dispositivos.md#siguiente-prueba-en-android). Registrar aparte la apertura del aviso de cancelación en iPhone, la baja efectiva y la entrega del despachador alojado. Siguen pendientes el correo externo, la protección de contraseñas, las copias recuperables, el responsable legal y la tarifa mensual. No usar la web pública para pruebas de escritura.
