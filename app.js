@@ -1,18 +1,32 @@
 const $=s=>document.querySelector(s);
 let deferredInstall=null;
 function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
-let catalogSearchRevision=0,catalogSnapshot=null;
+let catalogSearchRevision=0,catalogSnapshot=null,catalogLoading=false;
 const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 async function loadCatalog(localOnly=false){
+ // An in-flight refresh will read both filters immediately before rendering.
+ if(localOnly===true&&catalogLoading)return;
  if(localOnly!==true)catalogSnapshot=null;
  const revision=++catalogSearchRevision;
  const list=$("#shopList");if(localOnly!==true||!catalogSnapshot)list.textContent="Cargando barberías…";
  try{
  if(!authClient)throw Error("offline");
  let data,saved;if(localOnly===true&&catalogSnapshot&&Date.now()-catalogSnapshot.at<60000){({data,saved}=catalogSnapshot);}else{
+ catalogLoading=true;
  const result=await authClient.from("barbershops").select("id,name,address,description,city,services(name,active)").eq("active",true).order("name");
  if(revision!==catalogSearchRevision)return;if(result.error)throw result.error;data=result.data;
- saved=new Set();try{const {data:u}=await authClient.auth.getUser();if(u.user){const {data:f,error:fe}=await authClient.from("shop_favorites").select("barbershop_id").eq("user_id",u.user.id);if(!fe)for(const item of f)saved.add(item.barbershop_id);}}catch{}if(revision!==catalogSearchRevision)return;catalogSnapshot={data,saved,at:Date.now()};}
+ saved=new Set();
+ try{
+  const {data:u}=await authClient.auth.getUser();
+  if(revision!==catalogSearchRevision)return;
+  if(u.user){
+   const {data:f,error:fe}=await authClient.from("shop_favorites").select("barbershop_id").eq("user_id",u.user.id);
+   if(!fe)for(const item of f)saved.add(item.barbershop_id);
+  }
+ }catch{/* The public catalog also works without favorites. */}
+ if(revision!==catalogSearchRevision)return;
+ catalogSnapshot={data,saved,at:Date.now()};
+ }
  const terms=normalizeSearch($("#shopSearch")?.value).split(/\s+/).filter(Boolean);const service=normalizeSearch($("#serviceSearch")?.value);const matches=data.filter(shop=>{const names=(shop.services||[]).filter(x=>x.active).map(x=>normalizeSearch(x.name));const hay=normalizeSearch([shop.name,shop.address,shop.city,shop.description,...names].join(" "));return terms.every(t=>hay.includes(t))&&(!service||names.some(n=>n.includes(service)));});
  list.replaceChildren();$("#shopCount").textContent=matches.length+" lugares";
  if(!matches.length){list.textContent=data.length?"No encontramos barberías con esos filtros.":"Todavía no hay barberías disponibles.";return;}
@@ -25,6 +39,7 @@ async function loadCatalog(localOnly=false){
  const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.onclick=()=>openShopProfile(shop);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.textContent=saved.has(shop.id)?"♥ Guardada":"♡ Guardar";favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
  }
  }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=()=>authClient?loadCatalog():location.reload();list.append(retry);}
+ finally{if(revision===catalogSearchRevision)catalogLoading=false;}
 }
 let searchTimer;for(const id of ["#shopSearch","#serviceSearch"]){$(id)?.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadCatalog(true),150);});}
 $("#bookingClose").onclick=()=>$("#bookingDialog").close();
@@ -775,7 +790,7 @@ function clearSessionView(){
  }).catch(()=>{});
  favoritesRevision++;bookingsRevision++;unreadRevision++;
  queueRequest++;notificationRevision++;adminRequest++;applicationsRevision++;
- catalogSearchRevision++;catalogSnapshot=null;slotRequest++;selectedShop=null;resetBookingAttempt();
+ catalogSearchRevision++;catalogSnapshot=null;catalogLoading=false;slotRequest++;selectedShop=null;resetBookingAttempt();
  clearTimeout(searchTimer);
  clearBusinessPanel();
  clearPrivateAdminPanels();

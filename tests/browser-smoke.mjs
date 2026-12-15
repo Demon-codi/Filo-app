@@ -48,6 +48,32 @@ try {
  await page.locator('#accountDialog[open]').waitFor();
  assert.equal(await page.locator('#bookingDialog[open]').count(),0);
  await page.locator('#accountClose').click();
+ // With a slow catalog, filter changes must use the pending load and the latest input.
+ const reads=await page.evaluate(async()=>{
+   const from=authClient.from;
+   let requests=0,release;
+   const pending=new Promise(resolve=>{release=resolve;});
+   authClient.from=function(table){
+     const query=from.call(this,table);
+     if(table==='barbershops'){
+       requests++;
+       query.order=async()=>{await pending;return query;};
+     }
+     return query;
+   };
+   try{
+     const loads=[loadCatalog()];
+     for(const term of ['a','av','sin coincidencias']){
+       document.querySelector('#shopSearch').value=term;
+       loads.push(loadCatalog(true));
+     }
+     release();
+     await Promise.all(loads);
+     return requests;
+   }finally{authClient.from=from;}
+ });
+ assert.equal(reads,1);
+ await page.getByText('No encontramos barberías con esos filtros.').waitFor();
  await page.locator('#shopSearch').fill('avila');
  await page.waitForTimeout(250);
  assert.equal(await page.locator('.shop-card').count(),1);
