@@ -89,6 +89,8 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 
 ### Teléfono compartido y red inestable
 
+En una sesión de pruebas con autocompletado desactivado, escribir valores ficticios en **Mi cuenta**. Cerrar con la cruz y luego probar con el gesto Atrás donde esté disponible. Al reabrir la pantalla, verificar que ambos campos estén vacíos. Comprobar también que la contraseña desaparezca al solicitar recuperación y al abandonar el formulario de contraseña nueva. Esta prueba requiere un entorno aislado con correo de prueba. El modo de perfiles de FILO Lab oculta los campos de acceso.
+
 1. Como invitado, abrir Notificaciones. Comprobar que la activación esté deshabilitada y el sistema no solicite permiso.
 2. Con la primera cuenta de prueba, pulsar Activar. Denegar el permiso, verificar que se pueda seguir reservando y reponer el permiso desde ajustes. Activar de nuevo y repetir la operación. Una reserva debe producir un único aviso en ese teléfono.
 3. Interrumpir la red al desactivar. Si el sistema confirma la baja local pero falla el servidor, comprobar que el mensaje indique ambas cosas. Si tampoco se confirma la baja local, revocar el permiso desde ajustes antes de prestar el teléfono.

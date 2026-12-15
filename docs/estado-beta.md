@@ -26,6 +26,7 @@
 | [PR 18](https://github.com/Demon-codi/Filo-app/pull/18) · 0cbb47e | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49636674959) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49636675058) | Recuperación de la conexión previa al envío sin repetir el mensaje |
 | [PR 19](https://github.com/Demon-codi/Filo-app/pull/19) · 92c5724 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49641002347) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49641002289) | Resultado físico de cancelación en iPhone |
 | [PR 20](https://github.com/Demon-codi/Filo-app/pull/20) · 4b4f294 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49643621110), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49643621101) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49643618697) | Verificación de reservas tras un corte, catálogo y PWA v20. Coincidieron los doce recursos publicados |
+| [PR 21](https://github.com/Demon-codi/Filo-app/pull/21) · 1bdfaa9 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49678110701), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49678110726) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49678109423) | Evidencia de iPhone y cobertura de rutas de Google con receptores simulados |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -161,6 +162,13 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - **iPhone, caso de creación superado en FILO Lab.** Con el código de `4b4f294` el titular confirmó la recepción del aviso vinculado a la reserva y la apertura de FILO al tocarlo. La consulta de solo lectura de ese intervalo en la base ficticia devolvió una reserva confirmada y un aviso de confirmación para el cliente. El emisor temporal registró una aceptación. La evidencia de entrega física procede del titular.
 - Se conserva el antecedente de transporte y el rechazo de causa indeterminada. En `4a9b403` el laboratorio distingue los nuevos rechazos HTTP 400 y 413 sin registrar direcciones de suscripción ni respuestas privadas. La sesión anterior agrupaba ambos códigos.
 - Con Node 22 pasaron el cifrado y la verificación de firma para un receptor simulado de Apple y dos de Google. Ambas rutas de Google pasaron los casos de reserva, aislamiento entre sesiones y cancelación antes del envío. Falta la prueba en Android físico.
+
+### Privacidad en teléfonos compartidos · 15 de diciembre de 2026
+
+- Chromium reprodujo la persistencia de una contraseña ficticia tras cerrar **Mi cuenta** sin enviar el formulario. En `feae105` Chromium y WebKit comprobaron que se eliminan correo y contraseña al cerrar con la cruz o Escape. La contraseña se retira al solicitar la recuperación y se limpia el campo nuevo incluso si se rechaza el cambio. Se comprobó el cierre del formulario de recuperación y el acceso con otro enlace de un solo uso simulado.
+- Los dos motores recuperaron el acceso al recargar después de simular la interrupción de la descarga del SDK. Chromium pasó de v20 a v21, conservó la caché ajena y abrió sin red con once recursos locales. Falta comprobar el gesto Atrás y el autocompletado de cada teléfono. El borrado de campos no modifica las contraseñas guardadas por el sistema.
+- La sesión del iPhone venció. Tras verificar la red interna, las etiquetas y las cinco cuentas ficticias, se retiraron los cuatro contenedores y la red de esa sesión. Se desconoce por qué salió el proceso anterior sin ejecutar la limpieza.
+- En `3e1a15b` los dos motores pasaron reserva del cliente, cancelación del propietario, lectura del aviso y salida contra Supabase local. Chromium abrió la PWA de laboratorio sin red y recuperó el catálogo al volver. Una señal real `SIGHUP` al servidor local ya iniciado devolvió el control a Compose y se comprobó que no quedaban contenedores ni red de ese proyecto. La [guía de continuidad](../tests/lab/README.md#continuidad-de-la-sesión-móvil) cubre también los límites ante una terminación forzosa.
 
 ### Siguiente sesión
 
