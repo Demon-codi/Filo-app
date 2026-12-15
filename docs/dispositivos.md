@@ -39,6 +39,16 @@ Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-de
 
 El caso queda pendiente hasta recibir evidencia del teléfono. El botón de aviso local y los avisos internos de una reserva se validan por separado.
 
+### Aviso vinculado a una reserva de prueba
+
+1. Abrir la versión privada desde el icono. Comprobar que aparece **Avisarme al reservar o cancelar**. Si aparece una suscripción anterior al iniciar la prueba, pulsar **Desactivar** y volver a activar la opción.
+2. Seleccionar **Cuenta → Probar como cliente**. Pulsar **Avisarme al reservar o cancelar** una vez. Esperar **Prueba activa**. El botón **Programar aviso en 30 s** corresponde al ensayo independiente.
+3. En los tres minutos siguientes, reservar un turno disponible en **FILO Laboratorio** con ese perfil. Tras ver la confirmación, cerrar el cuadro. Cuando aparezca **Aviso programado**, salir sin cerrar sesión y bloquear el teléfono durante un minuto.
+4. Registrar si se recibió **Aviso remoto de prueba** con la pantalla bloqueada y si al tocarlo se abrió FILO Lab. Si falla, conservar el mensaje de estado. Verificar la cita en **Mis citas** antes de repetir cualquier operación.
+5. Para probar la cancelación, activar de nuevo **Avisarme al reservar o cancelar**. En **Mis citas**, cancelar solo la cita ficticia del paso 3. Repetir la comprobación del aviso y al terminar pulsar **Desactivar**.
+
+Cada activación cubre una única operación realizada en esa misma sesión. El servidor privado comprueba el aviso interno con los permisos del perfil que hizo el cambio. Una acción desde otro teléfono no activa esta prueba. La entrega del despachador alojado se evalúa por separado.
+
 ## Matriz de ejecución
 
 | Caso | Resultado exigido | iPhone | Android |

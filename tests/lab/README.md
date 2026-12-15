@@ -177,3 +177,15 @@ El [protocolo móvil](../../docs/dispositivos.md#aviso-remoto-opcional) requiere
 Al programar, el proceso imprime `FILO Lab push pending` y después solo una categoría de resultado. Las categorías `transport`, `timeout` y `tls` señalan fallos de conexión. `denied`, `rejected`, `expired`, `limited` y `unavailable` clasifican respuestas HTTP. `failed` cubre errores sin clasificar. El registro omite datos de la sesión y del dispositivo. El detalle de cada intento se consulta desde el teléfono con la sesión que lo programó. Al reiniciar se pierde ese estado. No asociar la salida del proceso a un teléfono concreto si hubo varios intentos simultáneos.
 
 La aceptación del mensaje por el proveedor no demuestra su presentación en el dispositivo. Esta ruta no procesa la cola de citas de producción.
+
+### Una notificación por operación voluntaria
+
+En el [protocolo de reserva](../../docs/dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba), el consentimiento dura tres minutos. Solo se permite una espera activa por laboratorio y cada activación consume uno de los seis intentos. Una reserva o cancelación de la misma sesión debe devolver exactamente un identificador y tener una notificación del tipo correcto visible mediante las políticas del perfil. Si se cumplen las condiciones, se programa un aviso genérico para 30 segundos después. El cierre de sesión o la baja anulan una espera o un envío pendiente. No se guarda la suscripción en la base.
+
+Para verificar el flujo sin teléfono ni contacto con Apple o Google, instalar Chromium y WebKit con Playwright según el README principal y ejecutar en el repositorio completo
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --watch-browser --restore
+```
+
+Este modo usa Auth, PostgREST y las notificaciones de la base ficticia. Simula la suscripción, el reloj y la aceptación del proveedor. Prueba la reserva, la cancelación, la baja y la salida en ambos motores. Usar por separado de `--devices` y `--browser`. La prueba estática también comprueba la caducidad, la separación de sesiones, el conflicto y el fallo al consultar la notificación.
