@@ -14,6 +14,7 @@ function parseSubscription(body){
 }
 // Never forward a provider response, error text, URL, subscription or session to diagnostics.
 function failure(error){
+  if(error?.uncertain)return 'uncertain';
   const status=error?.statusCode;
   if(status===404||status===410)return 'expired';
   if(status===401||status===403||status===407)return 'denied';
