@@ -17,6 +17,8 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
     <strong>Prueba de aviso remoto</strong>
     <p>Elige un perfil ficticio en Cuenta. El servidor enviará un aviso a este teléfono en 30 segundos mediante Apple o Google. La suscripción se usa en memoria y no se guarda en la base de datos.</p>
     <button id="remoteStart" type="button" disabled data-key="${publicKey}">Programar aviso en 30 s</button>
+    <button id="remoteWatch" type="button" disabled>Avisarme al reservar o cancelar</button>
+    <p>Esta opción espera hasta 3 minutos. Tu próxima reserva o cancelación en esta sesión activa un solo aviso 30 segundos después. Desactivar detiene la prueba.</p>
     <button id="remoteStop" type="button">Desactivar</button>
     <p id="remoteResult" role="status"></p>
   </section>`:'';
@@ -34,13 +36,19 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
       <button type="button" id="localAlert">Probar aviso local</button>
       <p id="localResult" role="status">Solo en este dispositivo. Sin envío push.</p>
     </section>`);
-  const app=source('app.js')
+  let app=source('app.js')
     .replace(/createClient\("[^"]+","[^"]+"\)/,`createClient(location.origin+"${scope.slice(0,-1)}","lab",{
       auth:{storageKey:"filo-demo-${sessionKey}",detectSessionInUrl:false},
       global:{fetch:labFetch}})`)
     .replace(/https:\/\/demon-codi\.github\.io\/Filo-app\//g,scope)
     .replace(/const FILO_PUSH_PUBLIC_KEY="[^"]+";/,'const FILO_PUSH_PUBLIC_KEY="";')
     .replace('Accede con tu correo electrónico.', 'Elige una cuenta de laboratorio.');
+  if(publicKey){
+    // Return only the new booking ID so the lab can verify the matching RLS-visible notice.
+    const insert='.from("bookings").insert({...booking,customer_id:u.user.id})';
+    assert.ok(app.includes(insert));
+    app=app.replace(insert,insert+'.select("id")');
+  }
   const sw=worker.replace(/const SDK="[^"]+";/,'const SDK=new URL("./sdk.js",self.registration.scope).href;')
     .replaceAll('filo-pwa-',publicKey?'filo-device-lab-remote-':'filo-device-lab-');
   assert.ok(html.includes('data-demo="owner"') && html.includes('id="localAlert"'));

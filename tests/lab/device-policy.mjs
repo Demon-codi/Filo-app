@@ -28,7 +28,7 @@ try{
     ['login',{...post,body:'owner',headers:{...headers,origin:'null'}}],
     ['login',{...post,body:'customer',headers:{...headers,origin:'https://different.example'}}],
     ['login',{...post,body:'customer',headers:{origin}}],
-    ['remote/schedule',post],['remote/state',post],
+    ['remote/schedule',post],['remote/watch',post],['remote/state',post],
     ['auth/v1/signup',post],['auth/v1/token?grant_type=password',post],
     ['rest/v1/rpc/filo_shop_action',post],['rest/v1/push_subscriptions',post],
     ['rest/v1/bookings?id=eq.test',{...post,method:'PATCH',body:'{"status":"completed"}'}],

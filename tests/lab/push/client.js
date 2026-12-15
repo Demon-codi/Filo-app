@@ -1,16 +1,19 @@
 // Loaded only by the optional private lab. No account or appointment information goes to push.
 (()=>{
- const start=$('#remoteStart'),stop=$('#remoteStop'),result=$('#remoteResult');
+ const start=$('#remoteStart'),watch=$('#remoteWatch'),stop=$('#remoteStop'),result=$('#remoteResult');
  const publicKey=Uint8Array.from(atob(start.dataset.key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
  const messages={
   idle:'Selecciona un perfil en Cuenta para probar el envío.',
   ready:'Puedes cancelar el aviso con Desactivar antes del envío.',
+  watching:'Prueba activa durante 3 minutos. Reserva o cancela una cita desde esta sesión.',
+  elapsed:'Terminó la espera sin programar un aviso.',
+  unverified:'No se verificó el aviso interno. Consulta Mis citas antes de repetir la operación.',
   pending:'Aviso programado. Ahora cierra FILO Lab y bloquea el teléfono durante un minuto.',
   sending:'El servidor está enviando el aviso.',
   accepted:'El proveedor aceptó el aviso. Comprueba si apareció en el teléfono.',
   cancelled:'Se canceló el envío pendiente.',
   expired:'La suscripción venció. Pulsa Desactivar y vuelve a probar.',
-  busy:'Espera 30 segundos. Cada laboratorio permite hasta seis intentos.',
+  busy:'Espera a que termine la prueba activa. El límite es de seis intentos por laboratorio.',
   invalid:'El laboratorio no reconoció la suscripción del teléfono.',
   session:'La sesión de prueba no se pudo verificar. Revisa Cuenta.',
   inactive:'FILO Lab aún no está activo para recibir avisos. Vuelve a abrirlo con conexión.',
@@ -27,7 +30,7 @@
  let busy=false,revision=0,timer,activeToken,localIssue;
  function display(state){
    result.textContent=messages[state]||state;
-   start.disabled=busy||!sessionUserId||state==='pending'||state==='sending';
+   watch.disabled=start.disabled=busy||!sessionUserId||['watching','pending','sending'].includes(state);
    stop.disabled=busy;
  }
  async function call(action,body){
@@ -36,7 +39,7 @@
    if(!data.session||before!==revision||data.session.user.id!==sessionUserId)throw Error();
    const response=await labFetch('./remote/'+action,{method:'POST',
      headers:{authorization:'Bearer '+data.session.access_token},body});
-   if(response.status===400&&action==='schedule')return 'invalid';
+   if(response.status===400&&['schedule','watch'].includes(action))return 'invalid';
    if(response.status===401||response.status===403){
      if(action==='cancel')throw Error();
      return 'session';
@@ -52,14 +55,16 @@
      const state=await call('state');
      if(current!==revision)return;
      // A failed subscription never reaches the queue. Keep its explanation on resume.
-     if(localIssue&&state!=='pending'&&state!=='sending')return;
+     if(localIssue&&!['watching','pending','sending'].includes(state))return;
      localIssue=false;
      display(state==='idle'?'ready':state);
      clearTimeout(timer);
-     if(['pending','sending'].includes(state))timer=setTimeout(refresh,5000);
+     if(['watching','pending','sending'].includes(state))timer=setTimeout(refresh,state==='watching'?10000:5000);
    }catch{if(current===revision&&!localIssue)display('No se pudo comprobar el estado del envío.');}
  }
- start.onclick=async()=>{
+ start.onclick=()=>begin('schedule');
+ watch.onclick=()=>begin('watch');
+ async function begin(action){
    if(busy||!sessionUserId)return;
    const current=++revision;
    busy=true;
@@ -89,16 +94,17 @@
      const body=JSON.stringify(sub.toJSON());
      state='No se pudo confirmar la programación. Comprueba la conexión antes de reintentar.';
      localIssue=false;
-     state=await call('schedule',body);
-     localIssue=state!=='pending';
+     state=await call(action,body);
+     localIssue=!['watching','pending'].includes(state);
    }catch{}finally{
      busy=false;
      if(current===revision){
        display(state);
-       if(state==='pending')timer=setTimeout(refresh,32000);
+       clearTimeout(timer);
+       if(state==='pending'||state==='watching')timer=setTimeout(refresh,state==='watching'?5000:32000);
      }else display(sessionUserId?'ready':'idle');
    }
- };
+ }
  stop.onclick=async()=>{
    if(busy)return;
    ++revision;clearTimeout(timer);localIssue=false;

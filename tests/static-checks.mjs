@@ -37,6 +37,7 @@ for(const size of [180,192,512]){
 await import('./lab/device-policy.mjs');
 await import('./lab/push/check.mjs');
 await import('./lab/push/client-check.mjs');
+await import('./lab/push/watch-check.mjs');
 await import('./lab/push/replay-check.mjs');
 await checkWorkerCache(workerScript);
 await checkWorkerNotifications(workerScript);

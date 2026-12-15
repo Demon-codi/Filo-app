@@ -7,7 +7,7 @@ const script=readFileSync(new URL('./client.js',import.meta.url),'utf8');
 const scope='https://devices.example/filo-lab/';
 const key=createECDH('prime256v1').generateKeys('base64url');
 async function openPhone(){
-  const start={dataset:{key}},result={},stop={},requests=[];
+  const start={dataset:{key}},result={},watch={},stop={},requests=[];
   let authChange,visible,removed=false;
   const mgr={
     getSubscription:async()=>null,
@@ -22,7 +22,7 @@ async function openPhone(){
     navigator:{serviceWorker:{getRegistration:async()=>({active:{},scope,pushManager:mgr})}},
     document:{addEventListener:(name,fn)=>{if(name==='visibilitychange')visible=fn;}},
     authClient:{auth:{getSession:async()=>({data:{session}}),onAuthStateChange:fn=>{authChange=fn;}}},
-    $:selector=>({'#remoteStart':start,'#remoteStop':stop,'#remoteResult':result})[selector],
+    $:selector=>({'#remoteStart':start,'#remoteWatch':watch,'#remoteStop':stop,'#remoteResult':result})[selector],
     setTimeout:()=>1,clearTimeout(){},
     labFetch:async path=>{
       requests.push(path);
@@ -34,7 +34,7 @@ async function openPhone(){
   authChange('INITIAL_SESSION',session);
   await visible();
   requests.length=0;
-  return {context,start,result,mgr,requests,visible,removed:()=>removed,
+  return {context,start,watch,result,mgr,requests,visible,removed:()=>removed,
     resume:()=>authChange('SIGNED_IN',session),
     logout:()=>{context.sessionUserId=null;authChange('SIGNED_OUT',null);}};
 }
@@ -63,6 +63,15 @@ for(const [status,expected] of [[400,/no reconoció/],[403,/sesión de prueba/],
   await phone.visible();
   assert.match(phone.result.textContent,expected);
 }
+const armed=await openPhone();
+armed.context.labFetch=async path=>{
+  assert.equal(path,'./remote/watch');
+  return Response.json({state:'watching'});
+};
+await armed.watch.onclick();
+assert.equal(armed.watch.disabled,true);
+assert.equal(armed.start.disabled,true);
+assert.match(armed.result.textContent,/Prueba activa/);
 const phone=await openPhone();
 phone.mgr.subscribe=async()=>{throw Error('private detail');};
 await phone.start.onclick();
