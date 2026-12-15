@@ -1,3 +1,4 @@
+import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {deviceAssets,scope} from './device-assets.mjs';
@@ -129,14 +130,28 @@ export async function serveDevices(options){
     push=pushQueue({...delivery(),report:state=>console.info('FILO Lab push',state)});
   }
   const server=deviceServer({...options,origin,push});
-  await new Promise((resolve,reject)=>{
-    const stop=()=>{server.close(resolve);server.closeAllConnections();};
-    server.once('error',reject);
-    server.listen(3000,preview?'0.0.0.0':'127.0.0.1',()=>{
-      console.log('FILO device lab ready for up to two hours');
-      process.once('SIGINT',stop);
-      process.once('SIGTERM',stop);
-      setTimeout(stop,2*60*60*1000).unref();
-    });
-  });
+  server.listen(3000,preview?'0.0.0.0':'127.0.0.1');
+  await once(server,'listening');
+  const closed=waitForDeviceShutdown(server);
+  console.log('FILO device lab ready for up to two hours');
+  await closed;
+}
+
+// Let the runner's finally block remove only this temporary Compose project.
+export async function waitForDeviceShutdown(server,signals=process){
+  const events=['SIGINT','SIGTERM','SIGHUP'];
+  const stop=()=>{
+    if(!server.listening)return;
+    server.close();
+    server.closeAllConnections();
+  };
+  const timer=setTimeout(stop,2*60*60*1000);
+  timer.unref();
+  for(const name of events)signals.on(name,stop);
+  try{
+    await once(server,'close');
+  }finally{
+    clearTimeout(timer);
+    for(const name of events)signals.off(name,stop);
+  }
 }

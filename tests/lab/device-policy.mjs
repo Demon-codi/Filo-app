@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
-import {deviceServer} from './devices.mjs';
+import {EventEmitter,once} from 'node:events';
+import {deviceServer,waitForDeviceShutdown} from './devices.mjs';
 
 // Exercise the exact HTTP boundary, with no database or external network.
 const origin='https://devices.example';
@@ -52,3 +52,22 @@ try{
   server.close();
   server.closeAllConnections();
 }
+
+for(const event of ['SIGHUP','SIGINT','SIGTERM']){
+  const signals=new EventEmitter();
+  let closed=0;
+  const temporary=deviceServer({origin,sdk:'/* fixture */',
+    push:{close:()=>{closed++;}},relay:()=>assert.fail('Unexpected API call')});
+  temporary.listen(0,'127.0.0.1');
+  await once(temporary,'listening');
+  try{
+    const done=waitForDeviceShutdown(temporary,signals);
+    assert.equal(signals.emit(event),true);
+    signals.emit(event);
+    await done;
+    assert.equal(temporary.listening,false);
+    assert.equal(closed,1);
+    assert.deepEqual(signals.eventNames(),[]);
+  }finally{temporary.close();}
+}
+console.log('Device server closes its push queue once on hangup, interrupt and termination');

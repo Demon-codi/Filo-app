@@ -135,6 +135,10 @@ Esperar el mensaje de inicio en el registro local. Desde otra terminal verificar
 curl --noproxy '*' -fsS http://127.0.0.1:3000/filo-lab/ | grep -F 'FILO Lab · Prueba privada'
 ```
 
+Al arrancar, el registro local identifica el proyecto temporal con `Starting ephemeral device lab`. Una vez que el servidor esté escuchando, al recibir `SIGHUP`, `SIGINT` o `SIGTERM` cierra las conexiones y cancela los avisos pendientes. El proceso de pruebas ejecuta la limpieza de Compose. Comprobar que `Removed ephemeral lab` corresponde al mismo proyecto.
+
+Una terminación forzosa, una interrupción durante el arranque o la pérdida de la máquina podrían impedir la limpieza. Si falta el mensaje final, comparar el proyecto del registro con `docker compose ls --all` en el mismo entorno. Revisar etiquetas de proyecto, red interna, ausencia de puertos publicados y montajes externos antes de intervenir. Limitar la retirada al proyecto desechable identificado. Evitar limpiezas globales de Docker.
+
 ## Recordatorios y tipos de cambio
 
 Fuera del modo de dispositivos, el recorrido automatizado registra tasas inventadas mediante la sesión administrativa con segundo factor. Verifica la fecha de Caracas, la selección de la última tasa aplicable y el rechazo de tasas iguales a cero, duplicadas o fuera de rango. El modo navegador contrasta el importe aproximado con el precio de prueba. Los teléfonos del laboratorio no reciben estos valores ficticios.
