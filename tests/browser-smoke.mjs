@@ -169,10 +169,35 @@ try {
  await page.getByRole('button',{name:'Cancelar cita'}).click();
  await page.getByText('Cancelada',{exact:true}).waitFor();
  await page.locator('#messageClose').click();
+ // A pending account lookup must not request a profile after logout starts.
+ await page.evaluate(()=>{
+   const auth=authClient.auth, get=auth.getUser, signOut=auth.signOut, from=authClient.from;
+   let release;
+   const pending=new Promise(resolve=>{release=resolve;});
+   window.profileReadsOnExit=0;
+   auth.getUser=async function(){
+     auth.getUser=get;
+     const result=await get.call(this);
+     await pending;
+     return result;
+   };
+   authClient.from=function(table){
+     if(table==='profiles')window.profileReadsOnExit++;
+     return from.call(this,table);
+   };
+   auth.signOut=async function(...args){
+     release();
+     await new Promise(resolve=>setTimeout(resolve,0));
+     auth.signOut=signOut;
+     authClient.from=from;
+     return signOut.apply(this,args);
+   };
+ });
  await page.locator('[data-view="account"]').click();
  await page.locator('#logoutBtn').click();
  await page.locator('#authForm').waitFor();
  assert.equal(await page.locator('#messageBody').textContent(),'');
+ assert.equal(await page.evaluate(()=>window.profileReadsOnExit),0);
  assert.equal(await page.evaluate(()=>window.testPush.revocations),4);
  assert.equal(await page.evaluate(()=>window.testPush.saved),null);
  assert.equal(await page.locator('#pushStatus').textContent(),'');
