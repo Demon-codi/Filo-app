@@ -81,6 +81,8 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
     await page.getByText('Avisos activados en este dispositivo.').waitFor();
     await click('#notificationsClose');
     await page.locator('.shop-card').filter({hasText:'FILO Laboratorio'}).locator('.primary-button').click();
+    await page.locator('#dialogDescription').filter({hasText:/Última tasa registrada/}).waitFor();
+    assert.match(await page.locator('#serviceSelect option').first().textContent(),/aprox\. Bs\. 140[,.]00/);
     await page.fill('#dateInput',day);
     await page.dispatchEvent('#dateInput','change');
     await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
