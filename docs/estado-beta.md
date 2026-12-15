@@ -20,6 +20,7 @@
 | [PR 12](https://github.com/Demon-codi/Filo-app/pull/12) · 51dc25b | Integrada | Confirmación del aviso local en iPhone |
 | [PR 13](https://github.com/Demon-codi/Filo-app/pull/13) · 1ce352d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49512802877) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49512802974) | Emisor Web Push temporal con activación voluntaria |
 | [PR 14](https://github.com/Demon-codi/Filo-app/pull/14) · 989b165 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49517451936) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49517451629) | Reanudación de la sesión y diagnóstico del envío remoto en el laboratorio |
+| [PR 15](https://github.com/Demon-codi/Filo-app/pull/15) · 0aacc20 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49519182383) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49519182425) | Cola por dispositivo y recepción del segundo aviso remoto en iPhone |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -115,6 +116,13 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - En el [ensayo de PostgreSQL](../tests/lab/booking-push.sql) se registraron dispositivos de cinco perfiles ficticios de dos barberías. La reserva generó dos envíos pendientes para el cliente y uno para el propietario. La baja de un dispositivo retiró su envío pendiente. Dos actualizaciones de cancelación dejaron solo un aviso nuevo para cada destinatario activo. Las demás cuentas no recibieron envíos.
 - Se revirtieron las transacciones de reservas y recordatorios. Se comprobaron cero dispositivos y cero envíos pendientes al terminar. Este ensayo verifica la cola hasta el estado pendiente. La entrega automática de esos eventos en un teléfono sigue sin probarse.
 
+### Recepción local de seis avisos · 15 de diciembre de 2026
+
+- El [ensayo de recepción](../tests/lab/README.md#recepción-local-de-avisos-de-reservas) pasó en un entorno Docker nuevo con cinco cuentas ficticias y dos barberías. Las pruebas de reserva y cancelación aportaron cuatro envíos. Una transacción independiente aportó los recordatorios de cita y de vencimiento de suscripción.
+- Dos receptores temporales en Chromium registraron tres avisos cada uno. En los seis casos el descifrado con la clave del otro receptor falló. Se comprobaron el texto genérico, la etiqueta y el destino de cada aviso. Las pruebas automáticas rechazan conjuntos de eventos incompletos, duplicados o mal dirigidos.
+- Pasaron el recorrido de Auth, las agendas, el aislamiento de suscripciones, la recuperación de datos y la comparación de políticas. La auditoría de las dependencias del emisor de laboratorio devolvió cero alertas. La sesión física anterior se cerró y el entorno de ensayo se retiró.
+- Se reprodujeron eventos en el navegador sin contactar a proveedores. Sigue pendiente comprobar el despachador real, la entrega física y la baja. Los resultados de la prueba voluntaria en iPhone se conservan por separado.
+
 ### Siguiente sesión
 
-Probar en la revisión actual del laboratorio la cancelación y la baja en iPhone, el estado de bloqueo y el [recorrido de Android](dispositivos.md#aviso-remoto-opcional). Conservar el estado de cualquier fallo antes de reintentar. Preparar la entrega aislada de una reserva y su cancelación con dispositivos autorizados. Mantener pendientes las pruebas de correo, la protección de contraseñas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Preparar en un entorno aislado el envío automático de una reserva y su cancelación a dispositivos autorizados. Revisar el tratamiento de eventos obsoletos, bajas y reintentos antes de cualquier cambio en producción. Comprobar la pantalla bloqueada y la baja en iPhone y el [recorrido de Android](dispositivos.md#aviso-remoto-opcional). Mantener pendientes las pruebas de correo, la protección frente a contraseñas filtradas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
