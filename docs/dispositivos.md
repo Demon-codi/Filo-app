@@ -1,6 +1,12 @@
 # Pruebas físicas de FILO
 
-Estado inicial pendiente en ambas plataformas. La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de prueba, cuentas sintéticas separadas y autorización de sus titulares.
+La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de prueba, cuentas sintéticas separadas y autorización de sus titulares.
+
+## Resultado físico registrado el 15 de diciembre de 2026
+
+**iPhone · Aviso local de FILO Lab · Superada.** La persona que hizo la prueba confirmó que el sistema solicitó permiso, recibió la notificación local y FILO se abrió al tocarla. La sesión de referencia corresponde a la versión v19 de FILO Lab, basada en `f241746`. No se registraron el modelo ni la versión exacta de iOS.
+
+La matriz de aceptación de la beta se mantiene aparte. El aviso se generó en el propio teléfono. Quedan pendientes la prueba en Android y la entrega desde un servidor con la aplicación cerrada y la pantalla bloqueada.
 
 ## Preparación
 
