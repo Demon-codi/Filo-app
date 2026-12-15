@@ -71,10 +71,23 @@ async function openAccount(){
  const revision=++accountRevision;
  $("#accountDialog").showModal();
  if($("#logoutBtn").disabled)return;
- if(!authClient){$("#accountStatus").textContent="Conexión no disponible.";return;}
+ if(!authClient){
+  $("#authForm").hidden=true;
+  const retry=document.createElement("button");
+  retry.type="button";retry.className="primary-button";retry.textContent="Volver a cargar";
+  retry.onclick=()=>location.reload();
+  $("#accountStatus").replaceChildren("No se pudo iniciar el servicio de acceso. Comprueba tu conexión. ",retry);
+  return;
+ }
  try{const {data,error}=await authClient.auth.getUser();if(revision!==accountRevision)return;accountState(error?null:data.user);}catch{$("#accountStatus").textContent="No se pudo conectar.";}
 }
 $("#accountClose").onclick=()=>$("#accountDialog").close();
+// Dismissal can come from the close button, Escape or the system back gesture.
+$("#accountDialog").addEventListener("close",()=>$("#authForm").reset());
+$("#recoveryDialog").addEventListener("close",()=>{
+ $("#recoveryForm").reset();
+ $("#recoveryStatus").textContent="";
+});
 // Validate only new credentials. Never truncate, normalize or alter an existing password.
 function passwordProblem(password){
  if(Array.from(password).length<12)return "Crea una contraseña de al menos 12 caracteres.";
@@ -562,21 +575,26 @@ if(authClient){authClient.auth.onAuthStateChange(()=>{setTimeout(refreshUnread,0
 
 $("#rateForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button"),status=$("#rateStatus"),date=$("#rateDate").value,rate=$("#rateValue").value;if(!window.confirm("¿Verificaste en el BCV la tasa "+rate+" para "+date+"?"))return;btn.disabled=true;try{await requireAdmin();const {error}=await authClient.rpc("filo_record_exchange_rate",{p_date:date,p_rate:rate});if(error){status.textContent=error.code==="23505"?"Ya existe una tasa para esa fecha.":"No se pudo registrar la tasa.";return;}status.textContent="Tasa registrada correctamente.";e.target.reset();}catch{status.textContent="No se pudo confirmar el registro.";}finally{btn.disabled=false;}};
 
-$("#forgotPassword").onclick=async()=>{const email=$("#authEmail"),btn=$("#forgotPassword"),status=$("#accountStatus");if(!email.value||!email.reportValidity())return;btn.disabled=true;try{const {error}=await authClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:"https://demon-codi.github.io/Filo-app/"});status.textContent=error?"No se pudo solicitar la recuperación. Espera unos minutos e inténtalo nuevamente.":"Si existe una cuenta con ese correo, recibirás un enlace de recuperación.";}catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}};
+$("#forgotPassword").onclick=async()=>{
+ $("#authPassword").value="";
+ const email=$("#authEmail"),btn=$("#forgotPassword"),status=$("#accountStatus");if(!email.value||!email.reportValidity())return;btn.disabled=true;try{const {error}=await authClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:"https://demon-codi.github.io/Filo-app/"});status.textContent=error?"No se pudo solicitar la recuperación. Espera unos minutos e inténtalo nuevamente.":"Si existe una cuenta con ese correo, recibirás un enlace de recuperación.";}catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}};
 if(authClient)authClient.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){setTimeout(()=>{if($("#accountDialog").open)$("#accountDialog").close();if(!$("#recoveryDialog").open)$("#recoveryDialog").showModal();},0);}});
 $("#recoveryForm").onsubmit=async e=>{
  e.preventDefault();
  const btn=e.target.querySelector("button"),status=$("#recoveryStatus"),field=$("#newPassword");
- const problem=passwordProblem(field.value);
+ const password=field.value;
+ field.value="";
+ const problem=passwordProblem(password);
  if(problem){status.textContent=problem;return;}
  btn.disabled=true;
  try{
-  const {error}=await authClient.auth.updateUser({password:field.value});
+  const revision=sessionRevision;
+  const {error}=await authClient.auth.updateUser({password});
+  if(revision!==sessionRevision||!$("#recoveryDialog").open)return;
   if(error){
    status.textContent=passwordRejection(error)||"No se pudo cambiar la contraseña. Solicita otro enlace si ha vencido.";
    return;
   }
-  field.value="";
   $("#recoveryDialog").close();
   await openAccount();
   $("#accountStatus").textContent="Contraseña actualizada correctamente.";
