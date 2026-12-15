@@ -16,6 +16,8 @@ if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
     'K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi')
   throw Error('Unexpected SDK digest. No containers started.');
 const devices=process.argv.includes('--devices');
+const pushBrowser=process.argv.includes('--push-browser');
+if(pushBrowser&&!sdk)throw Error('Push browser mode requires the verified SDK');
 if(devices&&(!sdk||process.argv.length!==5))throw Error('Use --devices alone with schema and SDK');
 const random = () => randomBytes(32).toString('hex');
 const secrets = {LAB_DB: random(), LAB_AUTH: random(), LAB_REST: random(), LAB_JWT: random(), LAB_PASS: random()};
@@ -97,7 +99,10 @@ try {
   }
   if(!devices)flows+='\n'+read('rates.mjs');
   test(flows);
-  if(!devices){
+  if(pushBrowser){
+    const {checkPushBrowser}=await import('./push/browser.mjs');
+    await checkPushBrowser({sdk,compose});
+  }else if(!devices){
     db(read('booking-push.sql'));
     console.log('Booking push routing, device removal and duplicate cancellation passed');
     db(read('reminders.sql'));
