@@ -113,3 +113,27 @@ FILO_BROWSER=webkit node tests/lab/device-check.mjs
 Para dispositivos físicos se admite la vista HTTPS autenticada del propietario de este entorno, únicamente en el puerto 3000. Comprobar antes que el puerto esté libre, el acceso sea privado y el origen corresponda al entorno activo. Definir `FILO_DEVICE_ORIGIN` solo en el proceso, con el origen HTTPS exacto de esa vista sin ruta ni barra final. Este modo escucha en las interfaces de la máquina privada. No usar una red pública, reenviar puertos ni publicar el enlace. La autenticación del portal controla el acceso a la vista. Cualquier persona que pueda abrirla puede seleccionar ambos perfiles ficticios.
 
 La interfaz y el SDK se sirven desde memoria. La aplicación usa una caché separada y solo puede conectarse al mismo origen. El adaptador admite una lista de operaciones de prueba. Transmite los mensajes al contenedor interno mediante entrada estándar, sin exponer puertos de Docker ni reenviar las cookies o credenciales del portal. Las sesiones de cliente y propietario usan Auth local y las consultas conservan los permisos por fila. No se ofrece acceso administrativo, registro, correo externo, carga de fotos ni suscripción push. Las reservas ficticias comparten base mientras dure la ejecución. Ver el [protocolo físico](../../docs/dispositivos.md).
+
+### Continuidad de la sesión móvil
+
+Un 503 del portal puede aparecer si la máquina se suspende, vence la sesión o termina el proceso que sirve la interfaz, incluso con la base todavía activa. Antes de reiniciar, comprobar el puerto 3000, el catálogo ficticio, la configuración del portal y los proyectos de Compose. No cambiar la seguridad del teléfono ni exponer la base para resolverlo. Evitar dos laboratorios simultáneos si el disco no admite dos copias de las imágenes.
+
+En Linux, con el origen privado confirmado y exportado en la terminal, se puede separar el proceso de esa terminal. El límite del servidor sigue siendo de dos horas. La suspensión de la máquina puede interrumpirlo antes.
+
+```sh
+umask 077
+log=$(mktemp)
+nohup setsid node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --devices </dev/null >"$log" 2>&1 &
+```
+
+Esperar el mensaje de inicio en el registro local. Desde otra terminal verificar que la aplicación continúa disponible al cerrar la anterior. Después comprobar el acceso por el portal con la cuenta del titular.
+
+```sh
+curl --noproxy '*' -fsS http://127.0.0.1:3000/filo-lab/ | grep -F 'FILO Lab · Prueba privada'
+```
+
+## Recordatorios y tipos de cambio
+
+Fuera del modo de dispositivos, el recorrido automatizado registra tasas inventadas mediante la sesión administrativa con segundo factor. Verifica la fecha de Caracas, la selección de la última tasa aplicable y el rechazo de tasas iguales a cero, duplicadas o fuera de rango. El modo navegador contrasta el importe aproximado con el precio de prueba. Los teléfonos del laboratorio no reciben estos valores ficticios.
+
+Después de crear las dos barberías se ejecuta la función de recordatorios directamente en una transacción que se revierte. Se ajustan las fechas de los registros sintéticos para probar los límites de 24 horas y tres días. Se comprueban los destinatarios y la cola con dispositivos simulados. Quedan fuera el programador de tareas, la entrega a proveedores y la fuente real de la tasa.

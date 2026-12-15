@@ -15,6 +15,7 @@
 | [PR 7](https://github.com/Demon-codi/Filo-app/pull/7) · 5fdd078 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49435439176) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49435439260) | Pruebas de imágenes y recuperación de objetos |
 | [PR 8](https://github.com/Demon-codi/Filo-app/pull/8) · df83a86 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49436271903), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49436271974) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49436269608) | Privacidad de avisos, cola y cierre en dispositivos compartidos |
 | [PR 9](https://github.com/Demon-codi/Filo-app/pull/9) · fcd342f | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49437230381), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49437230499) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49437228579) | Carga sintética del catálogo |
+| [PR 10](https://github.com/Demon-codi/Filo-app/pull/10) · 0a2a39b | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49440647049), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49440647145) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49440645860) | Cierre de sesión y laboratorio de dispositivos |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -39,7 +40,7 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 - [ ] **Servicios externos.** Probar enlaces de correo en buzones autorizados, recordatorios programados y entrega push real. Verificar que la fuente de cambio y la fecha coinciden con la referencia aprobada, incluida la alternativa si falta una tasa reciente.
 - [ ] **Legal.** Obtener revisión venezolana de los [borradores](legal-draft.md). Definir responsable, RIF cuando aplique, contacto, tratamiento de menores, transferencias, uso de fotografías, plazos y gestión de solicitudes de acceso, rectificación, eliminación y reclamación.
 - [ ] **Comercial.** Aprobar importe mensual, impuestos, comprobantes, devoluciones y soporte tras los 30 días. Confirmar por escrito la gratuidad del cliente y el pago en la barbería sin comisión.
-- [ ] **Operación.** Designar responsable de incidencias, acordar participantes voluntarios y canal privado de soporte. Ensayar la [reversión](operacion.md). Confirmar SHA final, CI, despliegue y ausencia de fallos críticos o altos abiertos.
+- [ ] **Operación.** Designar responsable de incidencias, acordar participantes voluntarios y canal privado de soporte. Completar la [reversión](operacion.md) en un teléfono de prueba. Confirmar SHA final, CI, despliegue y ausencia de fallos críticos o altos abiertos.
 
 ### Seguimiento de rendimiento
 
@@ -83,6 +84,14 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - Con dos sesiones independientes de FILO Lab en cada motor pasaron reserva, cancelación del propietario, lectura del aviso interno y cierre. Se corrigió el envío de origen nulo en WebKit sin aceptar orígenes externos. La prueba del adaptador verifica los límites de acceso y la separación de credenciales del portal.
 - En Chromium la PWA normal pasó de v17 a v18 y abrió sin red con once recursos locales. En el laboratorio se comprobó por separado la caché del SDK local, la reapertura sin red y la reconexión.
 - El Chromium automatizado indicó permiso de notificaciones denegado. No se comprobó la presentación de avisos en teléfonos. El [modo privado](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos) permite ensayar el permiso y el aviso local sin envíos externos.
+
+### Reservas, avisos y reversión local · 15 de diciembre de 2026
+
+- Chromium reprodujo una reapertura de la reserva al resolver tarde la tasa de una barbería anterior. La corrección permite seleccionar un horario mientras se consulta la tasa. Ambos motores conservaron el turno elegido y omitieron la estimación con tasa futura, de cinco días o no disponible.
+- La interfaz y la base temporal mostraron el importe esperado con un tipo de cambio inventado. Chromium usó un clúster separado en memoria por limitaciones de disco. WebKit completó el recorrido con Compose y la restauración lógica. No se consultó el BCV ni se cambió la política de precios.
+- En el laboratorio se invocó dos veces la función de recordatorios. Se obtuvo un aviso de cita y uno de vencimiento para los destinatarios y dispositivos correctos. No se generaron avisos para citas canceladas o fuera de plazo, ni para suscripciones suspendidas, vencidas o prorrogadas fuera del intervalo.
+- Chromium pasó de v18 a v19 y volvió al código anterior con una caché nueva de ensayo. Las tres instalaciones abrieron sin conexión, con once recursos locales, conservando una caché ajena y un marcador local. Se bloquearon destinos externos y no se revirtió producción.
+- El portal temporal había respondido 503 al detenerse el servidor de interfaz. Se comprobó la [ejecución separada de la terminal](../tests/lab/README.md#continuidad-de-la-sesión-móvil). Registrar las pruebas físicas solo con evidencia de cada caso.
 
 ### Siguiente sesión
 
