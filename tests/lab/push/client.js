@@ -23,7 +23,8 @@
   timeout:'El servicio de avisos no respondió a tiempo. El resultado es incierto.',
   tls:'El servidor no pudo verificar la conexión segura con el servicio de avisos.',
   denied:'Se rechazó la autorización del envío. No cambies los permisos del teléfono.',
-  rejected:'Se rechazó el formato del aviso. El envío requiere revisión técnica.',
+  rejected:'El servicio de avisos rechazó la solicitud. No repitas la reserva.',
+  tooLarge:'El aviso supera el tamaño permitido. No repitas la reserva.',
   limited:'El servicio de avisos limitó el envío. No se reintentará automáticamente.',
   unavailable:'El servicio de avisos no estaba disponible. No se reintentará automáticamente.',
   failed:'El servidor no pudo enviar el aviso. No se reintentará automáticamente.'

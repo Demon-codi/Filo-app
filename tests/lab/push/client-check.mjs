@@ -63,6 +63,17 @@ for(const [status,expected] of [[400,/no reconoció/],[403,/sesión de prueba/],
   await phone.visible();
   assert.match(phone.result.textContent,expected);
 }
+for(const [state,expected] of [['rejected',/solicitud/],['tooLarge',/tamaño/]]){
+  const phone=await openPhone();
+  phone.context.labFetch=async path=>{
+    assert.equal(path,'./remote/state');
+    return Response.json({state,detail:'private detail'});
+  };
+  await phone.visible();
+  assert.match(phone.result.textContent,expected);
+  assert.doesNotMatch(phone.result.textContent,/private detail/);
+  assert.equal(phone.watch.disabled,false);
+}
 const armed=await openPhone();
 armed.context.labFetch=async path=>{
   assert.equal(path,'./remote/watch');
