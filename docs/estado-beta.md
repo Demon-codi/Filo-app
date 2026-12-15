@@ -18,6 +18,7 @@
 | [PR 10](https://github.com/Demon-codi/Filo-app/pull/10) · 0a2a39b | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49440647049), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49440647145) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49440645860) | Cierre de sesión y laboratorio de dispositivos |
 | [PR 11](https://github.com/Demon-codi/Filo-app/pull/11) · f241746 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49507477831), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49507477722) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49507474787) | Reservas con tasa de cambio tardía y pruebas de recordatorios |
 | [PR 12](https://github.com/Demon-codi/Filo-app/pull/12) · 51dc25b | Integrada | Confirmación del aviso local en iPhone |
+| [PR 13](https://github.com/Demon-codi/Filo-app/pull/13) · 1ce352d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49512802877) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49512802974) | Emisor Web Push temporal con activación voluntaria |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -106,6 +107,13 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - La prueba local verificó la firma VAPID y descifró el mensaje de dos destinatarios simulados. Chromium y WebKit probaron la programación, la cancelación, el estado del proveedor simulado y el cierre de sesión. Se corrigió una solicitud de baja innecesaria a PostgREST en el laboratorio.
 - **Pendiente físico.** Seguir el [protocolo de aviso remoto](dispositivos.md#aviso-remoto-opcional) en iPhone y Android. Registrar por separado la recepción con la pantalla bloqueada, la apertura al tocar y la baja. Sigue pendiente la entrega automática de eventos de reserva desde una cola aislada.
 
+### Incidencia de entrega remota · 15 de diciembre de 2026
+
+- **Alta, abierta.** El titular informó que el aviso remoto de FILO Lab no llegó al iPhone en la prueba de `1ce352d`. El laboratorio seguía activo al comprobarlo. No consta en qué etapa se detuvo. El aviso local sigue verificado por separado.
+- En una regresión reproducible, la repetición de `SIGNED_IN` con la misma sesión durante la suscripción provocaba la baja antes de programar el aviso. Se corrigió en el laboratorio. Falta determinar si afectó al teléfono.
+- Chromium y WebKit completaron el recorrido con Auth local y un proveedor simulado tras volver a anunciar la misma sesión. Se verificaron cancelación y salida. Se comprobaron también nueve fallos simulados, sin reintentos ni registro de datos del teléfono.
+- La comprobación HTTPS de la raíz de Apple tuvo un corte y tres respuestas posteriores. No se enviaron mensajes durante el diagnóstico. Falta evidencia de aceptación y recepción física.
+
 ### Siguiente sesión
 
-Comprobar la vigencia de la vista privada y volver a arrancar el laboratorio si expiró. Seguir la [matriz de dispositivos](dispositivos.md) en teléfonos autorizados. Registrar por separado los casos pendientes de correo y push remoto y las decisiones sobre protección de contraseñas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Recuperar primero el mensaje de estado del intento fallido en la misma sesión, si sigue disponible. Después iniciar la versión corregida con un emisor privado nuevo. Verificar programación, estado del servidor, recepción y apertura en el iPhone. Evitar reenvíos si el primer envío sigue pendiente. Seguir la [matriz de dispositivos](dispositivos.md) en teléfonos autorizados. Registrar por separado los casos pendientes de correo y push remoto y las decisiones sobre protección de contraseñas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.

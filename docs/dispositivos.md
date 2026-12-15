@@ -8,6 +8,8 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 La matriz de aceptación de la beta se mantiene aparte. El aviso se generó en el propio teléfono. Quedan pendientes la prueba en Android y la entrega desde un servidor con la aplicación cerrada y la pantalla bloqueada.
 
+**iPhone · Aviso remoto de FILO Lab · Fallida.** El titular no recibió el aviso en la prueba de `1ce352d`. Quedan sin confirmar la programación, el resultado del servidor y la causa. La apertura mediante ese aviso quedó bloqueada.
+
 ## Preparación
 
 1. Registrar el SHA que se va a probar, modelo, sistema, navegador y red. Usar hora automática y verificar la zona de Caracas. Repetir el horario de una cita con un teléfono en otra zona.
@@ -32,7 +34,7 @@ Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-de
 2. En **Cuenta**, seleccionar **Probar como cliente**. Cerrar el cuadro de cuenta sin cerrar sesión.
 3. Pulsar **Programar aviso en 30 s** una vez. Si se indica que hay una suscripción anterior, pulsar **Desactivar** y volver a programar.
 4. Esperar el texto **Aviso programado**. Salir de la aplicación sin cerrar sesión, bloquear el teléfono y esperar un minuto. Comprobar si aparece **Aviso remoto de prueba**. Tocarlo y registrar si se abre FILO Lab.
-5. Si no aparece, volver al laboratorio y anotar el estado que informa el servidor. Distinguir entre programación, aceptación del proveedor y recepción visible. No enviar capturas con datos privados.
+5. Si no aparece, volver desde el icono sin cerrar la sesión y copiar solo el mensaje bajo el botón. Hacerlo antes de desactivar, cambiar de perfil o reiniciar el laboratorio. Un error de suscripción ocurre antes de programar. Un corte o una espera agotada puede dejar el resultado incierto. Si el proveedor aceptó el mensaje, comprobar el centro de notificaciones y los modos de concentración. No repetir el envío para consultar su estado.
 6. Pulsar **Desactivar** al terminar. Para probar la cancelación antes del envío, programar otro aviso y desactivarlo inmediatamente. Comprobar que el servidor confirma la cancelación y que el teléfono no recibe ese segundo aviso.
 
 El caso queda pendiente hasta recibir evidencia del teléfono. El botón de aviso local y los avisos internos de una reserva se validan por separado.
