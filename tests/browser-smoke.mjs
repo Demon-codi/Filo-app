@@ -267,12 +267,19 @@ try {
    assert.equal(await page.locator(field).isDisabled(),true,field+' locked during write');
  const originalTime=await page.inputValue('#timeSelect');
  await page.context().setOffline(true);
+ await page.waitForFunction(()=>!navigator.onLine);
  await page.evaluate(()=>window.loseResponse());
  const verify=page.getByRole('button',{name:'Verificar mi cita'});
  await verify.waitFor();
  assert.ok(await verify.isDisabled());
  await page.context().setOffline(false);
  await page.getByText(/No pudimos verificar tu cita/).waitFor();
+ // An obsolete disconnect or repeated online event must not trigger another read.
+ await page.evaluate(()=>{
+   window.dispatchEvent(new Event('offline'));
+   window.dispatchEvent(new Event('online'));
+ });
+ assert.equal(await page.evaluate(()=>window.bookingReads.length),1);
  await verify.click();
  await page.waitForFunction(()=>!document.querySelector('#verifyBooking').disabled);
  assert.equal(await page.inputValue('#timeSelect'),originalTime);

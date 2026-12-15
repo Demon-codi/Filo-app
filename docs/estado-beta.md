@@ -152,6 +152,7 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - En `b13fdc1`, Chromium y WebKit perdieron la respuesta HTTP 201 de una reserva ya guardada en Supabase local. Ambos recuperaron la confirmación con una sola escritura y una lectura. La cola del cliente recibió una entrada. El propietario canceló la cita, el cliente leyó el aviso y la restauración aislada conservó datos sintéticos y políticas.
 - En `ae062a4`, ambos motores pasaron también el caso sin fila guardada con el SDK simulado. La selección permanece bloqueada tras el corte. La reconexión y **Verificar mi cita** solo consultan la cita confirmada del mismo cliente, local, barbero, servicio y hora. Cerrar el diálogo termina esa comprobación. Consultar **Mis citas** antes de iniciar otra reserva.
 - Con tres cambios de filtro durante una carga deliberadamente lenta, se observaron cuatro lecturas de barberías en Chromium antes del ajuste. Ambos motores hicieron una tras el cambio y aplicaron el último filtro. Falta medir los tiempos en la red de Maturín.
+- La primera ejecución en GitHub detectó en Chromium una lectura adicional tras reconectar. Se reprodujo con eventos de red repetidos. Tras el ajuste, Chromium y WebKit locales hicieron una sola lectura automática y una manual, con una única escritura.
 - En Chromium local, la PWA pasó de v19 a v20, conservó una caché ajena y abrió sin red con once recursos locales. El ensayo bloqueó el SDK externo. Las pruebas de teléfono y entrega física siguen separadas.
 
 ### Siguiente sesión

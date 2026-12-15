@@ -224,7 +224,8 @@ async function verifyAttempt(){
  submitBooking.hidden=true;
  verifyBooking.hidden=false;
  verifyBooking.disabled=true;
- if(!navigator.onLine){
+ attempt.waitingForNetwork=!navigator.onLine;
+ if(attempt.waitingForNetwork){
   description.textContent="Se perdió la conexión. Verificaremos tu cita al reconectar. No repitas la reserva.";
   return;
  }
@@ -243,7 +244,8 @@ async function verifyAttempt(){
  if(!activeAttempt(attempt))return;
  attempt.checking=false;
  description.textContent="No pudimos verificar tu cita. Vuelve a verificar o consulta Mis citas antes de reservar de nuevo.";
- verifyBooking.disabled=!navigator.onLine;
+ attempt.waitingForNetwork=!navigator.onLine;
+ verifyBooking.disabled=attempt.waitingForNetwork;
 }
 verifyBooking.onclick=verifyAttempt;
 $("#bookingForm").addEventListener("submit",async e=>{
@@ -740,12 +742,14 @@ async function loadFavorites(){
 
 const connectionNotice=document.createElement("p");connectionNotice.setAttribute("role","status");connectionNotice.style.cssText="padding:10px 16px;background:#352c12;color:#fff;text-align:center;margin:0";document.querySelector("main").prepend(connectionNotice);
 function updateConnectionNotice(){connectionNotice.hidden=navigator.onLine&&!!authClient;connectionNotice.textContent=connectionNotice.hidden?"":"Conexión no disponible. Necesitas Internet para consultar disponibilidad y confirmar reservas.";}
-function connectionChanged(){
+function connectionChanged(event){
+ // The network can change again before the queued event reaches this page.
+ if((event.type==="online")!==navigator.onLine)return;
  updateConnectionNotice();
  // A selected time may have been taken. Never replay a reservation on reconnect.
  if($("#bookingDialog").open){
-  if(bookingAttempt)verifyAttempt();
-  else refreshSlots();
+  if(!bookingAttempt)refreshSlots();
+  else if(!navigator.onLine||bookingAttempt.waitingForNetwork)verifyAttempt();
  }
  if(navigator.onLine&&authClient){
   loadCatalog();
