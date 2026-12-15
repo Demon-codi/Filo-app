@@ -83,6 +83,10 @@ try {
         USING (bucket_id='filo-shop-images');`);
   }
   test(read('signup.mjs'));
+  if (process.argv.includes('--catalog')) {
+    const {checkCatalog}=await import('./catalog.mjs');
+    checkCatalog(compose);
+  }
   db("UPDATE public.profiles SET role='admin' WHERE id=(SELECT id FROM auth.users WHERE email='admin@filo.example');");
   let flows=read('flows.mjs');
   if (storage) {
