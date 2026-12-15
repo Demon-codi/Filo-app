@@ -8,7 +8,9 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **iPhone · Aviso remoto de FILO Lab · Recepción y apertura confirmadas en el segundo intento.** El titular no recibió el primer aviso. Al repetir la prueba recibió la notificación y FILO se abrió al tocarla. El servidor seguía sirviendo el cliente de `1ce352d`. Se desconoce la causa del primer fallo y no se registró el estado de la pantalla ni el tiempo de entrega.
 
-El aviso remoto se programó desde el laboratorio. La entrega automática a partir de una reserva requiere una prueba aparte. También falta comprobar Android, la pantalla bloqueada y la baja en el teléfono.
+**iPhone · Cancelación con aviso vinculado · Superada en FILO Lab.** Con la versión `0cbb47e`, el titular confirmó que funcionó el recorrido solicitado de cancelación y recepción con el iPhone bloqueado. La base ficticia confirmó la cancelación de la cita preparada. El laboratorio registró dos envíos aceptados y un rechazo anterior. El registro agregado no identifica qué respuesta corresponde a cada cita.
+
+Se mantiene aparte el fallo previo de entrega al crear una reserva. Faltan la apertura específica desde el aviso de cancelación, la baja efectiva, Android y la comprobación del despachador alojado.
 
 ## Preparación
 
@@ -63,6 +65,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Agenda | Bloquear una pausa excluye solapamientos. Cancelar desde cada rol libera el turno y avisa al destinatario | Pendiente | Pendiente |
 | Permisos | Rechazar push permite seguir reservando. Activar requiere pulsación y permiso explícito | Pendiente | Pendiente |
 | Aviso remoto de FILO Lab | Recibir el aviso programado y abrir FILO al tocarlo | Superada al repetir | Pendiente |
+| Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Pendiente |
 | Entrega de reservas | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
 | Baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |

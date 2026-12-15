@@ -23,6 +23,7 @@
 | [PR 15](https://github.com/Demon-codi/Filo-app/pull/15) · 0aacc20 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49519182383) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49519182425) | Cola por dispositivo y recepción del segundo aviso remoto en iPhone |
 | [PR 16](https://github.com/Demon-codi/Filo-app/pull/16) · 39f5de8 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49521602916) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49521602871) | Seis eventos de la cola ficticia en dos receptores locales |
 | [PR 17](https://github.com/Demon-codi/Filo-app/pull/17) · 3085785 | Integrada | Aviso voluntario al reservar o cancelar en la misma sesión |
+| [PR 18](https://github.com/Demon-codi/Filo-app/pull/18) · 0cbb47e | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49636674959) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49636675058) | Recuperación de la conexión previa al envío sin repetir el mensaje |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -137,8 +138,14 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 - **Alta, abierta.** Reserva confirmada en el iPhone con `3085785`. La sesión de prueba autorizó el aviso, verificó la notificación interna y registró un error de transporte. El titular no recibió el aviso. La reserva debe conservar su confirmación aunque falle el envío.
 - En una comprobación separada sin datos del teléfono se reprodujo un corte anterior a la negociación TLS. La fase exacta del intento original se desconoce. El emisor del laboratorio permite una segunda conexión ante fallos transitorios previos al envío y distingue un resultado incierto tras comenzar la transmisión.
-- Un proxy HTTPS local interrumpió el primer túnel. El segundo permitió una única petición y el receptor respondió con HTTP 201. Si el receptor cerraba tras recibir la petición, no había reenvío. Se comprobaron también certificados no válidos, rechazos HTTP y la firma y el descifrado por dos receptores simulados. Sigue pendiente la validación física tras el ajuste.
+- Un proxy HTTPS local interrumpió el primer túnel. El segundo permitió una única petición y el receptor respondió con HTTP 201. Si el receptor cerraba tras recibir la petición, no había reenvío. Se comprobaron también certificados no válidos, rechazos HTTP y la firma y el descifrado por dos receptores simulados. El resultado físico posterior se registra a continuación.
+
+### Resultado físico del aviso de cancelación · 15 de diciembre de 2026
+
+- **iPhone, superada según el titular.** Tras el ajuste de la PR 18, el titular confirmó el recorrido de cancelación y recepción en el [laboratorio privado](dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba). Se comprobó en modo de solo lectura que la cita preparada quedó cancelada en la base ficticia.
+- El emisor registró dos aceptaciones del proveedor y un rechazo previo. La categoría del rechazo agrupa HTTP 400 y 413. Se desconoce la causa exacta. Los registros no vinculan un envío concreto a una persona ni prueban cuántos avisos fueron visibles.
+- **Alta, en seguimiento.** El fallo de entrega al crear la reserva y el rechazo inicial permanecen en el historial. El éxito de la cancelación no basta para cerrar la incidencia de creación ni para validar el despachador alojado.
 
 ### Siguiente sesión
 
-Recoger el resultado de la [prueba física vinculada a una reserva](dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba). Diferenciar recepción, bloqueo, apertura, cancelación y baja por sistema operativo. Mantener separada la verificación del despachador alojado. Siguen pendientes el correo externo, la protección de contraseñas, las copias recuperables, el responsable legal y la tarifa mensual. No usar la web pública para pruebas de escritura.
+Priorizar la recepción al crear una reserva en la revisión corregida, luego la [prueba en Android](dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba). Registrar por separado la apertura al tocar el aviso, la baja efectiva y la entrega del despachador alojado. Siguen pendientes el correo externo, la protección de contraseñas, las copias recuperables, el responsable legal y la tarifa mensual. No usar la web pública para pruebas de escritura.
