@@ -21,6 +21,7 @@
 | [PR 13](https://github.com/Demon-codi/Filo-app/pull/13) · 1ce352d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49512802877) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49512802974) | Emisor Web Push temporal con activación voluntaria |
 | [PR 14](https://github.com/Demon-codi/Filo-app/pull/14) · 989b165 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49517451936) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49517451629) | Reanudación de la sesión y diagnóstico del envío remoto en el laboratorio |
 | [PR 15](https://github.com/Demon-codi/Filo-app/pull/15) · 0aacc20 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49519182383) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49519182425) | Cola por dispositivo y recepción del segundo aviso remoto en iPhone |
+| [PR 16](https://github.com/Demon-codi/Filo-app/pull/16) · 39f5de8 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49521602916) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49521602871) | Seis eventos de la cola ficticia en dos receptores locales |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -123,6 +124,14 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - Pasaron el recorrido de Auth, las agendas, el aislamiento de suscripciones, la recuperación de datos y la comparación de políticas. La auditoría de las dependencias del emisor de laboratorio devolvió cero alertas. La sesión física anterior se cerró y el entorno de ensayo se retiró.
 - Se reprodujeron eventos en el navegador sin contactar a proveedores. Sigue pendiente comprobar el despachador real, la entrega física y la baja. Los resultados de la prueba voluntaria en iPhone se conservan por separado.
 
+### Aviso vinculado a una operación y revisión técnica · 15 de diciembre de 2026
+
+- El ensayo `--watch-browser --restore` pasó en Chromium y WebKit. Cada motor reservó y canceló una cita con consentimiento separado, leyendo los avisos internos de la sesión mediante Auth y PostgREST locales. La entrega externa se simuló. Pasaron la baja, el cierre y la comparación de la restauración.
+- Las comprobaciones automáticas cubren errores de consulta, operaciones rechazadas, activaciones duplicadas, sesiones distintas y vencimiento. El ensayo privado caduca sin programar un envío si no hay una operación válida.
+- En PostgreSQL aislado, con tablas mínimas y doce trabajos ficticios, se verificaron las consultas de asignación por lotes, reintentos, vencimiento, respuestas tardías y rotación de la suscripción. Se revisó por separado el registro del programador en modo de solo lectura. El estado de las tareas no acredita entrega al teléfono.
+- La revisión agregada de inscripción en TOTP cubrió los perfiles administrativos. Antes del piloto, volver a comprobar inscripción y exigencia del segundo factor en las acciones privilegiadas. No publicar identificadores ni resultados individuales.
+- La [protección nativa contra filtraciones](https://supabase.com/docs/guides/auth/password-security) requiere Pro o superior. La [verificación en el inicio de sesión](https://supabase.com/docs/guides/auth/auth-hooks/password-verification-hook) no cubre la creación y el cambio de contraseñas. No se ha autorizado gasto. Confirmar [SMTP para destinatarios externos](https://supabase.com/docs/guides/auth/auth-smtp) y probar registro y recuperación en un buzón autorizado ajeno al equipo antes de invitar a barberías.
+
 ### Siguiente sesión
 
-Preparar en un entorno aislado el envío automático de una reserva y su cancelación a dispositivos autorizados. Revisar el tratamiento de eventos obsoletos, bajas y reintentos antes de cualquier cambio en producción. Comprobar la pantalla bloqueada y la baja en iPhone y el [recorrido de Android](dispositivos.md#aviso-remoto-opcional). Mantener pendientes las pruebas de correo, la protección frente a contraseñas filtradas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Recoger el resultado de la [prueba física vinculada a una reserva](dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba). Diferenciar recepción, bloqueo, apertura, cancelación y baja por sistema operativo. Mantener separada la verificación del despachador alojado. Siguen pendientes el correo externo, la protección de contraseñas, las copias recuperables, el responsable legal y la tarifa mensual. No usar la web pública para pruebas de escritura.

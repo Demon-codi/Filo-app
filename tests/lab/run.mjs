@@ -16,6 +16,8 @@ if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
     'K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi')
   throw Error('Unexpected SDK digest. No containers started.');
 const devices=process.argv.includes('--devices');
+const watchBrowser=process.argv.includes('--watch-browser');
+if(watchBrowser&&(!sdk||process.argv.includes('--browser')))throw Error('Use --watch-browser with the verified SDK and without --browser');
 const pushBrowser=process.argv.includes('--push-browser');
 if(pushBrowser&&!sdk)throw Error('Push browser mode requires the verified SDK');
 if(devices&&(!sdk||process.argv.length!==5))throw Error('Use --devices alone with schema and SDK');
@@ -109,12 +111,15 @@ try {
     console.log('Reminder timing, deduplication, recipient and device isolation passed');
   }
   if (sdk) test('globalThis.self=globalThis;\n'+sdk+'\n'+read('sdk.mjs'));
-  if (devices||process.argv.includes('--browser')) {
+  if (devices||watchBrowser||process.argv.includes('--browser')) {
     if (!sdk) throw Error('Browser mode requires the verified SDK');
     const localFetch=read('local-fetch.mjs');
     const relay=request=>compose(['exec','-T','runner','node','--input-type=module','-e',localFetch],
       JSON.stringify(request),true);
-    if(devices){
+    if(watchBrowser){
+      const {checkWatchBrowser}=await import('./push/watch-browser.mjs');
+      await checkWatchBrowser({sdk,relay,password:secrets.LAB_PASS});
+    }else if(devices){
       const {serveDevices}=await import('./devices.mjs');
       // Offer the same morning slots every day, only in the disposable database.
       db(`INSERT INTO public.barber_hours (barber_id,weekday,opens,closes)

@@ -9,6 +9,20 @@ const reads=new Set(['profiles','barbershops','barbers','services','shop_favorit
 const calls=new Set(['rpc/filo_current_rate','rpc/filo_available_slots','rpc/filo_review_summary']);
 const json=value=>Buffer.from(JSON.stringify(value)).toString('base64');
 
+// A failed check must never turn an already committed booking into an apparent error.
+function bookingNotice(relay,token,response,method){
+  try{
+    const rows=JSON.parse(response.body);
+    if(!Array.isArray(rows)||rows.length!==1||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(rows[0].id))return false;
+    const kind=method==='POST'?'confirmed':'cancelled';
+    const notice=relay({service:'rest',method:'GET',headers:{authorization:token},
+      path:'notifications?select=id&booking_id=eq.'+rows[0].id+'&kind=eq.'+kind+'&limit=1'});
+    if(notice.status!==200)return false;
+    const found=JSON.parse(notice.body);
+    return Array.isArray(found)&&found.length===1&&!!found[0].id;
+  }catch{return false;}
+}
+
 function permitted(method,service,path,search,body){
   if(service==='auth'){
     return (method==='GET'&&path==='user'&&!search)
@@ -72,7 +86,7 @@ export function deviceServer({sdk,relay,password,origin,push}){
         return finish(200,JSON.stringify({access_token,refresh_token}));
       }
       const token=req.headers['x-filo-user'];
-      if(push&&method==='POST'&&/^remote\/(schedule|cancel|state)$/.test(file)){
+      if(push&&method==='POST'&&/^remote\/(schedule|watch|cancel|state)$/.test(file)){
         if(!token?.startsWith('Bearer '))return finish(401);
         const session=relay({service:'auth',method:'GET',path:'user',headers:{authorization:token}});
         if(session.status!==200||!['alice@filo.example','owner@filo.example'].includes(JSON.parse(session.body).email))return finish(403);
@@ -89,6 +103,10 @@ export function deviceServer({sdk,relay,password,origin,push}){
       if(req.headers['x-filo-user'])headers.authorization=req.headers['x-filo-user'];
       if(push&&token&&match[1]==='auth'&&match[2]==='logout')push.cancel(token);
       const response=relay({service:match[1],path:match[2]+url.search,headers,method,body:body.toString('base64')});
+      if(push&&token&&match[1]==='rest'&&match[2]==='bookings'&&['POST','PATCH'].includes(method)
+        &&response.status>=200&&response.status<300&&push.watching(token)){
+        push.booking(token,bookingNotice(relay,token,response,method));
+      }
       for(const h of ['content-type','content-range']){
         if(response.headers[h])res.setHeader(h,response.headers[h]);
       }
