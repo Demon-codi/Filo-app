@@ -80,3 +80,17 @@ FILO_BROWSER=chromium node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.
 El modo de navegador también admite WebKit. El archivo JPEG de prueba procede del icono de FILO. El recorrido compara el contenido de los archivos públicos y comprueba por separado quién puede listar o retirar imágenes. Cada propietario opera con una sesión de Auth propia. El proceso del navegador y el de pruebas HTTP no reciben las claves de administración de Storage.
 
 La restauración de PostgreSQL incluye las tablas de metadatos de Storage cuando está activo. En un paso independiente el laboratorio descarga el JPEG ficticio, guarda sus bytes en memoria, retira el objeto y lo vuelve a publicar desde la copia. La prueba exige que el archivo recuperado coincida byte por byte. En producción se requiere un respaldo de archivos independiente de la copia lógica.
+
+## Carga sintética del catálogo
+
+Para medir la consulta en PostgreSQL antes del recorrido de reservas, usa el SDK verificado con la opción siguiente.
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --catalog --restore
+```
+
+El ensayo prepara 50, 250 y 500 barberías ficticias, con diez servicios por local, dos de ellos inactivos. Cada tamaño se revierte en su propia transacción. Se comprueba que un invitado y un cliente autenticado obtengan ocho servicios activos por establecimiento bajo las políticas de acceso del laboratorio. Un error de visibilidad interrumpe la prueba.
+
+La consulta SQL aproxima la lectura anidada del catálogo. Se descarta la primera ejecución y se muestra la mediana de las cinco siguientes en milisegundos. El ensayo de 500 locales compara también el cliente con la compilación JIT predeterminada, desactivada dentro de la transacción y predeterminada de nuevo. El campo `compiled` indica si PostgreSQL incluyó JIT en el primer plan medido. Se omiten del registro los planes y las filas. No se fija un umbral dependiente del equipo.
+
+Estas mediciones excluyen la red, la traducción de PostgREST y el trabajo del navegador. Antes de proponer ajustes al servicio alojado, contrastar la consulta efectiva y los tiempos en un entorno autorizado con tráfico representativo.

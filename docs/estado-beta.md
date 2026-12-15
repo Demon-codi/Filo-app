@@ -13,6 +13,7 @@
 | [PR 5](https://github.com/Demon-codi/Filo-app/pull/5) · 1e7e8df | Integrada | Interfaz contra el laboratorio, dos barberías y guía de operación |
 | [PR 6](https://github.com/Demon-codi/Filo-app/pull/6) · eb8a6a1 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49385148041), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49385148164) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49385145300) | Contraseñas UTF-8, actualización de la PWA y restauración lógica |
 | [PR 7](https://github.com/Demon-codi/Filo-app/pull/7) · 5fdd078 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49435439176) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49435439260) | Pruebas de imágenes y recuperación de objetos |
+| [PR 8](https://github.com/Demon-codi/Filo-app/pull/8) · df83a86 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49436271903), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49436271974) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49436269608) | Privacidad de avisos, cola y cierre en dispositivos compartidos |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -42,7 +43,8 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 ### Seguimiento de rendimiento
 
 - [ ] Medir la primera carga y la reapertura con red móvil real en Maturín. Registrar dispositivo, red, tamaño transferido y tiempo hasta catálogo utilizable.
-- [ ] Revisar los planes de consulta y las políticas de acceso con carga sintética representativa. Preservar la autorización por fila y comparar los resultados antes de proponer cambios.
+- [x] Medir la lectura del catálogo con invitado y cliente bajo las políticas de acceso en el laboratorio.
+- [ ] Contrastar los tiempos y planes de la consulta efectiva de PostgREST en un entorno autorizado antes de proponer cambios.
 
 ## Reanudación
 
@@ -67,6 +69,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - Chromium y WebKit comprobaron con permisos simulados el bloqueo de la activación para invitados, la denegación del permiso, el registro repetido, la baja con error de servidor y el cierre desde otra pestaña.
 - Con el SDK, Auth y PostgREST locales se guardó un dispositivo ficticio, se creó una reserva y se verificó un único aviso en cola asociado al cliente correcto. En ambos motores, el cierre explícito dejó vacías la suscripción y la cola de prueba.
 - Chromium actualizó de v16 a v17 conservando la caché ajena y abrió sin red. Siguen pendientes el permiso real, la entrega al dispositivo, la baja en el proveedor y la prueba con pantalla bloqueada.
+
+### Despliegue y carga sintética · 15 de diciembre de 2026
+
+- Los doce recursos publicados de df83a86 coincidieron con Git. Chromium y WebKit cargaron el catálogo en cuatro anchos y comprobaron las restricciones de invitado sin iniciar sesión.
+- En el [ensayo opcional de catálogo](../tests/lab/README.md#carga-sintética-del-catálogo), tanto el invitado como el cliente recibieron ocho servicios activos por local en los tres tamaños. Se revirtieron las transacciones y pasaron las reservas, el aislamiento entre locales y la restauración.
+- En PostgreSQL local, las medianas de cliente fueron 0,79 ms con 50 locales y 3,33 ms con 250. Con 500, PostgreSQL aplicó JIT y la mediana fue de 57,43 ms. Al desactivar JIT solo en esa transacción bajó a 8,21 ms y tras restablecer el valor predeterminado volvió a 56,42 ms. La lectura de invitado a ese tamaño tardó 6,26 ms. Son resultados de una consulta SQL aproximada con datos ficticios de un propietario. No acreditan latencia móvil ni justifican cambios globales.
 
 ### Siguiente sesión
 
