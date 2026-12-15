@@ -105,7 +105,7 @@ $("#logoutBtn").onclick=async()=>{
 
 loadCatalog();
 
-let selectedShop=null, slotRequest=0;
+let selectedShop=null, slotRequest=0, bookingRevision=0;
 const formatTime=t=>new Intl.DateTimeFormat("es-VE",{timeZone:"America/Caracas",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(t));
 function todayVE(){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
@@ -113,28 +113,55 @@ function todayVE(){
  return year+"-"+month+"-"+day;
 }
 function options(el,rows){el.replaceChildren(...rows.map(([v,t])=>new Option(t,v)));}
-async function startBooking(shop){
- const revision=sessionRevision;
+async function currentBookingRate(){
  try{
- const {data:u,error:ue}=await authClient.auth.getUser();
- if(ue||!u.user){await openAccount();return;}
- const [s,b]=await Promise.all([authClient.from("services").select("id,name,price,currency,duration_minutes").eq("barbershop_id",shop.id).eq("active",true),authClient.from("barbers").select("id,name").eq("barbershop_id",shop.id).eq("active",true)]);
- if(revision!==sessionRevision)return;
- if(s.error||b.error)throw Error();
- if(!s.data.length||!b.data.length){showMessage(shop.name,"No hay servicios o barberos disponibles.");return;}
- selectedShop=shop;
- $("#dialogShopName").textContent=shop.name;
- let rate=null;try{const {data,error}=await authClient.rpc("filo_current_rate");if(!error&&data?.length&&Number(data[0].ves_per_usd)>0)rate=data[0];}catch{}
- if(revision!==sessionRevision)return;
- const caracasToday=todayVE();
- const rateAge=rate?(Date.parse(caracasToday)-Date.parse(rate.value_date))/86400000:Infinity;
- const rateUsable=rate&&Number.isFinite(rateAge)&&rateAge>=0&&rateAge<=4;
- options($("#serviceSelect"),s.data.map(x=>[x.id,x.name+" · $"+Number(x.price).toFixed(2)+(rateUsable?" · aprox. Bs. "+(Number(x.price)*Number(rate.ves_per_usd)).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):"")+" · "+x.duration_minutes+" min"]));
- $("#dialogDescription").textContent=rateUsable?"Última tasa registrada: Bs. "+rate.ves_per_usd+" por USD, vigente desde "+rate.value_date+". El pago en bolívares se calcula el día del corte.":"Tasa reciente no disponible. Precio de referencia en USD; pago en bolívares el día del corte.";
- options($("#barberSelect"),b.data.map(x=>[x.id,x.name]));
- $("#dateInput").min=caracasToday;$("#dateInput").value=caracasToday;
- $("#bookingDialog").showModal();await refreshSlots();
- }catch{showMessage("Error","No se pudo abrir la reserva.");}
+  const {data,error}=await authClient.rpc("filo_current_rate");
+  const rate=data?.[0],value=Number(rate?.ves_per_usd);
+  if(!error&&Number.isFinite(value)&&value>0)return rate;
+ }catch{}
+ return null;
+}
+function servicePrice(service,rate){
+ const price=Number(service.price);
+ const estimate=rate?" · aprox. Bs. "+(price*Number(rate.ves_per_usd)).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
+ return service.name+" · $"+price.toFixed(2)+estimate+" · "+service.duration_minutes+" min";
+}
+async function startBooking(shop){
+ const revision=sessionRevision,request=++bookingRevision;
+ const current=()=>revision===sessionRevision&&request===bookingRevision;
+ try{
+  const {data:u,error:ue}=await authClient.auth.getUser();
+  if(!current())return;
+  if(ue||!u.user){await openAccount();return;}
+  const quotation=currentBookingRate();
+  const [s,b]=await Promise.all([
+   authClient.from("services").select("id,name,price,currency,duration_minutes").eq("barbershop_id",shop.id).eq("active",true),
+   authClient.from("barbers").select("id,name").eq("barbershop_id",shop.id).eq("active",true)
+  ]);
+  if(!current())return;
+  if(s.error||b.error)throw Error();
+  if(!s.data.length||!b.data.length){showMessage(shop.name,"No hay servicios o barberos disponibles.");return;}
+  selectedShop=shop;
+  $("#dialogShopName").textContent=shop.name;
+  const base="Precio de referencia en USD. Pago en bolívares el día del corte.";
+  const description=$("#dialogDescription"),services=$("#serviceSelect");
+  description.textContent=base;
+  options(services,s.data.map(x=>[x.id,servicePrice(x,null)]));
+  options($("#barberSelect"),b.data.map(x=>[x.id,x.name]));
+  const caracasToday=todayVE();
+  $("#dateInput").min=caracasToday;$("#dateInput").value=caracasToday;
+  $("#bookingDialog").showModal();
+  // Slots and payment at the shop remain available even if the optional quote is slow.
+  const slots=refreshSlots();
+  const rate=await quotation;
+  if(!current()||!$("#bookingDialog").open||description.textContent!==base)return;
+  const age=rate?(Date.parse(todayVE())-Date.parse(rate.value_date))/86400000:Infinity;
+  if(age>=0&&age<=4){
+   s.data.forEach((service,i)=>{services.options[i].textContent=servicePrice(service,rate);});
+   description.textContent="Última tasa registrada: Bs. "+rate.ves_per_usd+" por USD, vigente desde "+rate.value_date+". El pago en bolívares se calcula el día del corte.";
+  }else description.textContent="Tasa reciente no disponible. "+base;
+  await slots;
+ }catch{if(current())showMessage("Error","No se pudo abrir la reserva.");}
 }
 async function refreshSlots(){
  const req=++slotRequest;
@@ -158,11 +185,11 @@ $("#bookingForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const time=$("#timeSelect"),btn=e.currentTarget.querySelector('[type="submit"]');
  if(!navigator.onLine||!selectedShop||!time.value||time.disabled||btn.disabled)return;
- const revision=sessionRevision, request=slotRequest;
+ const revision=sessionRevision, request=slotRequest, opening=bookingRevision;
  const booking={barbershop_id:selectedShop.id,barber_id:$("#barberSelect").value,
   service_id:$("#serviceSelect").value,appointment_at:time.value,payment_method:"at_shop"};
  btn.disabled=true;
- const current=()=>revision===sessionRevision&&$("#bookingDialog").open;
+ const current=()=>revision===sessionRevision&&opening===bookingRevision&&$("#bookingDialog").open;
  const uncertain="No se pudo confirmar el resultado. Revisa Mis citas antes de volver a reservar.";
  try{
   const {data:u,error:ue}=await authClient.auth.getUser();

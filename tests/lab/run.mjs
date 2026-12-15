@@ -95,7 +95,12 @@ try {
     const jpeg=readFileSync(resolve(dir,'filo.jpg')).toString('base64');
     flows+="\nconst imageBytes=Buffer.from('"+jpeg+"','base64');\n"+read('images.mjs');
   }
+  if(!devices)flows+='\n'+read('rates.mjs');
   test(flows);
+  if(!devices){
+    db(read('reminders.sql'));
+    console.log('Reminder timing, deduplication, recipient and device isolation passed');
+  }
   if (sdk) test('globalThis.self=globalThis;\n'+sdk+'\n'+read('sdk.mjs'));
   if (devices||process.argv.includes('--browser')) {
     if (!sdk) throw Error('Browser mode requires the verified SDK');
