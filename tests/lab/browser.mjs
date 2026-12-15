@@ -15,6 +15,7 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
   const browser=await ({chromium,webkit}[engine]).launch();
   const errors=[];
   const changes=[];
+  let bookingWrites=0,bookingChecks=0;
   try{
     const page=await browser.newPage({
       viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'
@@ -46,6 +47,13 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
       const response=relay({service:match[1],path:match[2]+url.search,
         headers,body:req.postDataBuffer()?.toString("base64"),method:req.method()});
       if(response.status>=400)errors.push(match[1]+' '+response.status);
+      if(file==='rest/v1/bookings'){
+        // Drop the response only after PostgREST commits. Reconnection must never replay the write.
+        if(req.method()==='POST'&&++bookingWrites===1&&response.status===201)
+          return route.abort('connectionreset');
+        if(req.method()==='GET'&&bookingWrites&&url.searchParams.get('status')==='eq.confirmed')
+          bookingChecks++;
+      }
       if(match[1]==='storage'&&response.status===200){
         const result=JSON.parse(response.body);
         if(req.method()==='POST'&&result.Key?.endsWith('/logo.jpg'))changes.push('uploaded');
@@ -89,13 +97,15 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
     await page.selectOption('#timeSelect',{index:1});
     await click('#bookingForm button[type="submit"]');
     await page.getByText('¡Reserva confirmada!').waitFor();
+    assert.equal(bookingWrites,1);
+    assert.equal(bookingChecks,1);
     await click('#messageClose');
     checkPush(true);
     await logout();
     checkPush(false);
     assert.equal(await page.evaluate(()=>window.testPush.revocations),1);
     console.log(engine,'simulated push device, real local queue, recipient and logout cleanup passed');
-    console.log(engine,'customer booking via browser and real local SDK passed');
+    console.log(engine,'lost booking response reconciled with one write and one read via real local SDK');
 
     await login('owner');
     await click('#businessBtn');

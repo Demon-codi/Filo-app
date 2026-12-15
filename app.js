@@ -141,6 +141,7 @@ async function startBooking(shop){
   if(!current())return;
   if(s.error||b.error)throw Error();
   if(!s.data.length||!b.data.length){showMessage(shop.name,"No hay servicios o barberos disponibles.");return;}
+  resetBookingAttempt();
   selectedShop=shop;
   $("#dialogShopName").textContent=shop.name;
   const base="Precio de referencia en USD. Pago en bolívares el día del corte.";
@@ -181,34 +182,85 @@ async function refreshSlots(){
  finally{if(req===slotRequest)el.disabled=false;}
 }
 for(const id of ["#serviceSelect","#barberSelect","#dateInput"])$(id).addEventListener("change",refreshSlots);
+const submitBooking=$("#bookingForm").querySelector("button[type=submit]"),verifyBooking=$("#verifyBooking");
+let bookingAttempt=null;
+function lockBooking(locked){
+ for(const id of ["serviceSelect","barberSelect","dateInput","timeSelect"])$("#"+id).disabled=locked;
+ submitBooking.disabled=locked;
+}
+function resetBookingAttempt(){
+ bookingAttempt=null;
+ lockBooking(false);
+ submitBooking.hidden=false;
+ verifyBooking.hidden=true;
+}
+function activeAttempt(attempt){
+ return bookingAttempt===attempt&&$("#bookingDialog").open&&attempt.revision===sessionRevision;
+}
+function confirmBooking(){
+ $("#bookingDialog").close();
+ showMessage("¡Reserva confirmada!","Tu cita está confirmada. Pagarás en la barbería.");
+ refreshUnread();
+}
+async function verifyAttempt(){
+ const attempt=bookingAttempt;
+ if(!attempt?.uncertain||!activeAttempt(attempt)||attempt.checking)return;
+ const description=$("#dialogDescription");
+ submitBooking.hidden=true;
+ verifyBooking.hidden=false;
+ verifyBooking.disabled=true;
+ if(!navigator.onLine){
+  description.textContent="Se perdió la conexión. Verificaremos tu cita al reconectar. No repitas la reserva.";
+  return;
+ }
+ description.textContent="Verificando tu cita…";
+ attempt.checking=true;
+ try{
+  // Only a confirmed row for this customer and the exact requested slot counts.
+  const b=attempt.booking;
+  const {data,error}=await authClient.from("bookings").select("id")
+   .eq("customer_id",attempt.customer).eq("barbershop_id",b.barbershop_id)
+   .eq("barber_id",b.barber_id).eq("service_id",b.service_id)
+   .eq("appointment_at",b.appointment_at).eq("status","confirmed").maybeSingle();
+  if(!activeAttempt(attempt))return;
+  if(!error&&data?.id){confirmBooking();return;}
+ }catch{/* Keep the original selection for a read-only retry. */}
+ if(!activeAttempt(attempt))return;
+ attempt.checking=false;
+ description.textContent="No pudimos verificar tu cita. Vuelve a verificar o consulta Mis citas antes de reservar de nuevo.";
+ verifyBooking.disabled=!navigator.onLine;
+}
+verifyBooking.onclick=verifyAttempt;
 $("#bookingForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const time=$("#timeSelect"),btn=e.currentTarget.querySelector('[type="submit"]');
- if(!navigator.onLine||!selectedShop||!time.value||time.disabled||btn.disabled)return;
- const revision=sessionRevision, request=slotRequest, opening=bookingRevision;
+ const time=$("#timeSelect");
+ if(!navigator.onLine||!selectedShop||!time.value||time.disabled||bookingAttempt)return;
  const booking={barbershop_id:selectedShop.id,barber_id:$("#barberSelect").value,
   service_id:$("#serviceSelect").value,appointment_at:time.value,payment_method:"at_shop"};
- btn.disabled=true;
- const current=()=>revision===sessionRevision&&opening===bookingRevision&&$("#bookingDialog").open;
- const uncertain="No se pudo confirmar el resultado. Revisa Mis citas antes de volver a reservar.";
+ const attempt=bookingAttempt={revision:sessionRevision,booking};
+ lockBooking(true);
+ let message="No se pudo comprobar tu sesión. Revisa tu conexión e inténtalo de nuevo.";
  try{
   const {data:u,error:ue}=await authClient.auth.getUser();
-  if(!current())return;
-  if(ue||!u.user)throw Error();
-  if(request!==slotRequest||!navigator.onLine||time.disabled||time.value!==booking.appointment_at||selectedShop.id!==booking.barbershop_id)return;
+  if(!activeAttempt(attempt))return;
+  if(ue||!u.user||!navigator.onLine)throw Error();
+  attempt.customer=u.user.id;
   const {error}=await authClient.from("bookings").insert({...booking,customer_id:u.user.id});
-  if(!current())return;
-  if(error){
-   $("#dialogDescription").textContent=error.code==="23P01"?"Ese turno acaba de ocuparse. Elige otro.":uncertain;
-   await refreshSlots();
+  if(!activeAttempt(attempt))return;
+  if(!error){confirmBooking();return;}
+  if(error.code==="23P01")message="Ese turno acaba de ocuparse. Elige otro.";
+  else throw error;
+ }catch{
+  if(!activeAttempt(attempt))return;
+  if(attempt.customer){
+   attempt.uncertain=true;
+   await verifyAttempt();
    return;
   }
-  $("#bookingDialog").close();
-  showMessage("¡Reserva confirmada!","Tu cita está confirmada. Pagarás en la barbería.");
-  refreshUnread();
- }catch{
-  if(current()){$("#dialogDescription").textContent=uncertain;await refreshSlots();}
- }finally{btn.disabled=false;}
+ }
+ resetBookingAttempt();
+ $("#dialogDescription").textContent=message;
+ await refreshSlots();
 });
 let bookingsRevision=0;
 async function loadBookings(){
@@ -676,7 +728,10 @@ function updateConnectionNotice(){connectionNotice.hidden=navigator.onLine&&!!au
 function connectionChanged(){
  updateConnectionNotice();
  // A selected time may have been taken. Never replay a reservation on reconnect.
- if($("#bookingDialog").open)refreshSlots();
+ if($("#bookingDialog").open){
+  if(bookingAttempt)verifyAttempt();
+  else refreshSlots();
+ }
  if(navigator.onLine&&authClient){
   loadCatalog();
   refreshUnread();
@@ -720,7 +775,7 @@ function clearSessionView(){
  }).catch(()=>{});
  favoritesRevision++;bookingsRevision++;unreadRevision++;
  queueRequest++;notificationRevision++;adminRequest++;applicationsRevision++;
- catalogSearchRevision++;catalogSnapshot=null;slotRequest++;selectedShop=null;
+ catalogSearchRevision++;catalogSnapshot=null;slotRequest++;selectedShop=null;resetBookingAttempt();
  clearTimeout(searchTimer);
  clearBusinessPanel();
  clearPrivateAdminPanels();
