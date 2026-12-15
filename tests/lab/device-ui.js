@@ -11,6 +11,11 @@ function labFetch(url,options){
   headers.set('x-filo-lab','device');
   return fetch(target.href,{...options,headers,mode:'cors',redirect:'error',cache:'no-store'});
 }
+// This build never stores push devices in PostgREST. Logout cancels its timer on the server.
+disableDevicePush=async()=>{
+  const sub=await deviceSubscription();
+  if(sub&&!await sub.unsubscribe())throw Error('No se pudo desactivar el dispositivo.');
+};
 privacyButton.hidden=true;
 for(const el of document.querySelectorAll('#authForm input'))el.disabled=true;
 const demoButtons=document.querySelectorAll('[data-demo]');

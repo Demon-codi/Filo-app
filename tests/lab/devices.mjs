@@ -25,8 +25,8 @@ function permitted(method,service,path,search,body){
     || (path==='notifications'&&typeof changes.read_at==='string');
 }
 
-export function deviceServer({sdk,relay,password,origin}){
-  const files=deviceAssets(sdk,randomBytes(8).toString('hex'));
+export function deviceServer({sdk,relay,password,origin,push}){
+  const files=deviceAssets(sdk,randomBytes(8).toString('hex'),push?.publicKey);
   const server=createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
     const finish=(status,body='')=>{res.writeHead(status);res.end(body);};
     res.setHeader('Cache-Control','no-store');
@@ -71,6 +71,15 @@ export function deviceServer({sdk,relay,password,origin}){
         res.setHeader('Content-Type','application/json');
         return finish(200,JSON.stringify({access_token,refresh_token}));
       }
+      const token=req.headers['x-filo-user'];
+      if(push&&method==='POST'&&/^remote\/(schedule|cancel|state)$/.test(file)){
+        if(!token?.startsWith('Bearer '))return finish(401);
+        const session=relay({service:'auth',method:'GET',path:'user',headers:{authorization:token}});
+        if(session.status!==200||!['alice@filo.example','owner@filo.example'].includes(JSON.parse(session.body).email))return finish(403);
+        const [status,result]=push.request(file.split('/')[1],token,body);
+        res.setHeader('Content-Type','application/json');
+        return finish(status,JSON.stringify(result));
+      }
       const match=file.match(/^(auth|rest)\/v1\/((?:rpc\/)?[a-z_]+)$/);
       if(!match||!permitted(method,match[1],match[2],url.search,body))return finish(403);
       const headers={};
@@ -78,6 +87,7 @@ export function deviceServer({sdk,relay,password,origin}){
         if(req.headers[h])headers[h]=req.headers[h];
       }
       if(req.headers['x-filo-user'])headers.authorization=req.headers['x-filo-user'];
+      if(push&&token&&match[1]==='auth'&&match[2]==='logout')push.cancel(token);
       const response=relay({service:match[1],path:match[2]+url.search,headers,method,body:body.toString('base64')});
       for(const h of ['content-type','content-range']){
         if(response.headers[h])res.setHeader(h,response.headers[h]);
@@ -85,6 +95,7 @@ export function deviceServer({sdk,relay,password,origin}){
       return finish(response.status,response.body);
     }catch{return finish(502);}
   });
+  server.once('close',()=>push?.close());
   return server;
 }
 
@@ -92,7 +103,14 @@ export async function serveDevices(options){
   const origin=process.env.FILO_DEVICE_ORIGIN||'http://127.0.0.1:3000';
   const preview=/^https:\/\/[a-z0-9]+--3000--preview\.chatgpt\.site$/.test(origin);
   if(!preview&&origin!=='http://127.0.0.1:3000')throw Error('Use a private preview or loopback');
-  const server=deviceServer({...options,origin});
+  let push;
+  if(process.env.FILO_LAB_PUSH==='1'){
+    if(!preview)throw Error('Remote test requires the authenticated private preview');
+    const {delivery}=await import('./push/delivery.mjs');
+    const {pushQueue}=await import('./push/queue.mjs');
+    push=pushQueue(delivery());
+  }
+  const server=deviceServer({...options,origin,push});
   await new Promise((resolve,reject)=>{
     const stop=()=>{server.close(resolve);server.closeAllConnections();};
     server.once('error',reject);
