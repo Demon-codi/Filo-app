@@ -16,6 +16,7 @@
 | [PR 8](https://github.com/Demon-codi/Filo-app/pull/8) · df83a86 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49436271903), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49436271974) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49436269608) | Privacidad de avisos, cola y cierre en dispositivos compartidos |
 | [PR 9](https://github.com/Demon-codi/Filo-app/pull/9) · fcd342f | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49437230381), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49437230499) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49437228579) | Carga sintética del catálogo |
 | [PR 10](https://github.com/Demon-codi/Filo-app/pull/10) · 0a2a39b | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49440647049), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49440647145) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49440645860) | Cierre de sesión y laboratorio de dispositivos |
+| [PR 11](https://github.com/Demon-codi/Filo-app/pull/11) · f241746 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49507477831), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49507477722) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49507474787) | Reservas con tasa de cambio tardía y pruebas de recordatorios |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -92,6 +93,11 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - En el laboratorio se invocó dos veces la función de recordatorios. Se obtuvo un aviso de cita y uno de vencimiento para los destinatarios y dispositivos correctos. No se generaron avisos para citas canceladas o fuera de plazo, ni para suscripciones suspendidas, vencidas o prorrogadas fuera del intervalo.
 - Chromium pasó de v18 a v19 y volvió al código anterior con una caché nueva de ensayo. Las tres instalaciones abrieron sin conexión, con once recursos locales, conservando una caché ajena y un marcador local. Se bloquearon destinos externos y no se revirtió producción.
 - El portal temporal había respondido 503 al detenerse el servidor de interfaz. Se comprobó la [ejecución separada de la terminal](../tests/lab/README.md#continuidad-de-la-sesión-móvil). Registrar las pruebas físicas solo con evidencia de cada caso.
+
+### Prueba física de aviso local · 15 de diciembre de 2026
+
+- El titular confirmó en un iPhone la solicitud de permiso, la recepción del aviso local y la apertura de FILO al tocarlo. Se registra como superado únicamente el caso de [aviso local de FILO Lab](dispositivos.md#resultado-físico-registrado-el-15-de-diciembre-de-2026).
+- Para comprobar la entrega remota se necesita un remitente de prueba aislado, una suscripción de prueba y permiso para enviar al dispositivo. El botón de aviso local no cubre ese recorrido.
 
 ### Siguiente sesión
 
