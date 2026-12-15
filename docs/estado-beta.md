@@ -19,6 +19,7 @@
 | [PR 11](https://github.com/Demon-codi/Filo-app/pull/11) · f241746 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49507477831), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49507477722) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49507474787) | Reservas con tasa de cambio tardía y pruebas de recordatorios |
 | [PR 12](https://github.com/Demon-codi/Filo-app/pull/12) · 51dc25b | Integrada | Confirmación del aviso local en iPhone |
 | [PR 13](https://github.com/Demon-codi/Filo-app/pull/13) · 1ce352d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49512802877) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49512802974) | Emisor Web Push temporal con activación voluntaria |
+| [PR 14](https://github.com/Demon-codi/Filo-app/pull/14) · 989b165 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49517451936) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49517451629) | Reanudación de la sesión y diagnóstico del envío remoto en el laboratorio |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -40,7 +41,7 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 - [ ] **Seguridad.** Resolver la protección frente a contraseñas filtradas dentro de las restricciones aprobadas y verificar el rechazo en el servidor. Confirmar MFA para todos los administradores, límites de acceso y recuperación. Registrar la revisión de permisos en privado.
 - [ ] **Datos.** Confirmar que existen copias protegidas de la base alojada y de los archivos. Documentar frecuencia, retención, responsable y una restauración autorizada en un proyecto separado.
 - [ ] **Dispositivos.** Completar la [matriz física](dispositivos.md) y registrar evidencias de instalación, actualización, conexión intermitente, permisos y baja de avisos.
-- [ ] **Servicios externos.** Probar enlaces de correo en buzones autorizados, recordatorios programados y entrega push real. Verificar que la fuente de cambio y la fecha coinciden con la referencia aprobada, incluida la alternativa si falta una tasa reciente.
+- [ ] **Servicios externos.** Probar enlaces de correo en buzones autorizados, recordatorios programados y entrega push automática de reservas y cancelaciones a los destinatarios correctos. Verificar que la fuente de cambio y la fecha coinciden con la referencia aprobada, incluida la alternativa si falta una tasa reciente.
 - [ ] **Legal.** Obtener revisión venezolana de los [borradores](legal-draft.md). Definir responsable, RIF cuando aplique, contacto, tratamiento de menores, transferencias, uso de fotografías, plazos y gestión de solicitudes de acceso, rectificación, eliminación y reclamación.
 - [ ] **Comercial.** Aprobar importe mensual, impuestos, comprobantes, devoluciones y soporte tras los 30 días. Confirmar por escrito la gratuidad del cliente y el pago en la barbería sin comisión.
 - [ ] **Operación.** Designar responsable de incidencias, acordar participantes voluntarios y canal privado de soporte. Completar la [reversión](operacion.md) en un teléfono de prueba. Confirmar SHA final, CI, despliegue y ausencia de fallos críticos o altos abiertos.
@@ -98,22 +99,22 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 ### Prueba física de aviso local · 15 de diciembre de 2026
 
-- El titular confirmó en un iPhone la solicitud de permiso, la recepción del aviso local y la apertura de FILO al tocarlo. Se registra como superado únicamente el caso de [aviso local de FILO Lab](dispositivos.md#resultado-físico-registrado-el-15-de-diciembre-de-2026).
+- El titular confirmó en un iPhone la solicitud de permiso, la recepción del aviso local y la apertura de FILO al tocarlo. Se registra por separado el caso de [aviso local de FILO Lab](dispositivos.md#resultado-físico-registrado-el-15-de-diciembre-de-2026).
 - Para comprobar la entrega remota se necesita un remitente de prueba aislado, una suscripción de prueba y permiso para enviar al dispositivo. El botón de aviso local no cubre ese recorrido.
 
 ### Prueba voluntaria de Web Push · 15 de diciembre de 2026
 
 - Se añadió un emisor temporal opcional al laboratorio privado. La solicitud requiere una sesión ficticia y una acción desde el teléfono. Se excluyen datos de clientes y citas.
 - La prueba local verificó la firma VAPID y descifró el mensaje de dos destinatarios simulados. Chromium y WebKit probaron la programación, la cancelación, el estado del proveedor simulado y el cierre de sesión. Se corrigió una solicitud de baja innecesaria a PostgREST en el laboratorio.
-- **Pendiente físico.** Seguir el [protocolo de aviso remoto](dispositivos.md#aviso-remoto-opcional) en iPhone y Android. Registrar por separado la recepción con la pantalla bloqueada, la apertura al tocar y la baja. Sigue pendiente la entrega automática de eventos de reserva desde una cola aislada.
+- **iPhone · Recepción y apertura confirmadas.** El primer aviso no llegó. En el segundo intento el titular recibió la notificación y abrió FILO al tocarla. Se cotejó el cliente servido por el proceso activo con `1ce352d`. Se desconoce el estado de bloqueo de la pantalla y la latencia.
+- **Alta, en seguimiento.** Se desconoce la causa del primer fallo. Repetir `SIGNED_IN` durante la suscripción podía dar de baja el dispositivo. La PR 14 corrigió esa condición y añadió diagnósticos. El proceso de la prueba física aún servía la versión anterior, por lo que el segundo resultado no acredita esa corrección.
+- Con Auth local, Chromium y WebKit mantuvieron la suscripción al reanudar la misma sesión. Se comprobaron nueve fallos de envío simulados. Chromium completo registró un aviso sintético mediante el service worker sin una pestaña de FILO abierta.
 
-### Incidencia de entrega remota · 15 de diciembre de 2026
+### Cola de reservas y cancelaciones · 15 de diciembre de 2026
 
-- **Alta, abierta.** El titular informó que el aviso remoto de FILO Lab no llegó al iPhone en la prueba de `1ce352d`. El laboratorio seguía activo al comprobarlo. No consta en qué etapa se detuvo. El aviso local sigue verificado por separado.
-- En una regresión reproducible, la repetición de `SIGNED_IN` con la misma sesión durante la suscripción provocaba la baja antes de programar el aviso. Se corrigió en el laboratorio. Falta determinar si afectó al teléfono.
-- Chromium y WebKit completaron el recorrido con Auth local y un proveedor simulado tras volver a anunciar la misma sesión. Se verificaron cancelación y salida. Se comprobaron también nueve fallos simulados, sin reintentos ni registro de datos del teléfono.
-- La comprobación HTTPS de la raíz de Apple tuvo un corte y tres respuestas posteriores. No se enviaron mensajes durante el diagnóstico. Falta evidencia de aceptación y recepción física.
+- En el [ensayo de PostgreSQL](../tests/lab/booking-push.sql) se registraron dispositivos de cinco perfiles ficticios de dos barberías. La reserva generó dos envíos pendientes para el cliente y uno para el propietario. La baja de un dispositivo retiró su envío pendiente. Dos actualizaciones de cancelación dejaron solo un aviso nuevo para cada destinatario activo. Las demás cuentas no recibieron envíos.
+- Se revirtieron las transacciones de reservas y recordatorios. Se comprobaron cero dispositivos y cero envíos pendientes al terminar. Este ensayo verifica la cola hasta el estado pendiente. La entrega automática de esos eventos en un teléfono sigue sin probarse.
 
 ### Siguiente sesión
 
-Recuperar primero el mensaje de estado del intento fallido en la misma sesión, si sigue disponible. Después iniciar la versión corregida con un emisor privado nuevo. Verificar programación, estado del servidor, recepción y apertura en el iPhone. Evitar reenvíos si el primer envío sigue pendiente. Seguir la [matriz de dispositivos](dispositivos.md) en teléfonos autorizados. Registrar por separado los casos pendientes de correo y push remoto y las decisiones sobre protección de contraseñas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Probar en la revisión actual del laboratorio la cancelación y la baja en iPhone, el estado de bloqueo y el [recorrido de Android](dispositivos.md#aviso-remoto-opcional). Conservar el estado de cualquier fallo antes de reintentar. Preparar la entrega aislada de una reserva y su cancelación con dispositivos autorizados. Mantener pendientes las pruebas de correo, la protección de contraseñas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
