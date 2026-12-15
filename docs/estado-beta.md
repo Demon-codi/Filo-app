@@ -22,6 +22,7 @@
 | [PR 14](https://github.com/Demon-codi/Filo-app/pull/14) · 989b165 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49517451936) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49517451629) | Reanudación de la sesión y diagnóstico del envío remoto en el laboratorio |
 | [PR 15](https://github.com/Demon-codi/Filo-app/pull/15) · 0aacc20 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49519182383) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49519182425) | Cola por dispositivo y recepción del segundo aviso remoto en iPhone |
 | [PR 16](https://github.com/Demon-codi/Filo-app/pull/16) · 39f5de8 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49521602916) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49521602871) | Seis eventos de la cola ficticia en dos receptores locales |
+| [PR 17](https://github.com/Demon-codi/Filo-app/pull/17) · 3085785 | Integrada | Aviso voluntario al reservar o cancelar en la misma sesión |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -131,6 +132,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - En PostgreSQL aislado, con tablas mínimas y doce trabajos ficticios, se verificaron las consultas de asignación por lotes, reintentos, vencimiento, respuestas tardías y rotación de la suscripción. Se revisó por separado el registro del programador en modo de solo lectura. El estado de las tareas no acredita entrega al teléfono.
 - La revisión agregada de inscripción en TOTP cubrió los perfiles administrativos. Antes del piloto, volver a comprobar inscripción y exigencia del segundo factor en las acciones privilegiadas. No publicar identificadores ni resultados individuales.
 - La [protección nativa contra filtraciones](https://supabase.com/docs/guides/auth/password-security) requiere Pro o superior. La [verificación en el inicio de sesión](https://supabase.com/docs/guides/auth/auth-hooks/password-verification-hook) no cubre la creación y el cambio de contraseñas. No se ha autorizado gasto. Confirmar [SMTP para destinatarios externos](https://supabase.com/docs/guides/auth/auth-smtp) y probar registro y recuperación en un buzón autorizado ajeno al equipo antes de invitar a barberías.
+
+### Interrupción del envío al reservar · 15 de diciembre de 2026
+
+- **Alta, abierta.** Reserva confirmada en el iPhone con `3085785`. La sesión de prueba autorizó el aviso, verificó la notificación interna y registró un error de transporte. El titular no recibió el aviso. La reserva debe conservar su confirmación aunque falle el envío.
+- En una comprobación separada sin datos del teléfono se reprodujo un corte anterior a la negociación TLS. La fase exacta del intento original se desconoce. El emisor del laboratorio permite una segunda conexión ante fallos transitorios previos al envío y distingue un resultado incierto tras comenzar la transmisión.
+- Un proxy HTTPS local interrumpió el primer túnel. El segundo permitió una única petición y el receptor respondió con HTTP 201. Si el receptor cerraba tras recibir la petición, no había reenvío. Se comprobaron también certificados no válidos, rechazos HTTP y la firma y el descifrado por dos receptores simulados. Sigue pendiente la validación física tras el ajuste.
 
 ### Siguiente sesión
 
