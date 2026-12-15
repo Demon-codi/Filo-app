@@ -14,3 +14,6 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/static-checks.mjs
+      - run: npm ci --prefix tests/lab/push --ignore-scripts --no-audit --no-fund
+      - run: node tests/lab/push/transport-test.mjs
+      - run: node tests/lab/push/tunnel-test.mjs

@@ -158,12 +158,13 @@ Se reproducen las confirmaciones antes de las cancelaciones. Los recordatorios p
 
 Esta prueba solo se habilita en la vista HTTPS privada para el titular del teléfono. Las claves VAPID son nuevas en cada ejecución. La clave privada solo vive en el proceso. El navegador recibe la parte pública necesaria para suscribirse. No reutilizar las claves de producción. El servidor necesita salida HTTPS a Apple o Google y el entorno debe mantener la verificación TLS activa.
 
-Desde el repositorio completo, verificar las dependencias del emisor y la firma local. La última orden sustituye el transporte HTTPS por una simulación y verifica que dos destinatarios sintéticos descifren el mensaje.
+Desde el repositorio completo, verificar las dependencias del emisor y la firma local. La primera prueba simula HTTPS y comprueba la firma y el descifrado. La segunda necesita Node 22.19 o posterior y OpenSSL. Crea un proxy y un receptor HTTPS de bucle local con un certificado efímero y sin conexión al proveedor.
 
 ```sh
 npm ci --prefix tests/lab/push --ignore-scripts
 npm audit --prefix tests/lab/push
 node tests/lab/push/transport-test.mjs
+node tests/lab/push/tunnel-test.mjs
 ```
 
 Con la variable de origen privado configurada y comprobada según la guía anterior, añadir `FILO_LAB_PUSH=1` al entorno del proceso `--devices`. En Linux con Node 22.24 y certificados de sistema, una vez activada la vista privada, ejecutar
@@ -172,9 +173,9 @@ Con la variable de origen privado configurada y comprobada según la guía anter
 FILO_LAB_PUSH=1 node --use-system-ca tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --devices
 ```
 
-El [protocolo móvil](../../docs/dispositivos.md#aviso-remoto-opcional) requiere una acción del usuario con una sesión del laboratorio. El servidor acepta solo suscripciones de los servicios compatibles de Apple y Google. Programa un único mensaje fijo a los 30 segundos con una vigencia de 60 segundos para el proveedor. Se admiten seis intentos por ejecución, separados por al menos 30 segundos. No hay reintentos automáticos. Las suscripciones para esta prueba se procesan en memoria, sin guardarlas en PostgREST. Al terminar, desactivar la suscripción en el teléfono. No registrar el endpoint, las claves, los encabezados ni las respuestas completas del proveedor.
+El [protocolo móvil](../../docs/dispositivos.md#aviso-remoto-opcional) requiere una acción del usuario con una sesión del laboratorio. El servidor acepta solo suscripciones de los servicios compatibles de Apple y Google. Programa un único mensaje fijo a los 30 segundos con una vigencia de 60 segundos para el proveedor. Se admiten seis intentos por ejecución, separados por al menos 30 segundos. Si la conexión se corta antes de transmitir la petición, se permite una segunda conexión tras 400 ms dentro de un plazo total de diez segundos. Se exige TLS verificado. Tras iniciar la escritura, recibir una respuesta HTTP o detectar un certificado inválido, no se reenvía el mensaje. Las suscripciones para esta prueba se procesan en memoria, sin guardarlas en PostgREST. Al terminar, desactivar la suscripción en el teléfono. No registrar el endpoint, las claves, los encabezados ni las respuestas completas del proveedor.
 
-Al programar, el proceso imprime `FILO Lab push pending` y después solo una categoría de resultado. Las categorías `transport`, `timeout` y `tls` señalan fallos de conexión. `denied`, `rejected`, `expired`, `limited` y `unavailable` clasifican respuestas HTTP. `failed` cubre errores sin clasificar. El registro omite datos de la sesión y del dispositivo. El detalle de cada intento se consulta desde el teléfono con la sesión que lo programó. Al reiniciar se pierde ese estado. No asociar la salida del proceso a un teléfono concreto si hubo varios intentos simultáneos.
+Al programar, el proceso imprime `FILO Lab push pending` y después solo una categoría de resultado. Las categorías `transport`, `timeout` y `tls` señalan fallos de conexión. `denied`, `rejected`, `expired`, `limited` y `unavailable` clasifican respuestas HTTP. `uncertain` indica que comenzó el envío y se perdió la respuesta. No repetir la reserva. `failed` cubre errores sin clasificar. El registro omite datos de la sesión y del dispositivo. El detalle de cada intento se consulta desde el teléfono con la sesión que lo programó. Al reiniciar se pierde ese estado. No asociar la salida del proceso a un teléfono concreto si hubo varios intentos simultáneos.
 
 La aceptación del mensaje por el proveedor no demuestra su presentación en el dispositivo. Esta ruta no procesa la cola de citas de producción.
 

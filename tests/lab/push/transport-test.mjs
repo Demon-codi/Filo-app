@@ -5,15 +5,31 @@ import {createECDH,createPublicKey,randomBytes,verify} from 'node:crypto';
 import assert from 'node:assert/strict';
 import ece from 'http_ece';
 const original=https.request;
-let captured;
+let captured,connections=0,writes=0,steps=[];
 https.request=(options,receive)=>{
   const req=new EventEmitter();
-  req.write=body=>{captured={options,body};};
-  req.end=()=>{
-    const response=Object.assign(new EventEmitter(),{statusCode:201});
-    receive(response);
-    response.emit('end');
+  const step=steps.shift()||'accepted';
+  connections++;
+  assert.equal(options.rejectUnauthorized,true);
+  const fail=code=>req.emit('error',Object.assign(Error('test'),{code}));
+  req.destroy=error=>{req.destroyed=true;if(error)queueMicrotask(()=>fail(error.code));};
+  req.end=body=>{
+    writes++;
+    captured={options,body};
+    if(step==='lostResponse')return fail('ECONNRESET');
+    const statusCode=typeof step==='number'?step:201;
+    receive(Object.assign(new EventEmitter(),{statusCode,resume(){}}));
   };
+  queueMicrotask(()=>{
+    if(step==='reset')return fail('ECONNRESET');
+    const socket=Object.assign(new EventEmitter(),{encrypted:true,authorized:false});
+    const before=writes;
+    req.emit('socket',socket);
+    assert.equal(writes,before);
+    if(step==='handshakeReset')return fail('ECONNRESET');
+    socket.authorized=step!=='untrusted';
+    socket.emit('secureConnect');
+  });
   return req;
 };
 try{
@@ -43,5 +59,22 @@ try{
     const message=ece.decrypt(body,{version:'aes128gcm',privateKey:device,authSecret:keys.auth});
     assert.deepEqual(JSON.parse(message),{title:'FILO Lab',body:'Aviso remoto de prueba',tag:'filo-lab-remote'});
   }
+  const subscription={endpoint:'https://web.push.apple.com/fixture',
+    keys:{p256dh:createECDH('prime256v1').generateKeys('base64url'),auth:randomBytes(16).toString('base64url')}};
+  for(const [plan,expectedWrites,expectedError] of [
+    [['reset','accepted'],1], [['handshakeReset','accepted'],1],
+    [['reset','reset'],0,{code:'ECONNRESET'}],
+    [['untrusted'],0,{code:'UNABLE_TO_VERIFY_LEAF_SIGNATURE'}],
+    [['lostResponse'],1,{uncertain:true}],
+    ...[302,401,410,429,503].map(statusCode=>[[statusCode],1,{statusCode}])
+  ]){
+    connections=writes=0;
+    steps=[...plan];
+    if(expectedError)await assert.rejects(sender.send(subscription),expectedError);
+    else assert.equal((await sender.send(subscription)).statusCode,201);
+    assert.equal(connections,plan.length);
+    assert.equal(writes,expectedWrites);
+  }
+  console.log('Pre-send recovery, TLS rejection and no replay after write or HTTP response passed');
   console.log('Two synthetic devices verified VAPID and decrypted the fixed message locally');
 }finally{https.request=original;}

@@ -82,7 +82,7 @@ for(const [details,expected] of [
   [{statusCode:400},'rejected'],[{statusCode:403},'denied'],[{statusCode:410},'expired'],
   [{statusCode:429},'limited'],[{statusCode:503},'unavailable'],[{code:'ECONNRESET'},'transport'],
   [{message:'Socket timeout'},'timeout'],[{code:'UNABLE_TO_VERIFY_LEAF_SIGNATURE'},'tls'],
-  [{code:'private detail'},'failed']
+  [{uncertain:true},'uncertain'],[{code:'private detail'},'failed']
 ]){
   let calls=0;
   const events=[];
