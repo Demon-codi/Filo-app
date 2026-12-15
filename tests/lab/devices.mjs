@@ -108,7 +108,7 @@ export async function serveDevices(options){
     if(!preview)throw Error('Remote test requires the authenticated private preview');
     const {delivery}=await import('./push/delivery.mjs');
     const {pushQueue}=await import('./push/queue.mjs');
-    push=pushQueue(delivery());
+    push=pushQueue({...delivery(),report:state=>console.info('FILO Lab push',state)});
   }
   const server=deviceServer({...options,origin,push});
   await new Promise((resolve,reject)=>{

@@ -76,3 +76,26 @@ try{
   server.close();
   server.closeAllConnections();
 }
+
+// Expose only a bounded outcome, even when the transport puts secrets in the error.
+for(const [details,expected] of [
+  [{statusCode:400},'rejected'],[{statusCode:403},'denied'],[{statusCode:410},'expired'],
+  [{statusCode:429},'limited'],[{statusCode:503},'unavailable'],[{code:'ECONNRESET'},'transport'],
+  [{message:'Socket timeout'},'timeout'],[{code:'UNABLE_TO_VERIFY_LEAF_SIGNATURE'},'tls'],
+  [{code:'private detail'},'failed']
+]){
+  let calls=0;
+  const events=[];
+  const queue=pushQueue({publicKey,report:(...args)=>events.push(args),send:async()=>{
+    calls++;
+    throw {...details,body:'private detail',endpoint:apple,headers:keys};
+  }},clock);
+  queue.request('schedule','a',JSON.stringify({endpoint:apple,keys}));
+  await tick(30000);
+  await tick(60000);
+  assert.equal(calls,1);
+  assert.deepEqual(events,[['pending'],[expected]]);
+  assert.deepEqual(queue.request('state','a'),[200,{state:expected}]);
+  assert.deepEqual(queue.request('state','b'),[200,{state:'idle'}]);
+  queue.close();
+}
