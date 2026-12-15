@@ -14,6 +14,7 @@
 | [PR 6](https://github.com/Demon-codi/Filo-app/pull/6) · eb8a6a1 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49385148041), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49385148164) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49385145300) | Contraseñas UTF-8, actualización de la PWA y restauración lógica |
 | [PR 7](https://github.com/Demon-codi/Filo-app/pull/7) · 5fdd078 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49435439176) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49435439260) | Pruebas de imágenes y recuperación de objetos |
 | [PR 8](https://github.com/Demon-codi/Filo-app/pull/8) · df83a86 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49436271903), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49436271974) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49436269608) | Privacidad de avisos, cola y cierre en dispositivos compartidos |
+| [PR 9](https://github.com/Demon-codi/Filo-app/pull/9) · fcd342f | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49437230381), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49437230499) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49437228579) | Carga sintética del catálogo |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -76,6 +77,13 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - En el [ensayo opcional de catálogo](../tests/lab/README.md#carga-sintética-del-catálogo), tanto el invitado como el cliente recibieron ocho servicios activos por local en los tres tamaños. Se revirtieron las transacciones y pasaron las reservas, el aislamiento entre locales y la restauración.
 - En PostgreSQL local, las medianas de cliente fueron 0,79 ms con 50 locales y 3,33 ms con 250. Con 500, PostgreSQL aplicó JIT y la mediana fue de 57,43 ms. Al desactivar JIT solo en esa transacción bajó a 8,21 ms y tras restablecer el valor predeterminado volvió a 56,42 ms. La lectura de invitado a ese tamaño tardó 6,26 ms. Son resultados de una consulta SQL aproximada con datos ficticios de un propietario. No acreditan latencia móvil ni justifican cambios globales.
 
+### Cierre de sesión y laboratorio móvil · 15 de diciembre de 2026
+
+- WebKit reprodujo una solicitud de perfil sin sesión después de salir con la cuenta aún cargando. El servidor respondió 406. La prueba de regresión detectó una lectura tardía antes de la corrección y ninguna después en Chromium y WebKit.
+- Con dos sesiones independientes de FILO Lab en cada motor pasaron reserva, cancelación del propietario, lectura del aviso interno y cierre. Se corrigió el envío de origen nulo en WebKit sin aceptar orígenes externos. La prueba del adaptador verifica los límites de acceso y la separación de credenciales del portal.
+- En Chromium la PWA normal pasó de v17 a v18 y abrió sin red con once recursos locales. En el laboratorio se comprobó por separado la caché del SDK local, la reapertura sin red y la reconexión.
+- El Chromium automatizado indicó permiso de notificaciones denegado. No se comprobó la presentación de avisos en teléfonos. El [modo privado](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos) permite ensayar el permiso y el aviso local sin envíos externos.
+
 ### Siguiente sesión
 
-Comprobar primero la disponibilidad de un origen HTTPS de pruebas autorizado y de dispositivos físicos. Si están disponibles, seguir la matriz de instalación, entrega y baja. Registrar por separado las decisiones sobre protección de contraseñas, copias de seguridad, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Comprobar la vigencia de la vista privada y volver a arrancar el laboratorio si expiró. Seguir la [matriz de dispositivos](dispositivos.md) en teléfonos autorizados. Registrar por separado los casos pendientes de correo y push remoto y las decisiones sobre protección de contraseñas, copias, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.

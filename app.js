@@ -55,6 +55,7 @@ async function accountState(user){
 async function openAccount(){
  const revision=++accountRevision;
  $("#accountDialog").showModal();
+ if($("#logoutBtn").disabled)return;
  if(!authClient){$("#accountStatus").textContent="Conexión no disponible.";return;}
  try{const {data,error}=await authClient.auth.getUser();if(revision!==accountRevision)return;accountState(error?null:data.user);}catch{$("#accountStatus").textContent="No se pudo conectar.";}
 }
@@ -89,6 +90,8 @@ $("#authForm").addEventListener("submit",async e=>{
 });
 $("#logoutBtn").onclick=async()=>{
  const button=$("#logoutBtn");
+ // Invalidate an in-flight getUser before revoking this session.
+ accountRevision++;
  button.disabled=true;
  try{
   let pushWarning=false;

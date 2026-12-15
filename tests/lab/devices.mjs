@@ -1,0 +1,106 @@
+import {createServer} from 'node:http';
+import {randomBytes} from 'node:crypto';
+import {deviceAssets,scope} from './device-assets.mjs';
+
+const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',
+  webmanifest:'application/manifest+json',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2'};
+const reads=new Set(['profiles','barbershops','barbers','services','shop_favorites','shop_reviews',
+  'bookings','notifications','barber_hours','barber_blocks','shop_subscriptions']);
+const calls=new Set(['rpc/filo_current_rate','rpc/filo_available_slots','rpc/filo_review_summary']);
+const json=value=>Buffer.from(JSON.stringify(value)).toString('base64');
+
+function permitted(method,service,path,search,body){
+  if(service==='auth'){
+    return (method==='GET'&&path==='user'&&!search)
+      || (method==='POST'&&path==='logout'&&search==='?scope=local')
+      || (method==='POST'&&path==='token'&&search==='?grant_type=refresh_token');
+  }
+  if(method==='GET'||method==='HEAD')return reads.has(path);
+  if(method==='POST')return calls.has(path)||path==='bookings'||path==='shop_favorites';
+  if(method==='DELETE')return path==='shop_favorites';
+  if(method!=='PATCH'||!new URLSearchParams(search).get('id')?.startsWith('eq.'))return false;
+  const changes=JSON.parse(body);
+  if(Object.keys(changes).length!==1)return false;
+  return (path==='bookings'&&changes.status==='cancelled')
+    || (path==='notifications'&&typeof changes.read_at==='string');
+}
+
+export function deviceServer({sdk,relay,password,origin}){
+  const files=deviceAssets(sdk,randomBytes(8).toString('hex'));
+  const server=createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
+    const finish=(status,body='')=>{res.writeHead(status);res.end(body);};
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; img-src 'self' blob:");
+    try{
+      const url=new URL(req.url,origin);
+      const method=req.method;
+      if(url.origin!==origin)return finish(403);
+      if(url.pathname==='/'&&method==='GET'){
+        res.setHeader('Location',scope);
+        return finish(302);
+      }
+      if(!url.pathname.startsWith(scope))return finish(404);
+      const file=url.pathname.slice(scope.length);
+      if((method==='GET'||method==='HEAD')&&files.has(file)){
+        res.setHeader('Content-Type',types[(file||'index.html').split('.').pop()]);
+        return finish(200,files.get(file));
+      }
+      // The owner-only portal authenticates the visitor. Never forward its cookies or bearer.
+      if(req.headers['x-filo-lab']!=='device'||(req.headers.origin&&req.headers.origin!==origin)
+        ||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')
+        ||(!['GET','HEAD'].includes(method)&&req.headers.origin!==origin))return finish(403);
+      const chunks=[];
+      let length=0;
+      for await(const chunk of req){
+        if((length+=chunk.length)>8192)return finish(413);
+        chunks.push(chunk);
+      }
+      const body=Buffer.concat(chunks);
+      if(file==='login'&&method==='POST'){
+        const role=body.toString();
+        if(role!=='customer'&&role!=='owner')return finish(403);
+        const customer=role==='customer';
+        const login=relay({service:'auth',method,path:'token?grant_type=password',
+          headers:{'content-type':'application/json'},
+          body:json({email:(customer?'alice':'owner')+'@filo.example',
+            password:(customer?'renewed':'owner')+password})});
+        if(login.status!==200)return finish(503);
+        const {access_token,refresh_token}=JSON.parse(login.body);
+        res.setHeader('Content-Type','application/json');
+        return finish(200,JSON.stringify({access_token,refresh_token}));
+      }
+      const match=file.match(/^(auth|rest)\/v1\/((?:rpc\/)?[a-z_]+)$/);
+      if(!match||!permitted(method,match[1],match[2],url.search,body))return finish(403);
+      const headers={};
+      for(const h of ['accept','content-type','prefer','x-supabase-api-version']){
+        if(req.headers[h])headers[h]=req.headers[h];
+      }
+      if(req.headers['x-filo-user'])headers.authorization=req.headers['x-filo-user'];
+      const response=relay({service:match[1],path:match[2]+url.search,headers,method,body:body.toString('base64')});
+      for(const h of ['content-type','content-range']){
+        if(response.headers[h])res.setHeader(h,response.headers[h]);
+      }
+      return finish(response.status,response.body);
+    }catch{return finish(502);}
+  });
+  return server;
+}
+
+export async function serveDevices(options){
+  const origin=process.env.FILO_DEVICE_ORIGIN||'http://127.0.0.1:3000';
+  const preview=/^https:\/\/[a-z0-9]+--3000--preview\.chatgpt\.site$/.test(origin);
+  if(!preview&&origin!=='http://127.0.0.1:3000')throw Error('Use a private preview or loopback');
+  const server=deviceServer({...options,origin});
+  await new Promise((resolve,reject)=>{
+    const stop=()=>{server.close(resolve);server.closeAllConnections();};
+    server.once('error',reject);
+    server.listen(3000,preview?'0.0.0.0':'127.0.0.1',()=>{
+      console.log('FILO device lab ready for up to two hours');
+      process.once('SIGINT',stop);
+      process.once('SIGTERM',stop);
+      setTimeout(stop,2*60*60*1000).unref();
+    });
+  });
+}

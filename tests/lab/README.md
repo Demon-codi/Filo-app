@@ -94,3 +94,22 @@ El ensayo prepara 50, 250 y 500 barberías ficticias, con diez servicios por loc
 La consulta SQL aproxima la lectura anidada del catálogo. Se descarta la primera ejecución y se muestra la mediana de las cinco siguientes en milisegundos. El ensayo de 500 locales compara también el cliente con la compilación JIT predeterminada, desactivada dentro de la transacción y predeterminada de nuevo. El campo `compiled` indica si PostgreSQL incluyó JIT en el primer plan medido. Se omiten del registro los planes y las filas. No se fija un umbral dependiente del equipo.
 
 Estas mediciones excluyen la red, la traducción de PostgREST y el trabajo del navegador. Antes de proponer ajustes al servicio alojado, contrastar la consulta efectiva y los tiempos en un entorno autorizado con tráfico representativo.
+
+## Prueba privada desde dos dispositivos
+
+El modo `--devices` requiere la copia completa de la aplicación, el esquema sin filas y el SDK verificado. Ejecutarlo por separado. Tras preparar y validar los datos ficticios, el proceso sirve FILO Lab en `http://127.0.0.1:3000/filo-lab/` durante un máximo de dos horas. Ctrl+C detiene el servidor y retira el proyecto desechable. Si se interrumpe la máquina, seguir las instrucciones de limpieza del inicio de esta guía.
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --devices
+```
+
+Desde otra terminal se puede probar el recorrido contra esa instancia local con Playwright. Ejecutar un navegador a la vez.
+
+```sh
+FILO_BROWSER=chromium node tests/lab/device-check.mjs
+FILO_BROWSER=webkit node tests/lab/device-check.mjs
+```
+
+Para dispositivos físicos se admite la vista HTTPS autenticada del propietario de este entorno, únicamente en el puerto 3000. Comprobar antes que el puerto esté libre, el acceso sea privado y el origen corresponda al entorno activo. Definir `FILO_DEVICE_ORIGIN` solo en el proceso, con el origen HTTPS exacto de esa vista sin ruta ni barra final. Este modo escucha en las interfaces de la máquina privada. No usar una red pública, reenviar puertos ni publicar el enlace. La autenticación del portal controla el acceso a la vista. Cualquier persona que pueda abrirla puede seleccionar ambos perfiles ficticios.
+
+La interfaz y el SDK se sirven desde memoria. La aplicación usa una caché separada y solo puede conectarse al mismo origen. El adaptador admite una lista de operaciones de prueba. Transmite los mensajes al contenedor interno mediante entrada estándar, sin exponer puertos de Docker ni reenviar las cookies o credenciales del portal. Las sesiones de cliente y propietario usan Auth local y las consultas conservan los permisos por fila. No se ofrece acceso administrativo, registro, correo externo, carga de fotos ni suscripción push. Las reservas ficticias comparten base mientras dure la ejecución. Ver el [protocolo físico](../../docs/dispositivos.md).
