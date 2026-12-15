@@ -59,7 +59,8 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Pendiente | Pendiente |
 | Accesibilidad | Texto ampliado, teclado, rotación y lector de pantalla permiten buscar, reservar y cerrar diálogos | Pendiente | Pendiente |
 | Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Pendiente | Pendiente |
-| Reconexión | Cambiar de Wi-Fi a datos recupera catálogo y horarios, obliga a elegir hora y no reenvía la cita | Pendiente | Pendiente |
+| Reconexión antes de confirmar | Al cambiar de Wi-Fi a datos se recuperan catálogo y horarios y se vuelve a elegir hora | Pendiente | Pendiente |
+| Corte durante la confirmación | En FILO Lab se conserva el turno enviado. Si se pierde la respuesta, la verificación consulta la cita sin reenviarla. Cotejar Mis citas y la agenda del propietario | Pendiente | Pendiente |
 | Cuenta | Confirmación, recuperación y vuelta desde correo funcionan en navegador y PWA según la sesión abierta | Pendiente | Pendiente |
 | Reserva | Solo un cliente obtiene el mismo turno. Importe en USD de referencia, pago en Bs. en el local | Pendiente | Pendiente |
 | Agenda | Bloquear una pausa excluye solapamientos. Cancelar desde cada rol libera el turno y avisa al destinatario | Pendiente | Pendiente |

@@ -24,6 +24,7 @@
 | [PR 16](https://github.com/Demon-codi/Filo-app/pull/16) · 39f5de8 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49521602916) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49521602871) | Seis eventos de la cola ficticia en dos receptores locales |
 | [PR 17](https://github.com/Demon-codi/Filo-app/pull/17) · 3085785 | Integrada | Aviso voluntario al reservar o cancelar en la misma sesión |
 | [PR 18](https://github.com/Demon-codi/Filo-app/pull/18) · 0cbb47e | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49636674959) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49636675058) | Recuperación de la conexión previa al envío sin repetir el mensaje |
+| [PR 19](https://github.com/Demon-codi/Filo-app/pull/19) · 92c5724 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49641002347) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49641002289) | Resultado físico de cancelación en iPhone |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -145,6 +146,14 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - **iPhone, superada según el titular.** Tras el ajuste de la PR 18, el titular confirmó el recorrido de cancelación y recepción en el [laboratorio privado](dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba). Se comprobó en modo de solo lectura que la cita preparada quedó cancelada en la base ficticia.
 - El emisor registró dos aceptaciones del proveedor y un rechazo previo. La categoría del rechazo agrupa HTTP 400 y 413. Se desconoce la causa exacta. Los registros no vinculan un envío concreto a una persona ni prueban cuántos avisos fueron visibles.
 - **Alta, en seguimiento.** El fallo de entrega al crear la reserva y el rechazo inicial permanecen en el historial. El éxito de la cancelación no basta para cerrar la incidencia de creación ni para validar el despachador alojado.
+
+### Conexiones móviles · 15 de diciembre de 2026
+
+- En `b13fdc1`, Chromium y WebKit perdieron la respuesta HTTP 201 de una reserva ya guardada en Supabase local. Ambos recuperaron la confirmación con una sola escritura y una lectura. La cola del cliente recibió una entrada. El propietario canceló la cita, el cliente leyó el aviso y la restauración aislada conservó datos sintéticos y políticas.
+- En `ae062a4`, ambos motores pasaron también el caso sin fila guardada con el SDK simulado. La selección permanece bloqueada tras el corte. La reconexión y **Verificar mi cita** solo consultan la cita confirmada del mismo cliente, local, barbero, servicio y hora. Cerrar el diálogo termina esa comprobación. Consultar **Mis citas** antes de iniciar otra reserva.
+- Con tres cambios de filtro durante una carga deliberadamente lenta, se observaron cuatro lecturas de barberías en Chromium antes del ajuste. Ambos motores hicieron una tras el cambio y aplicaron el último filtro. Falta medir los tiempos en la red de Maturín.
+- La primera ejecución en GitHub detectó en Chromium una lectura adicional tras reconectar. Se reprodujo con eventos de red repetidos. Tras el ajuste, Chromium y WebKit locales hicieron una sola lectura automática y una manual, con una única escritura.
+- En Chromium local, la PWA pasó de v19 a v20, conservó una caché ajena y abrió sin red con once recursos locales. El ensayo bloqueó el SDK externo. Las pruebas de teléfono y entrega física siguen separadas.
 
 ### Siguiente sesión
 

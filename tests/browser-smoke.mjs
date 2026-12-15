@@ -48,6 +48,32 @@ try {
  await page.locator('#accountDialog[open]').waitFor();
  assert.equal(await page.locator('#bookingDialog[open]').count(),0);
  await page.locator('#accountClose').click();
+ // With a slow catalog, filter changes must use the pending load and the latest input.
+ const reads=await page.evaluate(async()=>{
+   const from=authClient.from;
+   let requests=0,release;
+   const pending=new Promise(resolve=>{release=resolve;});
+   authClient.from=function(table){
+     const query=from.call(this,table);
+     if(table==='barbershops'){
+       requests++;
+       query.order=async()=>{await pending;return query;};
+     }
+     return query;
+   };
+   try{
+     const loads=[loadCatalog()];
+     for(const term of ['a','av','sin coincidencias']){
+       document.querySelector('#shopSearch').value=term;
+       loads.push(loadCatalog(true));
+     }
+     release();
+     await Promise.all(loads);
+     return requests;
+   }finally{authClient.from=from;}
+ });
+ assert.equal(reads,1);
+ await page.getByText('No encontramos barberías con esos filtros.').waitFor();
  await page.locator('#shopSearch').fill('avila');
  await page.waitForTimeout(250);
  assert.equal(await page.locator('.shop-card').count(),1);
@@ -213,6 +239,58 @@ try {
  await page.locator('#timeSelect').selectOption({index:1});
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Ese turno acaba de ocuparse. Elige otro.').waitFor();
+ await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ await page.locator('#timeSelect').selectOption({index:1});
+ // Simulate a lost response without a saved booking. Only reads are safe now.
+ await page.evaluate(()=>{
+   const from=authClient.from;
+   window.bookingAttempts=0;
+   window.bookingReads=[];
+   window.restoreBookings=()=>{authClient.from=from;};
+   authClient.from=function(table){
+     const query=from.call(this,table);
+     if(table!=='bookings')return query;
+     const filters={};
+     query.eq=(key,value)=>{filters[key]=value;return query;};
+     query.maybeSingle=async()=>{window.bookingReads.push(filters);return {data:null};};
+     query.insert=async()=>{
+       window.bookingAttempts++;
+       await new Promise(resolve=>{window.loseResponse=resolve;});
+       throw Error('Disconnected');
+     };
+     return query;
+   };
+ });
+ await page.locator('#bookingForm button[type="submit"]').click();
+ await page.waitForFunction(()=>!!window.loseResponse);
+ for(const field of ['#dateInput','#barberSelect','#serviceSelect','#timeSelect'])
+   assert.equal(await page.locator(field).isDisabled(),true,field+' locked during write');
+ const originalTime=await page.inputValue('#timeSelect');
+ await page.context().setOffline(true);
+ await page.waitForFunction(()=>!navigator.onLine);
+ await page.evaluate(()=>window.loseResponse());
+ const verify=page.getByRole('button',{name:'Verificar mi cita'});
+ await verify.waitFor();
+ assert.ok(await verify.isDisabled());
+ await page.context().setOffline(false);
+ await page.getByText(/No pudimos verificar tu cita/).waitFor();
+ // An obsolete disconnect or repeated online event must not trigger another read.
+ await page.evaluate(()=>{
+   window.dispatchEvent(new Event('offline'));
+   window.dispatchEvent(new Event('online'));
+ });
+ assert.equal(await page.evaluate(()=>window.bookingReads.length),1);
+ await verify.click();
+ await page.waitForFunction(()=>!document.querySelector('#verifyBooking').disabled);
+ assert.equal(await page.inputValue('#timeSelect'),originalTime);
+ assert.equal(await page.locator('#bookingForm button[type="submit"]').isDisabled(),true);
+ assert.equal(await page.evaluate(()=>window.bookingAttempts),1);
+ const expected={customer_id:'customer-test',barbershop_id:'test',service_id:'service-test',
+   barber_id:'barber-test',appointment_at:originalTime,status:'confirmed'};
+ assert.deepEqual(await page.evaluate(()=>window.bookingReads),[expected,expected]);
+ await page.evaluate(()=>window.restoreBookings());
+ await page.locator('#bookingClose').click();
+ await page.locator('.shop-card .primary-button').click();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
  await page.locator('#bookingForm button[type="submit"]').click();
