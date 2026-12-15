@@ -24,6 +24,7 @@ try {
  }
  return route.abort();
  });
+ await page.addInitScript({path:'tests/fixtures/device-push.js'});
  await page.goto('http://127.0.0.1:8765/');
  await page.locator('.shop-card').waitFor();
  assert.equal(await page.locator('.shop-card').count(),1);
@@ -35,6 +36,11 @@ try {
   assert.deepEqual(await controls.evaluateAll(items=>items.filter(el=>el.offsetHeight<44||el.offsetWidth<44)
    .map(el=>el.id||el.textContent)),[]);
  }
+ await page.locator('#notificationsBtn').click();
+ await page.getByText('Inicia sesión para consultar tus avisos.').waitFor();
+ assert.ok(await page.isDisabled('#pushEnable'));
+ assert.equal(await page.evaluate(()=>window.testPush.requests),0);
+ await page.locator('#notificationsClose').click();
  await page.getByRole('button',{name:'Ver perfil'}).click();
  await page.locator('#shopProfileContent').getByText('Degradado · $7.00 · 40 min').waitFor();
  await page.locator('#shopProfileContent').getByText('Barbero prueba').waitFor();
@@ -101,6 +107,37 @@ try {
  await page.locator('[data-view="bookings"]').click();
  await page.getByText('Todavía no tienes citas.').waitFor();
  await page.locator('#messageClose').click();
+ await page.locator('#notificationsBtn').click();
+ const activate=page.locator('#pushEnable');
+ await activate.click();
+ await page.getByText('Permiso no concedido.').waitFor();
+ assert.equal(await page.evaluate(()=>window.testPush.subscriptions),0);
+ await page.evaluate(()=>Object.assign(window.testPush,{permission:'granted',rejectRegistration:true}));
+ await activate.click();
+ await page.getByText(/No se pudo confirmar la activación/).waitFor();
+ assert.equal(await page.evaluate(()=>window.testPush.revocations),1);
+ await page.evaluate(()=>window.testPush.rejectRegistration=false);
+ await activate.click();
+ await page.getByText('Avisos activados en este dispositivo.').waitFor();
+ await activate.click();
+ await page.waitForFunction(()=>window.testPush.writes===2);
+ assert.equal(await page.evaluate(()=>window.testPush.subscriptions),2);
+ // An existing subscription must also be revoked when registration cannot be confirmed.
+ await page.evaluate(()=>window.testPush.rejectRegistration=true);
+ await activate.click();
+ await page.getByText(/No se pudo confirmar la activación/).waitFor();
+ assert.equal(await page.evaluate(()=>window.testPush.revocations),2);
+ await page.evaluate(()=>window.testPush.rejectRegistration=false);
+ await activate.click();
+ await page.getByText('Avisos activados en este dispositivo.').waitFor();
+ await page.evaluate(()=>window.testPush.rejectRemoval=true);
+ await page.locator('#pushDisable').click();
+ await page.getByText(/No se pudo confirmar la baja en el servidor/).waitFor();
+ assert.equal(await page.evaluate(()=>window.testPush.revocations),3);
+ await page.evaluate(()=>window.testPush.rejectRemoval=false);
+ await activate.click();
+ await page.getByText('Avisos activados en este dispositivo.').waitFor();
+ await page.locator('#notificationsClose').click();
  await page.locator('[data-view="favorites"]').click();
  await page.getByText('Todavía no tienes favoritas.').waitFor();
  await page.locator('#messageClose').click();
@@ -136,6 +173,9 @@ try {
  await page.locator('#logoutBtn').click();
  await page.locator('#authForm').waitFor();
  assert.equal(await page.locator('#messageBody').textContent(),'');
+ assert.equal(await page.evaluate(()=>window.testPush.revocations),4);
+ assert.equal(await page.evaluate(()=>window.testPush.saved),null);
+ assert.equal(await page.locator('#pushStatus').textContent(),'');
  await page.locator('#accountClose').click();
  await page.locator('[data-view="bookings"]').click();
  await page.locator('#accountDialog[open]').waitFor();
@@ -270,9 +310,14 @@ try {
  await page.locator('#adminBtn').click();
  await page.locator('#adminPayments').getByText(/test-renewal/).waitFor();
  assert.equal(await page.locator('#adminPayments p').count(),1);
+ await page.evaluate(async()=>{
+  const reg=await navigator.serviceWorker.ready;
+  await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:new Uint8Array(65)});
+ });
  await page.locator('#adminReason').fill('Motivo sin enviar');
  await page.locator('#renewReference').fill('pendiente');
  await page.evaluate(()=>window.testExternalSignOut());
+ await page.waitForFunction(()=>window.testPush.revocations===5);
  for(const id of ['authEmail','adminReason','renewReference']){
   assert.equal(await page.locator('#'+id).inputValue(),'',id);
  }
@@ -284,5 +329,5 @@ try {
  await page.locator('#authForm').waitFor();
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
  assert.deepEqual(errors,[]);
- console.log('Browser smoke checks passed: guest profile, signup, recovery, roles, bookings, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and duplicate renewal.');
+ console.log('Browser smoke checks passed: guest profile, signup, recovery, roles, bookings, push permissions and revocation, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and duplicate renewal.');
 } finally {await browser?.close();server.kill();}

@@ -104,6 +104,38 @@
   }
 
   function from(table) {
+    if(table==='push_subscriptions'){
+      const state=window.testPush;
+      const filters={};
+      let changes;
+      const query={
+        select(){return query;},
+        eq(name,value){filters[name]=value;return query;},
+        async maybeSingle(){
+          if(filters.user_id!==user?.id)throw Error('Missing device owner');
+          return {data:state.saved&&state.saved.endpoint===filters.endpoint?{id:'device'}:null};
+        },
+        insert(row){changes=row;return query;},
+        update(keys){changes=keys;return query;},
+        async single(){
+          if(state.rejectRegistration)return {error:{code:'rejected'}};
+          if(!changes.endpoint&&(filters.id!=='device'||filters.user_id!==user?.id))
+            throw Error('Wrong update scope');
+          state.saved={...state.saved,...changes};
+          state.writes=(state.writes||0)+1;
+          return {data:{id:'device'}};
+        },
+        delete(){return query;},
+        then(resolve){
+          if(state.rejectRemoval)return resolve({error:{code:'offline'}});
+          if(filters.endpoint!==state.saved?.endpoint||filters.user_id!==user?.id)
+            throw Error('Wrong removal scope');
+          state.saved=null;
+          resolve({error:null});
+        }
+      };
+      return query;
+    }
     const query = {
       async single() { return {data: table === 'barbershops' ? shop : {role: user?.role}}; },
       async maybeSingle() {

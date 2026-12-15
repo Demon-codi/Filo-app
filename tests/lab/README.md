@@ -54,6 +54,8 @@ Playwright sirve la interfaz desde memoria y sustituye la configuración del cli
 
 El cliente reserva, el propietario filtra la agenda y cancela, el cliente vuelve a entrar y marca el aviso como leído. El administrador descarta el segundo factor y el panel permanece cerrado. El desafío correcto del segundo factor se verifica por separado en el recorrido HTTP del laboratorio. Este modo necesita la interfaz del repositorio completo.
 
+En modo navegador, Playwright sustituye la API de notificaciones y la suscripción del teléfono por un dispositivo simulado. El SDK guarda la suscripción en la base local. El laboratorio comprueba que la confirmación de la cita aparece una sola vez en la cola del destinatario y que salir elimina el registro y la entrega pendiente. Se usa una dirección ficticia con el formato aceptado por la base sin contactar con el proveedor. El proceso de prueba solo devuelve el resultado de estas comprobaciones.
+
 La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El modo básico excluye Storage. El envío push externo queda fuera de todos los recorridos.
 
 ## Ensayo de restauración

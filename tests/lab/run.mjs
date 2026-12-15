@@ -97,7 +97,22 @@ try {
     const localFetch=read('local-fetch.mjs');
     const relay=request=>compose(['exec','-T','runner','node','--input-type=module','-e',localFetch],
       JSON.stringify(request),true);
-    await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage});
+    // Only the host runner checks aggregate delivery state, without exposing rows to the page.
+    function checkPush(active){
+      const check=active ? `
+        SELECT count(*) = 1 AND bool_and(n.kind='confirmed' AND n.recipient_id=s.user_id
+          AND s.user_id=b.customer_id AND b.status='confirmed')
+        FROM filo_private.push_outbox o
+        JOIN public.notifications n ON n.id=o.notification_id
+        JOIN public.push_subscriptions s ON s.id=o.device_id
+        JOIN public.bookings b ON b.id=n.booking_id` : `
+        SELECT NOT EXISTS(SELECT FROM public.push_subscriptions)
+          AND NOT EXISTS(SELECT FROM filo_private.push_outbox)`;
+      db(`DO $$ BEGIN IF (${check}) IS NOT TRUE THEN
+        RAISE EXCEPTION 'Unexpected push subscription or outbox state';
+      END IF; END $$;`);
+    }
+    await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage,checkPush});
   }
   if (process.argv.includes('--restore')) checkRestore(compose);
 } finally {

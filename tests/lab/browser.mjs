@@ -10,7 +10,7 @@ assert.ok(app.includes('createClient("'+origin+'","lab")'));
 const files=new Set(['index.html','app.js','styles.css','fonts/manrope-latin.woff2','fonts/dm-sans-latin.woff2']);
 const sdkUrl=read('index.html').toString().match(/src="(https:\/\/cdn\.jsdelivr\.net[^"]+supabase\.js)"/)[1];
 
-export async function checkBrowser({sdk,relay,password,storage}){
+export async function checkBrowser({sdk,relay,password,storage,checkPush}){
   const engine=process.env.FILO_BROWSER||'chromium';
   const browser=await ({chromium,webkit}[engine]).launch();
   const errors=[];
@@ -70,10 +70,16 @@ export async function checkBrowser({sdk,relay,password,storage}){
       await click('#accountClose');
     }
     const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+    await page.addInitScript({content:read('tests/fixtures/device-push.js').toString()});
     await page.goto(origin);
     await page.locator('#shopList .shop-card').nth(1).waitFor();
     await login('alice');
     await click('#accountClose');
+    await click('#notificationsBtn');
+    await page.evaluate(()=>window.testPush.permission='granted');
+    await click('#pushEnable');
+    await page.getByText('Avisos activados en este dispositivo.').waitFor();
+    await click('#notificationsClose');
     await page.locator('.shop-card').filter({hasText:'FILO Laboratorio'}).locator('.primary-button').click();
     await page.fill('#dateInput',day);
     await page.dispatchEvent('#dateInput','change');
@@ -82,7 +88,11 @@ export async function checkBrowser({sdk,relay,password,storage}){
     await click('#bookingForm button[type="submit"]');
     await page.getByText('¡Reserva confirmada!').waitFor();
     await click('#messageClose');
+    checkPush(true);
     await logout();
+    checkPush(false);
+    assert.equal(await page.evaluate(()=>window.testPush.revocations),1);
+    console.log(engine,'simulated push device, real local queue, recipient and logout cleanup passed');
     console.log(engine,'customer booking via browser and real local SDK passed');
 
     await login('owner');
