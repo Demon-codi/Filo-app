@@ -34,6 +34,7 @@ for(const size of [180,192,512]){
  assert.equal(png.readUInt32BE(16),size);
  assert.equal(png.readUInt32BE(20),size);
 }
+await import('./lab/device-policy.mjs');
 await checkWorkerCache(workerScript);
 await checkWorkerNotifications(workerScript);
 console.log('FILO static, offline cache and notification checks passed');

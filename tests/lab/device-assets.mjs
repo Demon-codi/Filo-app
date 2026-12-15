@@ -1,0 +1,60 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read=name=>readFileSync(new URL('../../'+name,import.meta.url));
+const source=name=>read(name).toString();
+export const scope='/filo-lab/';
+
+// Build in memory only. Never serve the checkout, credentials or a production fallback.
+export function deviceAssets(sdk,sessionKey) {
+  const files=new Map();
+  const worker=source('sw.js');
+  const assets=JSON.parse(worker.match(/const ASSETS=(\[[^;]+\]);/)[1]);
+  const manifest=JSON.parse(source('manifest.webmanifest'));
+  const name='FILO Lab';
+  const html=source('index.html').replace('href="https://www.bcv.org.ve/"','')
+    .replace(/https:\/\/cdn\.jsdelivr\.net\/[^"]+supabase\.js/,'./sdk.js')
+    .replace('<title>FILO | Barberías</title>', '<title>FILO Lab</title>')
+    .replace('TU ESTILO. TU TIEMPO.', 'LABORATORIO · DATOS FICTICIOS')
+    .replace('<form id="authForm">',`<form id="authForm">
+      <p>Elige un perfil ficticio. No ingreses información personal.</p>
+      <button class="primary-button" type="button" data-demo="customer">Probar como cliente</button>
+      <button class="primary-button" type="button" data-demo="owner">Probar como propietario</button>`)
+    .replace('<main>',`<main><section class="lab">
+      <strong>FILO Lab · Prueba privada</strong>
+      <p>En Cuenta elige un perfil de prueba. Reserva en FILO Laboratorio para una fecha próxima. En FILO Business consulta esa fecha para cancelar la cita.</p>
+      <button type="button" id="localAlert">Probar aviso local</button>
+      <p id="localResult" role="status">Solo en este dispositivo. Sin envío push.</p>
+    </section>`);
+  const app=source('app.js')
+    .replace(/createClient\("[^"]+","[^"]+"\)/,`createClient(location.origin+"${scope.slice(0,-1)}","lab",{
+      auth:{storageKey:"filo-demo-${sessionKey}",detectSessionInUrl:false},
+      global:{fetch:labFetch}})`)
+    .replace(/https:\/\/demon-codi\.github\.io\/Filo-app\//g,scope)
+    .replace(/const FILO_PUSH_PUBLIC_KEY="[^"]+";/,'const FILO_PUSH_PUBLIC_KEY="";')
+    .replace('Accede con tu correo electrónico.', 'Elige una cuenta de laboratorio.');
+  const sw=worker.replace(/const SDK="[^"]+";/,'const SDK=new URL("./sdk.js",self.registration.scope).href;')
+    .replaceAll('filo-pwa-', 'filo-device-lab-');
+  assert.ok(html.includes('data-demo="owner"') && html.includes('id="localAlert"'));
+  assert.ok(app.includes('global:{fetch:labFetch}') && app.includes('const FILO_PUSH_PUBLIC_KEY="";'));
+  assert.ok(!/https?:\/\/|sb_publishable_/i.test(html+sw+app),'External reference in device build');
+  files.set('index.html',html);
+  files.set('',html);
+  files.set('app.js',app+'\n'+source('tests/lab/device-ui.js'));
+  files.set('sw.js',sw);
+  files.set('sdk.js',sdk);
+  files.set('manifest.webmanifest',JSON.stringify({...manifest,name,short_name:name,scope:'./',id:'./'}));
+  files.set('styles.css',source('styles.css')+`
+    .lab{padding:16px;margin:14px 0;border:1px solid #555;border-radius:16px;line-height:1.45}
+    .lab strong{color:#d5ff47}.lab p{margin:8px 0}.lab button{min-height:44px;padding:10px}
+    #authForm>label,#authForm>input,#authForm>button:not([data-demo]),#pushEnable,#pushDisable,
+    #applyShopBtn,#businessDialog details:has(#shopImageFile),#businessDialog details:has(#ownerBarbers){display:none!important}
+  `);
+  for(const asset of assets){
+    const path=asset.slice(2).split('?')[0];
+    if(files.has(path))continue;
+    assert.match(path,/^(?:icons\/[\w-]+\.png|fonts\/[\w-]+\.woff2|filo-icon\.svg)$/);
+    files.set(path,read(path));
+  }
+  return files;
+}

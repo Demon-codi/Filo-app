@@ -15,6 +15,8 @@ const sdk = process.argv[3] && readFileSync(resolve(process.argv[3]),'utf8');
 if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
     'K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi')
   throw Error('Unexpected SDK digest. No containers started.');
+const devices=process.argv.includes('--devices');
+if(devices&&(!sdk||process.argv.length!==5))throw Error('Use --devices alone with schema and SDK');
 const random = () => randomBytes(32).toString('hex');
 const secrets = {LAB_DB: random(), LAB_AUTH: random(), LAB_REST: random(), LAB_JWT: random(), LAB_PASS: random()};
 const storageOption=process.argv.slice(4).find(arg=>arg.startsWith('--storage='));
@@ -95,28 +97,37 @@ try {
   }
   test(flows);
   if (sdk) test('globalThis.self=globalThis;\n'+sdk+'\n'+read('sdk.mjs'));
-  if (process.argv.includes('--browser')) {
+  if (devices||process.argv.includes('--browser')) {
     if (!sdk) throw Error('Browser mode requires the verified SDK');
-    const {checkBrowser}=await import('./browser.mjs');
     const localFetch=read('local-fetch.mjs');
     const relay=request=>compose(['exec','-T','runner','node','--input-type=module','-e',localFetch],
       JSON.stringify(request),true);
-    // Only the host runner checks aggregate delivery state, without exposing rows to the page.
-    function checkPush(active){
-      const check=active ? `
-        SELECT count(*) = 1 AND bool_and(n.kind='confirmed' AND n.recipient_id=s.user_id
-          AND s.user_id=b.customer_id AND b.status='confirmed')
-        FROM filo_private.push_outbox o
-        JOIN public.notifications n ON n.id=o.notification_id
-        JOIN public.push_subscriptions s ON s.id=o.device_id
-        JOIN public.bookings b ON b.id=n.booking_id` : `
-        SELECT NOT EXISTS(SELECT FROM public.push_subscriptions)
-          AND NOT EXISTS(SELECT FROM filo_private.push_outbox)`;
-      db(`DO $$ BEGIN IF (${check}) IS NOT TRUE THEN
-        RAISE EXCEPTION 'Unexpected push subscription or outbox state';
-      END IF; END $$;`);
+    if(devices){
+      const {serveDevices}=await import('./devices.mjs');
+      // Offer the same morning slots every day, only in the disposable database.
+      db(`INSERT INTO public.barber_hours (barber_id,weekday,opens,closes)
+        SELECT b.id,d,'09:00','13:00' FROM public.barbers b CROSS JOIN generate_series(0,6) d
+        WHERE NOT EXISTS (SELECT FROM public.barber_hours h WHERE h.barber_id=b.id AND h.weekday=d)`);
+      await serveDevices({sdk,relay,password:secrets.LAB_PASS});
+    }else{
+      const {checkBrowser}=await import('./browser.mjs');
+      // Only the host runner checks aggregate delivery state, without exposing rows to the page.
+      function checkPush(active){
+        const check=active ? `
+          SELECT count(*) = 1 AND bool_and(n.kind='confirmed' AND n.recipient_id=s.user_id
+            AND s.user_id=b.customer_id AND b.status='confirmed')
+          FROM filo_private.push_outbox o
+          JOIN public.notifications n ON n.id=o.notification_id
+          JOIN public.push_subscriptions s ON s.id=o.device_id
+          JOIN public.bookings b ON b.id=n.booking_id` : `
+          SELECT NOT EXISTS(SELECT FROM public.push_subscriptions)
+            AND NOT EXISTS(SELECT FROM filo_private.push_outbox)`;
+        db(`DO $$ BEGIN IF (${check}) IS NOT TRUE THEN
+          RAISE EXCEPTION 'Unexpected push subscription or outbox state';
+        END IF; END $$;`);
+      }
+      await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage,checkPush});
     }
-    await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage,checkPush});
   }
   if (process.argv.includes('--restore')) checkRestore(compose);
 } finally {
