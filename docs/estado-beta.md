@@ -10,6 +10,8 @@
 | [PR 2](https://github.com/Demon-codi/Filo-app/pull/2) · 1e5af7b | Integrada | Acceso por rol, recuperación, segundo factor, renovaciones y caché |
 | [PR 3](https://github.com/Demon-codi/Filo-app/pull/3) · 1793264 | Integrada | Laboratorio Docker con esquema sin filas, fuera de Git |
 | [PR 4](https://github.com/Demon-codi/Filo-app/pull/4) · 952cd3d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49379088103) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49379088019) en main | Agenda, privacidad al salir, reconexión, instalación, dependencias y SDK en laboratorio |
+| [PR 5](https://github.com/Demon-codi/Filo-app/pull/5) · 1e7e8df | Integrada | Interfaz contra el laboratorio, dos barberías y guía de operación |
+| [PR 6](https://github.com/Demon-codi/Filo-app/pull/6) · eb8a6a1 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49385148041), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49385148164) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49385145300) | Contraseñas UTF-8, actualización de la PWA y restauración lógica |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -29,7 +31,7 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 ### Bloqueantes antes de invitar a personas reales
 
 - [ ] **Seguridad.** Resolver la protección frente a contraseñas filtradas dentro de las restricciones aprobadas y verificar el rechazo en el servidor. Confirmar MFA para todos los administradores, límites de acceso y recuperación. Registrar la revisión de permisos en privado.
-- [ ] **Datos.** Verificar permisos de imágenes en almacenamiento para dos establecimientos. Confirmar copias disponibles y recuperación en entorno aislado.
+- [ ] **Datos.** Confirmar que existen copias protegidas de la base alojada y de los archivos. Documentar frecuencia, retención, responsable y una restauración autorizada en un proyecto separado.
 - [ ] **Dispositivos.** Completar la [matriz física](dispositivos.md) y registrar evidencias de instalación, actualización, conexión intermitente, permisos y baja de avisos.
 - [ ] **Servicios externos.** Probar enlaces de correo en buzones autorizados, recordatorios programados y entrega push real. Verificar que la fuente de cambio y la fecha coinciden con la referencia aprobada, incluida la alternativa si falta una tasa reciente.
 - [ ] **Legal.** Obtener revisión venezolana de los [borradores](legal-draft.md). Definir responsable, RIF cuando aplique, contacto, tratamiento de menores, transferencias, uso de fotografías, plazos y gestión de solicitudes de acceso, rectificación, eliminación y reclamación.
@@ -47,7 +49,18 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 ### Continuación del 14 de diciembre · Autenticación y recuperación de datos
 
-- El ensayo local de copia y restauración reprodujo en una segunda base las filas sintéticas y las políticas. Queda confirmar el mecanismo de recuperación contratado para la plataforma alojada y los archivos de Storage.
+- El ensayo local de copia y restauración reprodujo en una segunda base las filas sintéticas y las políticas. Queda confirmar el mecanismo de recuperación disponible para la plataforma alojada y los archivos de Storage.
 - El registro en Auth local admitió 72 bytes de contraseña y rechazó 74 con caracteres acentuados. Chromium y WebKit comprobaron los mensajes en registro y recuperación. El inicio de sesión conserva el tratamiento de las credenciales existentes.
 - Chromium actualizó la PWA de v15 a v16 y abrió la aplicación sin red. Se conservaron los once recursos locales y la caché de otra aplicación.
 - La validación de longitud no comprueba filtraciones. Para resolver este requisito se necesita un control de servidor que cubra tanto el alta como el cambio de contraseña. Consultar [protección de contraseñas](https://supabase.com/docs/guides/auth/password-security) y [extensiones de Auth](https://supabase.com/docs/guides/auth/auth-hooks) antes de decidir. No enviar contraseñas a servicios externos ni registrar sus valores.
+
+### Imágenes y aislamiento de propietarios · cierre del 15 de diciembre de 2026
+
+- En un laboratorio desechable, dos propietarios subieron fotografías de prueba a sus propios espacios. La lectura pública devolvió el JPEG esperado. Las listas de gestión permanecieron aisladas y la solicitud de eliminar la foto de otro establecimiento no retiró ningún objeto.
+- Chromium y WebKit ejecutaron el recorrido del propietario desde la interfaz con el SDK real. Los datos y las credenciales fueron sintéticos. Se usaron el servidor y las dependencias verificadas de Storage 1.98.7 en memoria por el límite de disco del entorno local. La configuración distribuida de Compose apunta a la imagen oficial fijada por digest. Su arranque completo queda pendiente de un equipo con espacio suficiente.
+- En el último ensayo con Chromium, el laboratorio guardó un JPEG en memoria, retiró el objeto ficticio y lo restituyó desde esa copia. Los bytes recuperados coincidieron. La restauración de PostgreSQL también pasó con las tablas de Storage. Esto no acredita una copia de producción.
+- En la web pública de eb8a6a1, los doce recursos coincidieron con el repositorio. Chromium y WebKit verificaron el catálogo y los controles de invitado sin operaciones de escritura.
+
+### Siguiente sesión
+
+Comprobar primero la disponibilidad de un origen HTTPS de pruebas autorizado y de dispositivos físicos. Si están disponibles, seguir la matriz de instalación, entrega y baja. Registrar por separado las decisiones sobre protección de contraseñas, copias de seguridad, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
