@@ -21,6 +21,7 @@ El archivo privado se distribuye por separado a los responsables de FILO. Contie
 3. Los usuarios actúan por HTTP mediante sus sesiones. El administrador verifica un segundo factor TOTP antes de aprobar la solicitud de una barbería. El propietario configura barbero, servicio y horario. Se comprueban los 30 días de prueba y el catálogo público.
 4. Dos clientes intentan reservar el mismo turno en paralelo. Se exige un único éxito y un conflicto de exclusión. Se comprueban visibilidad de perfiles, citas, favoritas, suscripciones, avisos y pagos.
 5. Se verifica que suspender conserva las citas e impide reservar, que reactivar devuelve la disponibilidad y que cancelar libera el turno. Repetir una referencia en bolívares debe conservar un pago y la misma vigencia.
+6. En la ejecución estándar, una transacción comprueba la cola de una reserva con dos dispositivos del cliente, uno del propietario y dispositivos de control de otras cuentas. Dar de baja un dispositivo retira su envío pendiente. Cancelar dos veces la cita genera un aviso por destinatario activo. La transacción se revierte antes de las pruebas de recordatorios. Los mensajes permanecen dentro del laboratorio.
 
 Los importes son datos ficticios y no definen tarifas comerciales. No se ejecutan tareas programadas, consultas al BCV, envíos externos, Edge Functions, notificaciones físicas ni pagos reales. El buzón interno verifica la generación y el consumo de enlaces, sin medir la entrega a proveedores públicos.
 

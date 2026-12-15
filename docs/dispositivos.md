@@ -6,9 +6,9 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **iPhone · Aviso local de FILO Lab · Superada.** La persona que hizo la prueba confirmó que el sistema solicitó permiso, recibió la notificación local y FILO se abrió al tocarla. La sesión de referencia corresponde a la versión v19 de FILO Lab, basada en `f241746`. No se registraron el modelo ni la versión exacta de iOS.
 
-La matriz de aceptación de la beta se mantiene aparte. El aviso se generó en el propio teléfono. Quedan pendientes la prueba en Android y la entrega desde un servidor con la aplicación cerrada y la pantalla bloqueada.
+**iPhone · Aviso remoto de FILO Lab · Recepción y apertura confirmadas en el segundo intento.** El titular no recibió el primer aviso. Al repetir la prueba recibió la notificación y FILO se abrió al tocarla. El servidor seguía sirviendo el cliente de `1ce352d`. Se desconoce la causa del primer fallo y no se registró el estado de la pantalla ni el tiempo de entrega.
 
-**iPhone · Aviso remoto de FILO Lab · Fallida.** El titular no recibió el aviso en la prueba de `1ce352d`. Quedan sin confirmar la programación, el resultado del servidor y la causa. La apertura mediante ese aviso quedó bloqueada.
+El aviso remoto se programó desde el laboratorio. La entrega automática a partir de una reserva requiere una prueba aparte. También falta comprobar Android, la pantalla bloqueada y la baja en el teléfono.
 
 ## Preparación
 
@@ -52,7 +52,8 @@ El caso queda pendiente hasta recibir evidencia del teléfono. El botón de avis
 | Reserva | Solo un cliente obtiene el mismo turno. Importe en USD de referencia, pago en Bs. en el local | Pendiente | Pendiente |
 | Agenda | Bloquear una pausa excluye solapamientos. Cancelar desde cada rol libera el turno y avisa al destinatario | Pendiente | Pendiente |
 | Permisos | Rechazar push permite seguir reservando. Activar requiere pulsación y permiso explícito | Pendiente | Pendiente |
-| Entrega | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
+| Aviso remoto de FILO Lab | Recibir el aviso programado y abrir FILO al tocarlo | Superada al repetir | Pendiente |
+| Entrega de reservas | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
 | Baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |
 
