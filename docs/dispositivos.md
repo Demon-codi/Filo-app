@@ -32,6 +32,13 @@ Estado inicial pendiente en ambas plataformas. La emulación en CI no acredita i
 - En Android, abrir en Chrome, instalar desde el menú o el botón de FILO cuando aparezca. Comprobar permisos del sitio, de la aplicación y del sistema, además del ahorro de batería.
 - Tras denegar el permiso, verificar la recuperación desde Ajustes. Probar también una desconexión justo al confirmar. Antes de reintentar, consultar Mis citas y cotejar con la agenda. Nunca confirmar basándose solo en el mensaje local.
 
+### Teléfono compartido y red inestable
+
+1. Como invitado, abrir Notificaciones. Comprobar que la activación esté deshabilitada y el sistema no solicite permiso.
+2. Con la primera cuenta de prueba, pulsar Activar. Denegar el permiso, verificar que se pueda seguir reservando y reponer el permiso desde ajustes. Activar de nuevo y repetir la operación. Una reserva debe producir un único aviso en ese teléfono.
+3. Interrumpir la red al desactivar. Si el sistema confirma la baja local pero falla el servidor, comprobar que el mensaje indique ambas cosas. Si tampoco se confirma la baja local, revocar el permiso desde ajustes antes de prestar el teléfono.
+4. Volver a conectar y repetir con cierre explícito y con cierre desde otra pestaña del mismo navegador. Entrar con la segunda cuenta y generar un evento nuevo para la primera desde el otro teléfono. Comprobar que no aparece en la pantalla bloqueada ni en el historial de la segunda cuenta.
+
 ## Evidencia y decisión
 
 Por cada caso anotar fecha, SHA, dispositivo, versión, red, rol, pasos, resultado esperado, resultado observado y gravedad. Guardar evidencias privadas sin nombres, teléfonos, códigos de acceso, enlaces de recuperación, claves ni identificadores de suscripción. En el repositorio registrar únicamente el resumen anonimizado.

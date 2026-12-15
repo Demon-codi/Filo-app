@@ -12,6 +12,7 @@
 | [PR 4](https://github.com/Demon-codi/Filo-app/pull/4) · 952cd3d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49379088103) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49379088019) en main | Agenda, privacidad al salir, reconexión, instalación, dependencias y SDK en laboratorio |
 | [PR 5](https://github.com/Demon-codi/Filo-app/pull/5) · 1e7e8df | Integrada | Interfaz contra el laboratorio, dos barberías y guía de operación |
 | [PR 6](https://github.com/Demon-codi/Filo-app/pull/6) · eb8a6a1 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49385148041), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49385148164) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49385145300) | Contraseñas UTF-8, actualización de la PWA y restauración lógica |
+| [PR 7](https://github.com/Demon-codi/Filo-app/pull/7) · 5fdd078 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49435439176) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49435439260) | Pruebas de imágenes y recuperación de objetos |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -60,6 +61,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - Chromium y WebKit ejecutaron el recorrido del propietario desde la interfaz con el SDK real. Los datos y las credenciales fueron sintéticos. Se usaron el servidor y las dependencias verificadas de Storage 1.98.7 en memoria por el límite de disco del entorno local. La configuración distribuida de Compose apunta a la imagen oficial fijada por digest. Su arranque completo queda pendiente de un equipo con espacio suficiente.
 - En el último ensayo con Chromium, el laboratorio guardó un JPEG en memoria, retiró el objeto ficticio y lo restituyó desde esa copia. Los bytes recuperados coincidieron. La restauración de PostgreSQL también pasó con las tablas de Storage. Esto no acredita una copia de producción.
 - En la web pública de eb8a6a1, los doce recursos coincidieron con el repositorio. Chromium y WebKit verificaron el catálogo y los controles de invitado sin operaciones de escritura.
+
+### Avisos en dispositivos compartidos · 15 de diciembre de 2026
+
+- Chromium y WebKit comprobaron con permisos simulados el bloqueo de la activación para invitados, la denegación del permiso, el registro repetido, la baja con error de servidor y el cierre desde otra pestaña.
+- Con el SDK, Auth y PostgREST locales se guardó un dispositivo ficticio, se creó una reserva y se verificó un único aviso en cola asociado al cliente correcto. En ambos motores, el cierre explícito dejó vacías la suscripción y la cola de prueba.
+- Chromium actualizó de v16 a v17 conservando la caché ajena y abrió sin red. Siguen pendientes el permiso real, la entrega al dispositivo, la baja en el proveedor y la prueba con pantalla bloqueada.
 
 ### Siguiente sesión
 
