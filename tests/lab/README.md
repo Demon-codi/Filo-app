@@ -139,6 +139,21 @@ Fuera del modo de dispositivos, el recorrido automatizado registra tasas inventa
 
 Después de crear las dos barberías se ejecuta la función de recordatorios directamente en una transacción que se revierte. Se ajustan las fechas de los registros sintéticos para probar los límites de 24 horas y tres días. Se comprueban los destinatarios y la cola con dispositivos simulados. Quedan fuera el programador de tareas, la entrega a proveedores y la fuente real de la tasa.
 
+## Recepción local de avisos de reservas
+
+Este modo se ejecuta desde el repositorio completo. Requiere el esquema privado sin filas, el SDK verificado, las dependencias del navegador indicadas arriba y Chromium completo en Linux. El ejecutable reducido de Playwright puede denegar el permiso de notificaciones. Ajusta `FILO_CHROMIUM` si el ejecutable se encuentra en otra ruta.
+
+```sh
+npm ci --prefix tests/lab/push --ignore-scripts
+FILO_CHROMIUM=/usr/bin/chromium node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --push-browser --restore
+```
+
+El modo `--push-browser` ejecuta los ensayos de reservas y recordatorios una sola vez. Antes de revertir cada transacción extrae de los envíos pendientes únicamente el rol y el tipo de aviso. Comprueba los seis eventos esperados, genera dos pares de claves temporales y cifra los mensajes con AES128GCM. La clave del otro receptor debe fallar en cada prueba.
+
+Chromium usa un perfil temporal y dos orígenes independientes de bucle local en los puertos 3448 y 3449. Con las páginas del laboratorio cerradas, el ensayo inyecta los mensajes descifrados mediante el protocolo de pruebas de Chromium. Al reabrir cada origen debe recuperar exactamente tres avisos con texto genérico y el destino correcto. El ensayo cierra los avisos y el perfil.
+
+Se reproducen las confirmaciones antes de las cancelaciones. Los recordatorios proceden de una transacción independiente. La prueba cubre el registro por el service worker. Quedan fuera el despachador de producción, la latencia, la entrega de Apple y Google y la visibilidad en la pantalla del teléfono. No se utiliza ninguna suscripción física. El modo `--devices` se ejecuta por separado.
+
 ## Prueba opcional de Web Push desde el servidor
 
 Esta prueba solo se habilita en la vista HTTPS privada para el titular del teléfono. Las claves VAPID son nuevas en cada ejecución. La clave privada solo vive en el proceso. El navegador recibe la parte pública necesaria para suscribirse. No reutilizar las claves de producción. El servidor necesita salida HTTPS a Apple o Google y el entorno debe mantener la verificación TLS activa.
