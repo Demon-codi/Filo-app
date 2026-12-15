@@ -5,3 +5,6 @@ filo-lab*.zip
 .env.*
 !.env.example
 node_modules/
+filo-storage-lab.sql
+filo-sdk.js
+FILO-laboratorio-*.zip

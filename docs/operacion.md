@@ -25,3 +25,15 @@ Ante acceso cruzado, entregas al usuario incorrecto o inconsistencias de agenda,
 Para un fallo de interfaz, preparar una PR que revierta los cambios afectados desde la última versión verificada. Mantener las correcciones de seguridad. Asignar a la caché una versión nueva, ejecutar las mismas pruebas y confirmar la actualización desde un dispositivo con la versión afectada. No borrar el almacenamiento del usuario como procedimiento habitual.
 
 Si hay impacto en datos, detener la intervención y solicitar autorización para cualquier corrección, restauración o migración. El esquema del laboratorio carece de filas y no sustituye una copia de seguridad. Verificar antes del piloto la disponibilidad real de copias y ensayar recuperación aislada según el plan autorizado.
+
+## Recuperación de imágenes y base de datos
+
+La copia lógica de PostgreSQL cubre los metadatos del almacenamiento. Para recuperar un archivo se necesita también su contenido. Antes de aceptar datos reales, acordar con el responsable qué se conserva, dónde, durante cuánto tiempo y quién puede autorizar una restauración.
+
+1. Inventariar las copias disponibles en el plan vigente. Documentar fecha del último respaldo recuperable y si incluye tablas de Auth, datos de la aplicación y archivos.
+2. En una prueba autorizada, conservar por separado los archivos y un inventario privado con ruta, tamaño, tipo y huella de integridad. Proteger copias, metadatos y registros de acceso.
+3. Restaurar en un destino aislado sin envíos a terceros. Confirmar tablas, claves, restricciones, políticas, funciones y acceso por rol antes de habilitar tráfico.
+4. Restituir los objetos que corresponda conservar. Comparar sus bytes, permisos y visibilidad con el inventario y comprobar el aislamiento entre establecimientos. Respetar las bajas y solicitudes de eliminación posteriores a la fecha del respaldo.
+5. Medir tiempo de recuperación y pérdida máxima de datos. Documentar el resultado sin identificadores. No sobrescribir producción ni redirigir usuarios sin autorización.
+
+El ensayo de [Storage y PostgreSQL del laboratorio](../tests/lab/README.md) solo utiliza información ficticia y no acredita la existencia de copias alojadas.
