@@ -87,7 +87,18 @@ $("#authForm").addEventListener("submit",async e=>{
  }catch{$("#accountStatus").textContent="Error de conexión.";}
  finally{$("#authPassword").value="";buttons.forEach(b=>b.disabled=false);}
 });
-$("#logoutBtn").onclick=async()=>{try{let pushWarning=false;try{await disableDevicePush();}catch{pushWarning=true;try{const reg=await navigator.serviceWorker?.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub)await sub.unsubscribe();}catch{}}const {error}=await authClient.auth.signOut({scope:"local"});if(error)throw error;if(pushWarning)$("#accountStatus").textContent="Sesión cerrada. No se pudo confirmar la desactivación de todos los avisos.";}catch{$("#accountStatus").textContent="No se pudo cerrar la sesión."; }};
+$("#logoutBtn").onclick=async()=>{
+ const button=$("#logoutBtn");
+ button.disabled=true;
+ try{
+  let pushWarning=false;
+  try{await disableDevicePush();}catch{pushWarning=true;}
+  const {error}=await authClient.auth.signOut({scope:"local"});
+  if(error)throw error;
+  if(pushWarning)$("#accountStatus").textContent="Sesión cerrada. No se pudo confirmar la desactivación de todos los avisos.";
+ }catch{$("#accountStatus").textContent="No se pudo cerrar la sesión.";}
+ finally{button.disabled=false;}
+};
 
 loadCatalog();
 
@@ -430,8 +441,10 @@ $("#queueRefresh").onclick=loadQueue;
 
 let notificationRevision=0;
 async function loadNotifications(){
+ setPushUser(null);
  const rev=++notificationRevision,out=$("#notificationsList"),status=$("#notificationsStatus");out.replaceChildren();status.textContent="Consultando…";
  try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==notificationRevision)return;if(ue||!u.user){status.textContent="Inicia sesión para consultar tus avisos.";return;}
+ setPushUser(u.user.id);
  const {data,error}=await authClient.from("notifications").select("id,kind,created_at,read_at,bookings(appointment_at,barbershops(name),services(name),barbers(name))").eq("recipient_id",u.user.id).order("created_at",{ascending:false}).limit(100);
  if(rev!==notificationRevision)return;if(error)throw error;status.textContent=data.length?"Últimos avisos":"No tienes notificaciones.";
  const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"});
@@ -442,7 +455,7 @@ async function loadNotifications(){
  if(!n.read_at){const b=document.createElement("button");b.type="button";b.className="primary-button";b.textContent="Marcar como leído";b.onclick=async()=>{b.disabled=true;try{const {data,error}=await authClient.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("recipient_id",u.user.id).select("id");if(error||data.length!==1)throw Error();await loadNotifications();refreshUnread();}catch{b.disabled=false;status.textContent="No se pudo marcar como leído.";}};card.append(b);}out.append(card);}
  }catch{if(rev===notificationRevision)status.textContent="No se pudieron consultar los avisos.";}
 }
-$("#notificationsBtn").onclick=()=>{$("#notificationsDialog").showModal();loadNotifications();};$("#notificationsClose").onclick=()=>{$("#notificationsDialog").close();$("#notificationsList").replaceChildren();};$("#notificationsRefresh").onclick=loadNotifications;
+$("#notificationsBtn").onclick=()=>{pushStatus.textContent="";$("#notificationsDialog").showModal();loadNotifications();};$("#notificationsClose").onclick=()=>{$("#notificationsDialog").close();$("#notificationsList").replaceChildren();};$("#notificationsRefresh").onclick=loadNotifications;
 
 let unreadRevision=0;
 async function refreshUnread(){const rev=++unreadRevision,btn=$("#notificationsBtn");try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==unreadRevision)return;if(ue||!u.user){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");return;}const {count,error}=await authClient.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",u.user.id).is("read_at",null);if(rev!==unreadRevision)return;if(error)throw error;btn.textContent="🔔"+(count?" "+(count>99?"99+":count):"");btn.setAttribute("aria-label","Notificaciones: "+count+" sin leer");}catch{if(rev===unreadRevision){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");}}}
@@ -477,18 +490,107 @@ $("#blocksForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarge
 
  // Public VAPID key will be configured only when the sending service is ready.
 const FILO_PUSH_PUBLIC_KEY="BJPgeTjHvaGn3Hy8tODFM9K9IH5xdp4R0OUlGy2ciljrYzqWEfMxofOxtJsHc79LTEZ4tDaTqYQuUBax14xnxsE";
-async function disableDevicePush(){
- if(!("serviceWorker" in navigator)||!("PushManager" in window))return;
- const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;
- const sub=await reg.pushManager.getSubscription();if(!sub)return;
- const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error("Sesión no disponible");
- const {error}=await authClient.from("push_subscriptions").delete().eq("endpoint",sub.endpoint).eq("user_id",u.user.id);if(error)throw error;
- if(!await sub.unsubscribe())throw Error("No se pudo desactivar el dispositivo");
+let pushUser=null,pushBusy=false;
+const pushStatus=$("#pushStatus");
+function updatePushButtons(){
+ $("#pushEnable").disabled=pushBusy||!pushUser||!FILO_PUSH_PUBLIC_KEY;
+ $("#pushDisable").disabled=pushBusy;
 }
-$("#pushDisable").onclick=async()=>{const b=$("#pushDisable");b.disabled=true;try{await disableDevicePush();$("#pushStatus").textContent="Avisos desactivados en este dispositivo.";}catch{$("#pushStatus").textContent="No se pudieron desactivar los avisos.";}finally{b.disabled=false;}};
-$("#pushEnable").disabled=!FILO_PUSH_PUBLIC_KEY;
-$("#pushStatus").textContent="Activa los avisos en este dispositivo.";
-$("#pushEnable").onclick=async()=>{const b=$("#pushEnable"),status=$("#pushStatus");if(!FILO_PUSH_PUBLIC_KEY)return;if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){status.textContent="Instala FILO en la pantalla de inicio o usa un navegador compatible.";return;}b.disabled=true;let sub,stage="permiso";try{if(await Notification.requestPermission()!=="granted"){status.textContent="Permiso no concedido.";return;}stage="sesión";const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error();stage="servicio local";await navigator.serviceWorker.register("./sw.js");const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("WorkerTimeout")),15000))]);if(!reg?.active)throw Error("WorkerInactive");stage="suscripción iOS";sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(FILO_PUSH_PUBLIC_KEY.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0))});stage="registro en servidor";const j=sub.toJSON();const {data:existing,error:lookupError}=await authClient.from("push_subscriptions").select("id").eq("endpoint",j.endpoint).maybeSingle();if(lookupError)throw lookupError;const keys={p256dh:j.keys.p256dh,auth_key:j.keys.auth};const {error}=existing?await authClient.from("push_subscriptions").update(keys).eq("id",existing.id):await authClient.from("push_subscriptions").insert({endpoint:j.endpoint,...keys});if(error)throw error;status.textContent="Avisos activados en este dispositivo.";}catch(e){if(sub)await sub.unsubscribe().catch(()=>{});const code=String(e?.code||e?.name||"Error").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,40);status.textContent="Error en "+stage+" ("+code+").";}finally{b.disabled=false;}};
+function setPushUser(userId){
+ pushUser=userId;
+ updatePushButtons();
+}
+setPushUser(null);
+pushStatus.textContent="";
+
+async function deviceSubscription(){
+ if(!("serviceWorker" in navigator))return null;
+ const scope=new URL("./",location.href).href;
+ const reg=await navigator.serviceWorker.getRegistration(scope);
+ if(reg?.scope!==scope)return null;
+ return reg.pushManager?.getSubscription();
+}
+async function disableDevicePush(){
+ const revision=sessionRevision;
+ let sub;
+ try{sub=await deviceSubscription();}
+ catch{throw Error("No se pudo consultar el permiso de avisos de este dispositivo.");}
+ if(!sub||revision!==sessionRevision)return;
+ // Revoke locally even when Auth or the server cannot be reached.
+ const endpoint=sub.endpoint;
+ let local=false,remote=false;
+ try{local=await sub.unsubscribe();}catch{}
+ try{
+  const {data,error}=await authClient.auth.getUser();
+  if(!error&&data.user&&revision===sessionRevision){
+   const result=await authClient.from("push_subscriptions").delete()
+    .eq("endpoint",endpoint).eq("user_id",data.user.id);
+   remote=!result.error;
+  }
+ }catch{}
+ if(!local)throw Error("Revisa el permiso de notificaciones en los ajustes del dispositivo.");
+ if(!remote)throw Error("Avisos desactivados en el dispositivo. No se pudo confirmar la baja en el servidor.");
+}
+$("#pushDisable").onclick=async()=>{
+ if(pushBusy)return;
+ const revision=sessionRevision;
+ pushBusy=true;updatePushButtons();
+ try{
+  await disableDevicePush();
+  if(revision===sessionRevision)pushStatus.textContent="Avisos desactivados en este dispositivo.";
+ }catch(error){
+  if(revision===sessionRevision)pushStatus.textContent=error.message;
+ }finally{pushBusy=false;updatePushButtons();}
+};
+$("#pushEnable").onclick=async()=>{
+ if(!pushUser||pushBusy||!FILO_PUSH_PUBLIC_KEY)return;
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+  pushStatus.textContent="Instala FILO en la pantalla de inicio o usa un navegador compatible.";
+  return;
+ }
+ const revision=sessionRevision,userId=pushUser;
+ const current=()=>revision===sessionRevision;
+ let sub;
+ pushBusy=true;updatePushButtons();
+ try{
+  // Safari requires a direct gesture. Do not await a network call before this prompt.
+  const permission=await Notification.requestPermission();
+  if(!current())return;
+  if(permission!=="granted"){pushStatus.textContent="Permiso no concedido.";return;}
+  const {data,error}=await authClient.auth.getUser();
+  if(!current())return;
+  if(error||data.user?.id!==userId)throw Error();
+  await navigator.serviceWorker.register("./sw.js");
+  let timer;
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error()),15000);});
+  const reg=await Promise.race([navigator.serviceWorker.ready,timeout]).finally(()=>clearTimeout(timer));
+  if(!current())return;
+  if(!reg?.active||reg.scope!==new URL("./",location.href).href)throw Error();
+  sub=await reg.pushManager.getSubscription();
+  if(!current())return;
+  if(!sub){
+   const raw=FILO_PUSH_PUBLIC_KEY.replace(/-/g,"+").replace(/_/g,"/");
+   const key=Uint8Array.from(atob(raw.padEnd(Math.ceil(raw.length/4)*4,"=")),c=>c.charCodeAt(0));
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  }
+  if(!current())throw Error();
+  const j=sub.toJSON();
+  const subscriptions=()=>authClient.from("push_subscriptions");
+  const {data:existing,error:lookupError}=await subscriptions().select("id")
+   .eq("endpoint",j.endpoint).eq("user_id",userId).maybeSingle();
+  if(lookupError||!current())throw Error();
+  const keys={p256dh:j.keys.p256dh,auth_key:j.keys.auth};
+  const change=existing?subscriptions().update(keys).eq("id",existing.id).eq("user_id",userId)
+   :subscriptions().insert({endpoint:j.endpoint,...keys});
+  const result=await change.select("id").single();
+  if(!current()||result.error||!result.data?.id)throw Error();
+  pushStatus.textContent="Avisos activados en este dispositivo.";
+ }catch{
+  // A subscription that cannot be linked to this account may belong to a previous session.
+  if(sub)await sub.unsubscribe().catch(()=>{});
+  if(current())pushStatus.textContent="No se pudo confirmar la activación. Revisa la conexión y el permiso de notificaciones.";
+ }finally{pushBusy=false;updatePushButtons();}
+};
 
 let shopProfileRevision=0;
 async function openShopProfile(shop){
@@ -579,7 +681,14 @@ function clearPrivateAdminPanels(){privatePanelRevision++;moderationRevision++;p
 $("#adminDialog").addEventListener("close",()=>{if($("#adminDialog").open)return;clearPrivateAdminPanels();queueRequest++;adminRequest++;for(const id of ["applicationQueue","adminPayments","adminDetails","adminEvents"])$("#"+id)?.replaceChildren();});
 // Also invalidate requests in flight when a shared device changes accounts.
 function clearSessionView(){
- sessionRevision++;favoritesRevision++;bookingsRevision++;unreadRevision++;
+ setPushUser(null);pushStatus.textContent="";
+ sessionRevision++;
+ // Session expiry or a sign-out from another tab can bypass the logout button.
+ const ended=sessionRevision;
+ deviceSubscription().then(async sub=>{
+  if(sub&&ended===sessionRevision)await sub.unsubscribe();
+ }).catch(()=>{});
+ favoritesRevision++;bookingsRevision++;unreadRevision++;
  queueRequest++;notificationRevision++;adminRequest++;applicationsRevision++;
  catalogSearchRevision++;catalogSnapshot=null;slotRequest++;selectedShop=null;
  clearTimeout(searchTimer);
