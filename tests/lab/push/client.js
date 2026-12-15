@@ -11,9 +11,20 @@
   cancelled:'Se canceló el envío pendiente.',
   expired:'La suscripción venció. Pulsa Desactivar y vuelve a probar.',
   busy:'Espera 30 segundos. Cada laboratorio permite hasta seis intentos.',
+  invalid:'El laboratorio no reconoció la suscripción del teléfono.',
+  session:'La sesión de prueba no se pudo verificar. Revisa Cuenta.',
+  inactive:'FILO Lab aún no está activo para recibir avisos. Vuelve a abrirlo con conexión.',
+  subscription:'El teléfono no pudo crear o consultar la suscripción. Revisa el permiso de FILO Lab.',
+  transport:'Se interrumpió la conexión del servidor con el servicio de avisos.',
+  timeout:'El servicio de avisos no respondió a tiempo. El resultado es incierto.',
+  tls:'El servidor no pudo verificar la conexión segura con el servicio de avisos.',
+  denied:'Se rechazó la autorización del envío. No cambies los permisos del teléfono.',
+  rejected:'Se rechazó el formato del aviso. El envío requiere revisión técnica.',
+  limited:'El servicio de avisos limitó el envío. No se reintentará automáticamente.',
+  unavailable:'El servicio de avisos no estaba disponible. No se reintentará automáticamente.',
   failed:'El servidor no pudo enviar el aviso. No se reintentará automáticamente.'
  };
- let busy=false,revision=0,timer;
+ let busy=false,revision=0,timer,activeToken,localIssue;
  function display(state){
    result.textContent=messages[state]||state;
    start.disabled=busy||!sessionUserId||state==='pending'||state==='sending';
@@ -25,6 +36,11 @@
    if(!data.session||before!==revision||data.session.user.id!==sessionUserId)throw Error();
    const response=await labFetch('./remote/'+action,{method:'POST',
      headers:{authorization:'Bearer '+data.session.access_token},body});
+   if(response.status===400&&action==='schedule')return 'invalid';
+   if(response.status===401||response.status===403){
+     if(action==='cancel')throw Error();
+     return 'session';
+   }
    if(response.status===429)return 'busy';
    if(!response.ok)throw Error();
    return (await response.json()).state;
@@ -35,17 +51,21 @@
    try{
      const state=await call('state');
      if(current!==revision)return;
+     // A failed subscription never reaches the queue. Keep its explanation on resume.
+     if(localIssue&&state!=='pending'&&state!=='sending')return;
+     localIssue=false;
      display(state==='idle'?'ready':state);
      clearTimeout(timer);
      if(['pending','sending'].includes(state))timer=setTimeout(refresh,5000);
-   }catch{if(current===revision)display('No se pudo comprobar el estado del envío.');}
+   }catch{if(current===revision&&!localIssue)display('No se pudo comprobar el estado del envío.');}
  }
  start.onclick=async()=>{
    if(busy||!sessionUserId)return;
    const current=++revision;
    busy=true;
    display('Preparando el aviso…');
-   let state='No se pudo confirmar el envío. Comprueba la conexión y el permiso de notificaciones.';
+   let state='subscription';
+   localIssue=true;
    try{
      if(!('serviceWorker' in navigator)||!('Notification' in window)||!('PushManager' in window)){
        state='Instala la aplicación y ábrela desde el icono de inicio.';
@@ -53,8 +73,10 @@
      }
      const grant=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
      if(grant!=='granted'){state='Permiso de notificaciones no concedido.';return;}
+     state='inactive';
      const reg=await navigator.serviceWorker.getRegistration('./');
      if(!reg?.active||reg.scope!==new URL('./',location.href).href)return;
+     state='subscription';
      let sub=await reg.pushManager.getSubscription();
      if(sub){
        const existing=new Uint8Array(sub.options?.applicationServerKey||[]);
@@ -64,7 +86,11 @@
        }
      }else sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
      if(current!==revision){await sub.unsubscribe();return;}
-     state=await call('schedule',JSON.stringify(sub.toJSON()));
+     const body=JSON.stringify(sub.toJSON());
+     state='No se pudo confirmar la programación. Comprueba la conexión antes de reintentar.';
+     localIssue=false;
+     state=await call('schedule',body);
+     localIssue=state!=='pending';
    }catch{}finally{
      busy=false;
      if(current===revision){
@@ -75,7 +101,7 @@
  };
  stop.onclick=async()=>{
    if(busy)return;
-   ++revision;clearTimeout(timer);
+   ++revision;clearTimeout(timer);localIssue=false;
    busy=true;
    display('Desactivando…');
    let local=false,state;
@@ -85,7 +111,11 @@
    display(!local?'Revisa los permisos en Ajustes.':!state?'Baja local realizada. No se pudo confirmar el estado del servidor.':
      state==='cancelled'?'Envío cancelado y suscripción desactivada.':'Suscripción desactivada. Un envío ya iniciado podría llegar.');
  };
- authClient.auth.onAuthStateChange(()=>{
+ authClient.auth.onAuthStateChange((event,session)=>{
+   // Returning from the OS permission prompt can re-announce this same session.
+   if(event==='SIGNED_IN'&&activeToken&&session?.access_token===activeToken)return;
+   activeToken=session?.access_token;
+   localIssue=false;
    revision++;clearTimeout(timer);
    display(sessionUserId?'ready':'idle');
    if(sessionUserId)setTimeout(refresh,0);

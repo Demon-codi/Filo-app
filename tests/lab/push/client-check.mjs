@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {createECDH} from 'node:crypto';
+
+const script=readFileSync(new URL('./client.js',import.meta.url),'utf8');
+const scope='https://devices.example/filo-lab/';
+const key=createECDH('prime256v1').generateKeys('base64url');
+async function openPhone(){
+  const start={dataset:{key}},result={},stop={},requests=[];
+  let authChange,visible,removed=false;
+  const mgr={
+    getSubscription:async()=>null,
+    async subscribe(options){
+      return {options,toJSON:()=>({}),unsubscribe:async()=>{removed=true;return true;}};
+    }
+  };
+  const session={user:{id:'customer'},access_token:'test-only'};
+  const context={
+    sessionUserId:session.user.id,location:{href:scope},URL,atob,
+    window:{Notification:{permission:'granted'},PushManager:{}},
+    navigator:{serviceWorker:{getRegistration:async()=>({active:{},scope,pushManager:mgr})}},
+    document:{addEventListener:(name,fn)=>{if(name==='visibilitychange')visible=fn;}},
+    authClient:{auth:{getSession:async()=>({data:{session}}),onAuthStateChange:fn=>{authChange=fn;}}},
+    $:selector=>({'#remoteStart':start,'#remoteStop':stop,'#remoteResult':result})[selector],
+    setTimeout:()=>1,clearTimeout(){},
+    labFetch:async path=>{
+      requests.push(path);
+      return Response.json({state:path==='./remote/schedule'?'pending':'idle'});
+    }
+  };
+  context.Notification=context.window.Notification;
+  runInNewContext(script,context);
+  authChange('INITIAL_SESSION',session);
+  await visible();
+  requests.length=0;
+  return {context,start,result,mgr,requests,visible,removed:()=>removed,
+    resume:()=>authChange('SIGNED_IN',session),
+    logout:()=>{context.sessionUserId=null;authChange('SIGNED_OUT',null);}};
+}
+
+// Supabase can emit SIGNED_IN for the same session on foregrounding the PWA.
+for(const event of ['resume','logout']){
+  const phone=await openPhone();
+  const subscribe=phone.mgr.subscribe;
+  phone.mgr.subscribe=async options=>{
+    const sub=await subscribe(options);
+    phone[event]();
+    return sub;
+  };
+  await phone.start.onclick();
+  assert.equal(phone.removed(),event==='logout',event);
+  assert.deepEqual(phone.requests,event==='logout'?[]:['./remote/schedule']);
+  if(event==='resume')assert.match(phone.result.textContent,/Aviso programado/);
+}
+
+for(const [status,expected] of [[400,/no reconoció/],[403,/sesión de prueba/],[429,/Espera/]]){
+  const phone=await openPhone();
+  phone.context.labFetch=async path=>path.endsWith('/schedule')
+    ?new Response('private detail',{status}):Response.json({state:'idle'});
+  await phone.start.onclick();
+  phone.resume();
+  await phone.visible();
+  assert.match(phone.result.textContent,expected);
+}
+const phone=await openPhone();
+phone.mgr.subscribe=async()=>{throw Error('private detail');};
+await phone.start.onclick();
+await phone.visible();
+assert.match(phone.result.textContent,/no pudo crear/);
+assert.deepEqual(phone.requests,['./remote/state']);
+console.log('Private push resume, logout and subscription diagnostics passed');

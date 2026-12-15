@@ -12,8 +12,22 @@ function parseSubscription(body){
   if(point[0]!==4||!ECDH.convertKey(point,'prime256v1').equals(point))throw Error();
   return {endpoint,keys:{p256dh,auth}};
 }
+// Never forward a provider response, error text, URL, subscription or session to diagnostics.
+function failure(error){
+  const status=error?.statusCode;
+  if(status===404||status===410)return 'expired';
+  if(status===401||status===403||status===407)return 'denied';
+  if(status===400||status===413)return 'rejected';
+  if(status===429)return 'limited';
+  if(status===408||status===504||error?.code==='ETIMEDOUT'||error?.message==='Socket timeout')return 'timeout';
+  if(status>=500&&status<600)return 'unavailable';
+  if(['CERT_HAS_EXPIRED','UNABLE_TO_VERIFY_LEAF_SIGNATURE','ERR_TLS_CERT_ALTNAME_INVALID',
+      'UNABLE_TO_GET_ISSUER_CERT_LOCALLY','SELF_SIGNED_CERT_IN_CHAIN'].includes(error?.code))return 'tls';
+  if(['ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','ENETUNREACH','EPIPE'].includes(error?.code))return 'transport';
+  return 'failed';
+}
 const key=token=>createHash('sha256').update(token).digest('hex');
-export function pushQueue({publicKey,send},clock={now:Date.now,setTimeout,clearTimeout}){
+export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,setTimeout,clearTimeout}){
   const records=new Map();
   let next=0,remaining=6;
   function cancel(token){
@@ -22,6 +36,7 @@ export function pushQueue({publicKey,send},clock={now:Date.now,setTimeout,clearT
       clock.clearTimeout(record.timer);
       record.timer=null;
       record.state='cancelled';
+      report(record.state);
     }
   }
   function request(action,token,body){
@@ -37,6 +52,7 @@ export function pushQueue({publicKey,send},clock={now:Date.now,setTimeout,clearT
     records.set(id,record);
     next=clock.now()+30000;
     remaining--;
+    report(record.state);
     record.timer=clock.setTimeout(async()=>{
       record.timer=null;
       if(record.state!=='pending')return;
@@ -45,8 +61,9 @@ export function pushQueue({publicKey,send},clock={now:Date.now,setTimeout,clearT
         await send(sub);
         record.state='accepted';
       }catch(error){
-        record.state=[404,410].includes(error?.statusCode)?'expired':'failed';
+        record.state=failure(error);
       }
+      report(record.state);
     },30000);
     return [202,{state:record.state}];
   }
