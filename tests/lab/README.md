@@ -56,7 +56,7 @@ El cliente reserva, el propietario filtra la agenda y cancela, el cliente vuelve
 
 En modo navegador, Playwright sustituye la API de notificaciones y la suscripción del teléfono por un dispositivo simulado. El SDK guarda la suscripción en la base local. El laboratorio comprueba que la confirmación de la cita aparece una sola vez en la cola del destinatario y que salir elimina el registro y la entrega pendiente. Se usa una dirección ficticia con el formato aceptado por la base sin contactar con el proveedor. El proceso de prueba solo devuelve el resultado de estas comprobaciones.
 
-La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El modo básico excluye Storage. El envío push externo queda fuera de todos los recorridos.
+La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El modo básico excluye Storage. Ninguna prueba automatizada envía avisos a un proveedor real.
 
 ## Ensayo de restauración
 
@@ -112,7 +112,7 @@ FILO_BROWSER=webkit node tests/lab/device-check.mjs
 
 Para dispositivos físicos se admite la vista HTTPS autenticada del propietario de este entorno, únicamente en el puerto 3000. Comprobar antes que el puerto esté libre, el acceso sea privado y el origen corresponda al entorno activo. Definir `FILO_DEVICE_ORIGIN` solo en el proceso, con el origen HTTPS exacto de esa vista sin ruta ni barra final. Este modo escucha en las interfaces de la máquina privada. No usar una red pública, reenviar puertos ni publicar el enlace. La autenticación del portal controla el acceso a la vista. Cualquier persona que pueda abrirla puede seleccionar ambos perfiles ficticios.
 
-La interfaz y el SDK se sirven desde memoria. La aplicación usa una caché separada y solo puede conectarse al mismo origen. El adaptador admite una lista de operaciones de prueba. Transmite los mensajes al contenedor interno mediante entrada estándar, sin exponer puertos de Docker ni reenviar las cookies o credenciales del portal. Las sesiones de cliente y propietario usan Auth local y las consultas conservan los permisos por fila. No se ofrece acceso administrativo, registro, correo externo, carga de fotos ni suscripción push. Las reservas ficticias comparten base mientras dure la ejecución. Ver el [protocolo físico](../../docs/dispositivos.md).
+La interfaz y el SDK se sirven desde memoria. La aplicación usa una caché separada y solo puede conectarse al mismo origen. El adaptador admite una lista de operaciones de prueba. Transmite los mensajes al contenedor interno mediante entrada estándar, sin exponer puertos de Docker ni reenviar las cookies o credenciales del portal. Las sesiones de cliente y propietario usan Auth local y las consultas conservan los permisos por fila. No se ofrece acceso administrativo, registro, correo externo ni carga de fotos. Web Push está desactivado por defecto. Las reservas ficticias comparten base mientras dure la ejecución. Ver el [protocolo físico](../../docs/dispositivos.md).
 
 ### Continuidad de la sesión móvil
 
@@ -137,3 +137,25 @@ curl --noproxy '*' -fsS http://127.0.0.1:3000/filo-lab/ | grep -F 'FILO Lab · P
 Fuera del modo de dispositivos, el recorrido automatizado registra tasas inventadas mediante la sesión administrativa con segundo factor. Verifica la fecha de Caracas, la selección de la última tasa aplicable y el rechazo de tasas iguales a cero, duplicadas o fuera de rango. El modo navegador contrasta el importe aproximado con el precio de prueba. Los teléfonos del laboratorio no reciben estos valores ficticios.
 
 Después de crear las dos barberías se ejecuta la función de recordatorios directamente en una transacción que se revierte. Se ajustan las fechas de los registros sintéticos para probar los límites de 24 horas y tres días. Se comprueban los destinatarios y la cola con dispositivos simulados. Quedan fuera el programador de tareas, la entrega a proveedores y la fuente real de la tasa.
+
+## Prueba opcional de Web Push desde el servidor
+
+Esta prueba solo se habilita en la vista HTTPS privada para el titular del teléfono. Las claves VAPID son nuevas en cada ejecución. La clave privada solo vive en el proceso. El navegador recibe la parte pública necesaria para suscribirse. No reutilizar las claves de producción. El servidor necesita salida HTTPS a Apple o Google y el entorno debe mantener la verificación TLS activa.
+
+Desde el repositorio completo, verificar las dependencias del emisor y la firma local. La última orden sustituye el transporte HTTPS por una simulación y verifica que dos destinatarios sintéticos descifren el mensaje.
+
+```sh
+npm ci --prefix tests/lab/push --ignore-scripts
+npm audit --prefix tests/lab/push
+node tests/lab/push/transport-test.mjs
+```
+
+Con la variable de origen privado configurada y comprobada según la guía anterior, añadir `FILO_LAB_PUSH=1` al entorno del proceso `--devices`. En Linux con Node 22.24 y certificados de sistema, una vez activada la vista privada, ejecutar
+
+```sh
+FILO_LAB_PUSH=1 node --use-system-ca tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --devices
+```
+
+El [protocolo móvil](../../docs/dispositivos.md#aviso-remoto-opcional) requiere una acción del usuario con una sesión del laboratorio. El servidor acepta solo suscripciones de los servicios compatibles de Apple y Google. Programa un único mensaje fijo a los 30 segundos con una vigencia de 60 segundos para el proveedor. Se admiten seis intentos por ejecución, separados por al menos 30 segundos. No hay reintentos automáticos. Las suscripciones para esta prueba se procesan en memoria, sin guardarlas en PostgREST. Al terminar, desactivar la suscripción en el teléfono. No registrar el endpoint, las claves, los encabezados ni las respuestas completas del proveedor.
+
+La aceptación del mensaje por el proveedor no demuestra su presentación en el dispositivo. Esta ruta no procesa la cola de citas de producción.

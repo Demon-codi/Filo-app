@@ -26,6 +26,17 @@ Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-de
 5. Con **Probar aviso local**, comprobar el permiso, la presentación del aviso por el sistema y la reapertura al tocarlo. Se genera en el dispositivo. Mantener pendientes la suscripción, el envío y la entrega push remota, la baja en el proveedor y el correo real. No registrar el aviso local como entrega remota.
 6. Cerrar ambas sesiones y retirar la instalación de prueba al terminar. La copia sin conexión puede seguir visible después del cierre del laboratorio. Para probar una actualización se requiere otra versión en el mismo origen.
 
+### Aviso remoto opcional
+
+1. Abrir FILO Lab desde el icono instalado y comprobar que aparece **Prueba de aviso remoto**. Si falta, volver a abrir con conexión y comprobar que la sesión privada incluya el emisor.
+2. En **Cuenta**, seleccionar **Probar como cliente**. Cerrar el cuadro de cuenta sin cerrar sesión.
+3. Pulsar **Programar aviso en 30 s** una vez. Si se indica que hay una suscripción anterior, pulsar **Desactivar** y volver a programar.
+4. Esperar el texto **Aviso programado**. Salir de la aplicación sin cerrar sesión, bloquear el teléfono y esperar un minuto. Comprobar si aparece **Aviso remoto de prueba**. Tocarlo y registrar si se abre FILO Lab.
+5. Si no aparece, volver al laboratorio y anotar el estado que informa el servidor. Distinguir entre programación, aceptación del proveedor y recepción visible. No enviar capturas con datos privados.
+6. Pulsar **Desactivar** al terminar. Para probar la cancelación antes del envío, programar otro aviso y desactivarlo inmediatamente. Comprobar que el servidor confirma la cancelación y que el teléfono no recibe ese segundo aviso.
+
+El caso queda pendiente hasta recibir evidencia del teléfono. El botón de aviso local y los avisos internos de una reserva se validan por separado.
+
 ## Matriz de ejecución
 
 | Caso | Resultado exigido | iPhone | Android |

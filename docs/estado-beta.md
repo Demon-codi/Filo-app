@@ -17,6 +17,7 @@
 | [PR 9](https://github.com/Demon-codi/Filo-app/pull/9) · fcd342f | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49437230381), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49437230499) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49437228579) | Carga sintética del catálogo |
 | [PR 10](https://github.com/Demon-codi/Filo-app/pull/10) · 0a2a39b | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49440647049), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49440647145) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49440645860) | Cierre de sesión y laboratorio de dispositivos |
 | [PR 11](https://github.com/Demon-codi/Filo-app/pull/11) · f241746 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49507477831), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49507477722) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49507474787) | Reservas con tasa de cambio tardía y pruebas de recordatorios |
+| [PR 12](https://github.com/Demon-codi/Filo-app/pull/12) · 51dc25b | Integrada | Confirmación del aviso local en iPhone |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -98,6 +99,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 - El titular confirmó en un iPhone la solicitud de permiso, la recepción del aviso local y la apertura de FILO al tocarlo. Se registra como superado únicamente el caso de [aviso local de FILO Lab](dispositivos.md#resultado-físico-registrado-el-15-de-diciembre-de-2026).
 - Para comprobar la entrega remota se necesita un remitente de prueba aislado, una suscripción de prueba y permiso para enviar al dispositivo. El botón de aviso local no cubre ese recorrido.
+
+### Prueba voluntaria de Web Push · 15 de diciembre de 2026
+
+- Se añadió un emisor temporal opcional al laboratorio privado. La solicitud requiere una sesión ficticia y una acción desde el teléfono. Se excluyen datos de clientes y citas.
+- La prueba local verificó la firma VAPID y descifró el mensaje de dos destinatarios simulados. Chromium y WebKit probaron la programación, la cancelación, el estado del proveedor simulado y el cierre de sesión. Se corrigió una solicitud de baja innecesaria a PostgREST en el laboratorio.
+- **Pendiente físico.** Seguir el [protocolo de aviso remoto](dispositivos.md#aviso-remoto-opcional) en iPhone y Android. Registrar por separado la recepción con la pantalla bloqueada, la apertura al tocar y la baja. Sigue pendiente la entrega automática de eventos de reserva desde una cola aislada.
 
 ### Siguiente sesión
 
