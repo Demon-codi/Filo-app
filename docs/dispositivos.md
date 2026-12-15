@@ -9,6 +9,17 @@ Estado inicial pendiente en ambas plataformas. La emulación en CI no acredita i
 3. El laboratorio Docker no publica puertos y su correo es interno. No abrir su base ni reenviar puertos. Si falta el entorno HTTPS aislado, registrar los casos afectados como bloqueados.
 4. Usar dos teléfonos o perfiles aislados para cliente y propietario. Mantener la administración en otra sesión con MFA. Evitar contactos, ubicaciones, fotos y pagos reales.
 
+## Sesión privada de FILO Lab
+
+Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos) únicamente con el titular del entorno. Abrir el enlace en Safari o Chrome y verificar el encabezado **FILO Lab · Prueba privada**. Si solicita credenciales personales dentro de FILO, detenerse. El portal puede pedir al titular que inicie sesión antes de abrir la vista. No compartir esa sesión.
+
+1. Instalar desde el navegador y abrir desde el icono **FILO Lab**. Anotar si el portal solicita acceso al abrir la PWA. Mantener ambos dispositivos conectados al mismo laboratorio.
+2. En Cuenta seleccionar **Probar como cliente** en uno y **Probar como propietario** en el otro. Los dos perfiles son ficticios. Las pruebas de preparación pueden dejar citas anteriores y avisos de ejemplo.
+3. Reservar en **FILO Laboratorio** para mañana entre las 09:00 y las 13:00 de Caracas. Consultar la misma fecha en FILO Business desde el otro dispositivo. Cancelar y verificar el aviso de cancelación en la campana del cliente.
+4. Abrir de nuevo sin red. Reconectar y comprobar la agenda y las citas antes de reintentar una reserva. Los tiempos del adaptador local no representan el rendimiento del servicio alojado.
+5. Con **Probar aviso local**, comprobar el permiso, la presentación del aviso por el sistema y la reapertura al tocarlo. Se genera en el dispositivo. Mantener pendientes la suscripción, el envío y la entrega push remota, la baja en el proveedor y el correo real. No registrar el aviso local como entrega remota.
+6. Cerrar ambas sesiones y retirar la instalación de prueba al terminar. La copia sin conexión puede seguir visible después del cierre del laboratorio. Para probar una actualización se requiere otra versión en el mismo origen.
+
 ## Matriz de ejecución
 
 | Caso | Resultado exigido | iPhone | Android |
