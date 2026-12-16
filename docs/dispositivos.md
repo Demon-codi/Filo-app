@@ -18,11 +18,13 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **Android · Acceso recuperado y nueva prueba de avisos en FILO Lab v2.** El titular confirmó que pudo entrar con el perfil ficticio y que la prueba de notificaciones funcionó. En esa sesión se creó y canceló una cita. Hubo un aviso interno por operación y el proveedor aceptó dos envíos vinculados a eventos. El resultado comunicado es global. Falta precisar si el aviso de cancelación se vio con la pantalla bloqueada.
 
+## Resultados físicos del 16 de diciembre de 2026
+
 **Android · Detener un aviso pendiente · Superada en el módulo aislado de FILO Lab.** El titular confirmó el resultado en el teléfono. El servidor registró dos avisos programados para 30 segundos y los canceló a los 2,747 y 2,737 segundos. Pasó más de un minuto tras cada baja sin que el módulo registrara un envío. Esta prueba cubre la interrupción del aviso antes del envío. El cambio de cuenta se comprueba por separado.
 
 **Android · Reactivación y apertura · Superada en el módulo aislado de FILO Lab.** Después de las dos cancelaciones se programó un aviso de 30 segundos. El proveedor aceptó un envío. El titular confirmó que recibió un solo aviso y que FILO se abrió al tocarlo. El registro del servidor mide el tiempo hasta la aceptación del proveedor. La hora exacta de recepción en el teléfono se desconoce.
 
-Faltan la confirmación específica de recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la baja efectiva en ambos sistemas y la comprobación del despachador alojado.
+Faltan la confirmación específica de recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la interrupción de un aviso pendiente en iPhone, la privacidad al cambiar de cuenta en ambos sistemas y la comprobación del despachador alojado.
 
 ## Preparación
 
