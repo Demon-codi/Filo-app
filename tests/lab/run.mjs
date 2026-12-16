@@ -56,6 +56,7 @@ function test(script) {
   compose(['exec','-T','runner','node','--input-type=module','-'], script);
 }
 try {
+  if(devices)console.log('Starting ephemeral device lab '+project);
   compose(['up','-d','--wait','db','runner']);
   db("\\set auth_password '"+secrets.LAB_AUTH+"'\n\\set rest_password '"+secrets.LAB_REST+"'\n"+read('bootstrap.sql'));
   compose(['up','-d','auth']);

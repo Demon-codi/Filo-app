@@ -12,6 +12,7 @@ try {
  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765/')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  browser=await (process.env.FILO_BROWSER==='webkit'?webkit:chromium).launch();
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ let sdkAvailable=false;
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
  if(route.request().url()==='http://127.0.0.1:8765/'){
@@ -20,12 +21,18 @@ try {
  const url=new URL(route.request().url());
  if(url.origin==='http://127.0.0.1:8765')return route.continue();
  if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.endsWith('/supabase.js')){
+  if(!sdkAvailable)return route.abort();
   return route.fulfill({path:'tests/fixtures/supabase.js',contentType:'application/javascript'});
  }
  return route.abort();
  });
  await page.addInitScript({path:'tests/fixtures/device-push.js'});
  await page.goto('http://127.0.0.1:8765/');
+ // If the external SDK is missing, do not offer an unusable credential form.
+ await page.locator('[data-view="account"]').click();
+ assert.equal(await page.locator('#authForm').isVisible(),false);
+ sdkAvailable=true;
+ await page.getByRole('button',{name:'Volver a cargar'}).click();
  await page.locator('.shop-card').waitFor();
  assert.equal(await page.locator('.shop-card').count(),1);
  for(const width of [320,390]){
@@ -84,6 +91,17 @@ try {
  await page.locator('#accountClose').click();
  assert.equal(await page.locator('#accountDialog[open]').count(),0);
  await page.locator('[data-view="account"]').click();
+ // Abandoning a form on a shared phone must clear what the guest typed.
+ for(const close of ['button','Escape']){
+   await page.locator('#authEmail').fill('abandoned@example.com');
+   await page.locator('#authPassword').fill('unsent-test-value');
+   if(close==='button')await page.locator('#accountClose').click();
+   else await page.keyboard.press('Escape');
+   await page.locator('#accountDialog[open]').waitFor({state:'hidden'});
+   await page.locator('[data-view="account"]').click();
+   assert.equal(await page.inputValue('#authPassword'),'',close);
+   assert.equal(await page.inputValue('#authEmail'),'',close);
+ }
  await page.locator('#authEmail').fill('new@example.com');
  await page.locator('#authPassword').fill('short-pass1');
  await page.locator('#authForm button[value="signup"]').click();
@@ -102,7 +120,9 @@ try {
 
  // Deliver the simulated recovery event only after the form requested the link.
  await page.locator('#authEmail').fill('test@example.com');
+ await page.locator('#authPassword').fill('abandoned-test-value');
  await page.locator('#forgotPassword').click();
+ assert.equal(await page.inputValue('#authPassword'),'');
  await page.getByText('Si existe una cuenta con ese correo, recibirás un enlace de recuperación.').waitFor();
  await page.evaluate(()=>window.testOpenRecoveryLink());
  await page.locator('#recoveryDialog[open]').waitFor();
@@ -110,9 +130,24 @@ try {
  await page.locator('#newPassword').fill('á'.repeat(37));
  await page.locator('#recoveryForm button').click();
  await page.locator('#recoveryStatus').getByText(/límite de 72 bytes/).waitFor();
+ assert.equal(await page.inputValue('#newPassword'),'');
  await page.locator('#newPassword').fill('á'.repeat(36));
  await page.locator('#recoveryForm button').click();
  await page.locator('#recoveryStatus').getByText(/Elige otra contraseña/).waitFor();
+ assert.equal(await page.inputValue('#newPassword'),'');
+ await page.locator('#newPassword').fill('abandoned-test-value');
+ await page.keyboard.press('Escape');
+ await page.locator('#recoveryDialog[open]').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>!document.querySelector('#newPassword').value);
+ // A recovery link is single-use. Start over as a guest with a fresh one.
+ await page.locator('[data-view="account"]').click();
+ await page.locator('#logoutBtn').click();
+ await page.locator('#authEmail').fill('test@example.com');
+ await page.locator('#forgotPassword').click();
+ await page.getByText('Si existe una cuenta con ese correo, recibirás un enlace de recuperación.').waitFor();
+ await page.evaluate(()=>window.testOpenRecoveryLink());
+ await page.locator('#recoveryDialog[open]').waitFor();
+ assert.equal(await page.inputValue('#newPassword'),'');
  await page.locator('#newPassword').fill('updated-test-password');
  await page.locator('#recoveryForm button').click();
  await page.getByText('Contraseña actualizada correctamente.').waitFor();
