@@ -26,7 +26,9 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **iPhone · Detener un aviso pendiente · Superada en el módulo aislado de FILO Lab.** El titular confirmó que la prueba de desactivación tuvo éxito. La cola canceló el aviso 2,292 segundos después de programarlo, antes del plazo de 30 segundos. Durante el minuto de observación no se registró ningún envío al proveedor. Se probó con una sesión efímera sin acceso a Supabase.
 
-Faltan la confirmación específica de recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la privacidad al cambiar de cuenta en ambos sistemas y la comprobación del despachador alojado.
+**iPhone · Cambio de perfil con envío pendiente · Superada en FILO Lab.** El titular confirmó que al cerrar la sesión del cliente y entrar como propietario en el mismo iPhone no llegó el aviso del cliente. El laboratorio registró un aviso programado y su cancelación antes del envío. Auth local confirmó el orden de acceso de los dos perfiles ficticios.
+
+Queda pendiente el mismo ensayo en Android. En ambos sistemas falta generar un evento nuevo para la cuenta anterior desde otro dispositivo y comprobar el despachador alojado. También falta precisar la recepción con pantalla bloqueada al cancelar una cita en Android y la apertura desde ese aviso en ambos sistemas.
 
 ## Preparación
 
@@ -112,8 +114,8 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Superada en el módulo aislado. Una cancelación confirmada por el servidor | Superada en el módulo aislado. Dos cancelaciones confirmadas por el servidor |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
-| Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Pendiente | Pendiente |
-| Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente de comprobar el cambio de cuenta |
+| Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Superada según el titular. Cancelación registrada | Pendiente |
+| Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |
 
 ### Instalación y notificaciones
 

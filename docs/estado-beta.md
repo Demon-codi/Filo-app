@@ -34,6 +34,7 @@
 | [PR 26](https://github.com/Demon-codi/Filo-app/pull/26) · bf56fa8 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49758366853), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49758367041) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49758364323) | Cancelación del aviso en paralelo con la baja local de FILO Lab |
 | [PR 27](https://github.com/Demon-codi/Filo-app/pull/27) · 324f7d5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49761223235), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49761223445) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49761220395) | Registro de baja, reactivación y apertura en Android |
 | [PR 28](https://github.com/Demon-codi/Filo-app/pull/28) · 6a5239c | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49762955286), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49762955122) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49762953397) | Privacidad de la campana, PWA v22 y registro de la baja en iPhone |
+| [PR 29](https://github.com/Demon-codi/Filo-app/pull/29) · 0fa6a54 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49917783757), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49917783934) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49917780091) | Aislamiento de avisos al cambiar de cuenta con Supabase local |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -226,6 +227,11 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - En el modo de prueba del teléfono, ambos navegadores también confirmaron que cerrar sesión cancela el temporizador sin pulsar **Desactivar**. El propietario entró sin suscripción y durante un minuto simulado no se produjo otro envío. El primer comando terminó con código 1 pese a los resultados favorables de ambos navegadores. Al comprobar por separado el programa y la captura de la salida, los dos finalizaron con código 0. No se determinó la causa del primer código.
 - Estas comprobaciones usan Supabase local y dos barberías ficticias. Queda pendiente la prueba de entrega con cuentas distintas en dispositivos físicos y el servicio alojado.
 
+### iPhone · Cambio de perfil con aviso pendiente · 16 de diciembre de 2026
+
+- **Superada en FILO Lab.** El titular confirmó el ensayo físico al pasar de cliente a propietario en el mismo iPhone. La cola registró un aviso en estado `pending` seguido de `cancelled`, sin aceptación del proveedor. Una consulta agregada de solo lectura en Auth local confirmó que el propietario inició sesión después del cliente.
+- El resultado cubre el aviso programado antes de cerrar sesión. La privacidad ante eventos generados después de salir y el envío automático del servicio alojado se validan por separado.
+
 ### Siguiente sesión
 
-Seguir el [ensayo de cambio de perfil](dispositivos.md#cambio-de-perfil-con-envío-pendiente-en-filo-lab). Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación, la privacidad al cambiar de cuenta y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+En Android, seguir el [ensayo de cambio de perfil](dispositivos.md#cambio-de-perfil-con-envío-pendiente-en-filo-lab). Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación, la privacidad ante eventos nuevos para la cuenta anterior en ambos sistemas y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
