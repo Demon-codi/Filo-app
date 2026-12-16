@@ -1,3 +1,4 @@
+import {checkNotificationPrivacy} from './notification-privacy.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import { chromium, webkit } from 'playwright';
@@ -521,6 +522,7 @@ try {
  await page.locator('[data-view="account"]').click();
  await page.locator('#authForm').waitFor();
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
+ await checkNotificationPrivacy(page);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke checks passed: guest profile, signup, recovery, roles, bookings, push permissions and revocation, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and duplicate renewal.');
 } finally {await browser?.close();server.kill();}
