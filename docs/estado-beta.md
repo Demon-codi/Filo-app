@@ -212,6 +212,11 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - Chromium y WebKit pasaron los recorridos con el SDK simulado, incluido el cambio directo de propietario a administrador mientras seguía pendiente la actualización del aviso. Se comprobó la baja de la suscripción simulada y que el panel nuevo conserva sus propios avisos. Falta comprobar la entrega entre cuentas en teléfonos físicos con un emisor alojado.
 - En Chromium se probó localmente el cambio de caché v21 a v22 con el SDK externo bloqueado. Se conservaron los 11 recursos locales y la caché de otra aplicación. Con el servidor detenido se abrió la interfaz y apareció la advertencia de conexión.
 
+### iPhone · Cancelación de un envío pendiente · 16 de diciembre de 2026
+
+- **Superada según el titular.** El módulo aislado registró una programación para 30 segundos y su cancelación tras 2,292 s. Durante el minuto de observación no se registró un envío al proveedor. La baja antes del envío queda comprobada en Android y iPhone para este módulo.
+- El ensayo usó el cliente de la PR 26 y una sesión privada efímera. La prueba de la campana de la PWA v22 se ejecutó aparte, con perfiles simulados en Chromium y WebKit.
+
 ### Siguiente sesión
 
-Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Probar la cancelación del envío pendiente en iPhone. En Android ya se comprobaron la interrupción del envío y la reactivación en el módulo aislado. Registrar por separado la apertura desde la cancelación, la privacidad al cambiar de cuenta y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación, la privacidad al cambiar de cuenta y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
