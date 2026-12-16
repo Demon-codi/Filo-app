@@ -27,6 +27,7 @@
 | [PR 19](https://github.com/Demon-codi/Filo-app/pull/19) · 92c5724 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49641002347) y [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49641002289) | Resultado físico de cancelación en iPhone |
 | [PR 20](https://github.com/Demon-codi/Filo-app/pull/20) · 4b4f294 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49643621110), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49643621101) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49643618697) | Verificación de reservas tras un corte, catálogo y PWA v20. Coincidieron los doce recursos publicados |
 | [PR 21](https://github.com/Demon-codi/Filo-app/pull/21) · 1bdfaa9 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49678110701), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49678110726) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49678109423) | Evidencia de iPhone y cobertura de rutas de Google con receptores simulados |
+| [PR 22](https://github.com/Demon-codi/Filo-app/pull/22) · 42efc6a | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49679333269), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49679333481) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49679330581) | Limpieza de formularios, PWA v21 y cierre del laboratorio. Los doce recursos publicados coincidieron con main |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -161,7 +162,7 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 - **iPhone, caso de creación superado en FILO Lab.** Con el código de `4b4f294` el titular confirmó la recepción del aviso vinculado a la reserva y la apertura de FILO al tocarlo. La consulta de solo lectura de ese intervalo en la base ficticia devolvió una reserva confirmada y un aviso de confirmación para el cliente. El emisor temporal registró una aceptación. La evidencia de entrega física procede del titular.
 - Se conserva el antecedente de transporte y el rechazo de causa indeterminada. En `4a9b403` el laboratorio distingue los nuevos rechazos HTTP 400 y 413 sin registrar direcciones de suscripción ni respuestas privadas. La sesión anterior agrupaba ambos códigos.
-- Con Node 22 pasaron el cifrado y la verificación de firma para un receptor simulado de Apple y dos de Google. Ambas rutas de Google pasaron los casos de reserva, aislamiento entre sesiones y cancelación antes del envío. Falta la prueba en Android físico.
+- Con Node 22 pasaron el cifrado y la verificación de firma para un receptor simulado de Apple y dos de Google. Ambas rutas de Google pasaron los casos de reserva, aislamiento entre sesiones y cancelación antes del envío. El resultado físico posterior figura en la sección de Android.
 
 ### Privacidad en teléfonos compartidos · 15 de diciembre de 2026
 
@@ -170,6 +171,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - La sesión del iPhone venció. Tras verificar la red interna, las etiquetas y las cinco cuentas ficticias, se retiraron los cuatro contenedores y la red de esa sesión. Se desconoce por qué salió el proceso anterior sin ejecutar la limpieza.
 - En `3e1a15b` los dos motores pasaron reserva del cliente, cancelación del propietario, lectura del aviso y salida contra Supabase local. Chromium abrió la PWA de laboratorio sin red y recuperó el catálogo al volver. Una señal real `SIGHUP` al servidor local ya iniciado devolvió el control a Compose y se comprobó que no quedaban contenedores ni red de ese proyecto. La [guía de continuidad](../tests/lab/README.md#continuidad-de-la-sesión-móvil) cubre también los límites ante una terminación forzosa.
 
+### Android físico · 15 de diciembre de 2026, hora de Venezuela
+
+- En FILO Lab v21 (`42efc6a`), el titular confirmó la instalación, la recepción del aviso al crear la reserva y la apertura de FILO al tocarlo. La recepción y apertura del aviso de creación ya cuentan con evidencia física en Android y iPhone.
+- Al inicio, el portal privado devolvió 503. El proceso web había dejado de escuchar. Se recuperó el servicio con la misma base ficticia aislada y se comprobó el acceso al catálogo. Se desconoce la causa del cierre.
+- Antes de solicitar la cancelación, la consulta de solo lectura contó una reserva confirmada y un aviso interno de confirmación para el cliente. El emisor temporal registró una activación por evento, una programación y una aceptación del proveedor. La entrega automática del servicio alojado sigue pendiente.
+
 ### Siguiente sesión
 
-Continuar con la [prueba en Android](dispositivos.md#siguiente-prueba-en-android). Registrar aparte la apertura del aviso de cancelación en iPhone, la baja efectiva y la entrega del despachador alojado. Siguen pendientes el correo externo, la protección de contraseñas, las copias recuperables, el responsable legal y la tarifa mensual. No usar la web pública para pruebas de escritura.
+Continuar con la [cancelación en Android](dispositivos.md#pruebas-de-avisos-en-android) desde el paso 3 si la cita ficticia sigue disponible. Registrar aparte la apertura del aviso de cancelación en iPhone, la baja efectiva y la entrega del despachador alojado. Siguen pendientes el correo externo, la protección de contraseñas, las copias recuperables, el responsable legal y la tarifa mensual. No usar la web pública para pruebas de escritura.
