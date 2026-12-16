@@ -12,7 +12,9 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **iPhone · Creación de reserva con aviso vinculado · Superada en FILO Lab.** El titular confirmó el recorrido de recepción y apertura al tocar el aviso con la versión v20 basada en `4b4f294`. Durante la prueba se registraron una reserva confirmada, un aviso interno del cliente y una aceptación del proveedor. El resultado corresponde a esa prueba con activación voluntaria.
 
-Faltan la apertura específica desde el aviso de cancelación, la baja efectiva, Android y la comprobación del despachador alojado.
+**Android · Instalación y aviso de creación de reserva · Superados en FILO Lab.** El titular confirmó que pudo instalar FILO Lab, recibió la notificación de la reserva de prueba y abrió FILO al tocarla. Se utilizó la PWA v21 de `42efc6a`. La sesión empezó tras recuperar el servidor privado de un error 503. No se registraron la versión del sistema ni del navegador, el estado de bloqueo o el tiempo de entrega.
+
+Faltan la cancelación en Android, la apertura específica desde el aviso de cancelación en iPhone, la baja efectiva en ambos sistemas y la comprobación del despachador alojado.
 
 ## Preparación
 
@@ -53,18 +55,20 @@ El caso queda pendiente hasta recibir evidencia del teléfono. El botón de avis
 
 Cada activación cubre una única operación realizada en esa misma sesión. El servidor privado comprueba el aviso interno con los permisos del perfil que hizo el cambio. Una acción desde otro teléfono no activa esta prueba. La entrega del despachador alojado se evalúa por separado.
 
-### Siguiente prueba en Android
+### Pruebas de avisos en Android
 
 1. Con un Android autorizado por el titular, abrir el enlace privado en Chrome. Instalar **FILO Lab**, abrir el icono y comprobar el rótulo de datos ficticios. Si la sesión caducó, solicitar una sesión nueva. Evitar pruebas con cuentas reales.
 2. Seguir los pasos de [aviso vinculado](#aviso-vinculado-a-una-reserva-de-prueba) para una reserva nueva. Registrar si se pidió permiso, si llegó un único aviso con la pantalla bloqueada y si al tocarlo se abrió FILO Lab. Verificar la cita en **Mis citas**.
-3. Activar la prueba de nuevo para cancelar esa cita. Registrar por separado la recepción y la apertura. Para comprobar la baja, programar un aviso de 30 segundos y pulsar **Desactivar** antes de que empiece el envío. Confirmar el mensaje de cancelación y observar durante un minuto. Si ya estaba enviándose, la baja queda sin comprobar.
-4. Anotar solo versión de Android y Chrome, estado de la pantalla y resultado por caso. No compartir la suscripción, datos de la cuenta ni identificadores del teléfono.
+3. Si la cita sigue activa en esa sesión, continuar aquí. Pulsar **Avisarme al reservar o cancelar** y esperar **Prueba activa**. Desde **Mis citas**, cancelar esa misma cita ficticia. Al ver **Aviso programado**, bloquear la pantalla un minuto. Registrar por separado la recepción y la apertura.
+4. Para probar la cancelación de un envío pendiente, programar un aviso de 30 segundos y pulsar **Desactivar** antes de que empiece el envío. Confirmar el mensaje de cancelación y observar durante un minuto. Si ya estaba enviándose, el resultado queda indeterminado. Comprobar por separado la baja efectiva y el cambio de usuario.
+5. Anotar solo versión de Android y Chrome, estado de la pantalla y resultado por caso. No compartir la suscripción, datos de la cuenta ni identificadores del teléfono.
 
 ## Matriz de ejecución
 
 | Caso | Resultado exigido | iPhone | Android |
 | --- | --- | --- | --- |
-| Instalación limpia | Icono reconocible, arranque independiente y ruta correcta | Pendiente | Pendiente |
+| Instalación de FILO Lab | Instalar la aplicación de prueba | Pendiente de confirmación explícita | Superada según el titular |
+| Instalación limpia | Icono reconocible, arranque independiente y ruta correcta | Pendiente | Pendiente de comprobar icono, modo y ruta |
 | Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Pendiente | Pendiente |
 | Accesibilidad | Texto ampliado, teclado, rotación y lector de pantalla permiten buscar, reservar y cerrar diálogos | Pendiente | Pendiente |
 | Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Pendiente | Pendiente |
@@ -74,9 +78,10 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Reserva | Solo un cliente obtiene el mismo turno. Importe en USD de referencia, pago en Bs. en el local | Pendiente | Pendiente |
 | Agenda | Bloquear una pausa excluye solapamientos. Cancelar desde cada rol libera el turno y avisa al destinatario | Pendiente | Pendiente |
 | Permisos | Rechazar push permite seguir reservando. Activar requiere pulsación y permiso explícito | Pendiente | Pendiente |
-| Aviso remoto de FILO Lab | Recibir el aviso programado y abrir FILO al tocarlo | Superada al repetir | Pendiente |
-| Creación en FILO Lab | Reservar, recibir el aviso vinculado y abrir FILO al tocarlo | Superada según el titular | Pendiente |
+| Aviso remoto de FILO Lab | Recibir el aviso independiente de 30 segundos y abrir FILO al tocarlo | Superada al repetir | Pendiente |
+| Creación en FILO Lab | Reservar, recibir el aviso vinculado y abrir FILO al tocarlo | Superada según el titular | Superada según el titular |
 | Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Pendiente |
+| Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Pendiente | Pendiente |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
 | Baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |
