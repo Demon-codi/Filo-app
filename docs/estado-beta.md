@@ -35,6 +35,7 @@
 | [PR 27](https://github.com/Demon-codi/Filo-app/pull/27) · 324f7d5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49761223235), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49761223445) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49761220395) | Registro de baja, reactivación y apertura en Android |
 | [PR 28](https://github.com/Demon-codi/Filo-app/pull/28) · 6a5239c | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49762955286), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49762955122) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49762953397) | Privacidad de la campana, PWA v22 y registro de la baja en iPhone |
 | [PR 29](https://github.com/Demon-codi/Filo-app/pull/29) · 0fa6a54 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49917783757), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49917783934) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49917780091) | Aislamiento de avisos al cambiar de cuenta con Supabase local |
+| [PR 30](https://github.com/Demon-codi/Filo-app/pull/30) · 090f978 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49927208255), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49927208281) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49927206506) | Registro físico del cambio de perfil con aviso pendiente en iPhone |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -232,6 +233,11 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - **Superada en FILO Lab.** El titular confirmó el ensayo físico al pasar de cliente a propietario en el mismo iPhone. La cola registró un aviso en estado `pending` seguido de `cancelled`, sin aceptación del proveedor. Una consulta agregada de solo lectura en Auth local confirmó que el propietario inició sesión después del cliente.
 - El resultado cubre el aviso programado antes de cerrar sesión. La privacidad ante eventos generados después de salir y el envío automático del servicio alojado se validan por separado.
 
+### Cambio de perfil con aviso pendiente · Segundo ensayo físico del 16 de diciembre de 2026
+
+- El titular comunicó que el ensayo solicitado para Android fue exitoso. El registro de FILO Lab mostró una segunda secuencia `pending` → `cancelled` sin aceptación del proveedor. Una consulta agregada de solo lectura en Auth local confirmó nuevos accesos de cliente y propietario, en ese orden. El sistema operativo se atribuye por el contexto de la prueba.
+- El aviso pendiente se canceló en ambos ensayos. Queda por probar en los dos sistemas un aviso generado para la cuenta anterior después de cerrar sesión, con entregas de control para ambos perfiles.
+
 ### Siguiente sesión
 
-En Android, seguir el [ensayo de cambio de perfil](dispositivos.md#cambio-de-perfil-con-envío-pendiente-en-filo-lab). Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación, la privacidad ante eventos nuevos para la cuenta anterior en ambos sistemas y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Cuando haya un entorno aislado con envío automático, probar un [evento nuevo tras cambiar de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta). Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.

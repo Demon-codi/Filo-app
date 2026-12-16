@@ -28,7 +28,9 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **iPhone · Cambio de perfil con envío pendiente · Superada en FILO Lab.** El titular confirmó que al cerrar la sesión del cliente y entrar como propietario en el mismo iPhone no llegó el aviso del cliente. El laboratorio registró un aviso programado y su cancelación antes del envío. Auth local confirmó el orden de acceso de los dos perfiles ficticios.
 
-Queda pendiente el mismo ensayo en Android. En ambos sistemas falta generar un evento nuevo para la cuenta anterior desde otro dispositivo y comprobar el despachador alojado. También falta precisar la recepción con pantalla bloqueada al cancelar una cita en Android y la apertura desde ese aviso en ambos sistemas.
+**Android · Cambio de perfil con envío pendiente · Superada en FILO Lab según el resultado comunicado.** Tras solicitar la repetición en Android, el titular confirmó que la prueba fue exitosa. La segunda programación pasó a cancelada antes del envío. Auth local confirmó que se accedió primero como cliente y después como propietario. La atribución a Android se basa en el ensayo solicitado. El registro del servidor no identifica el sistema operativo.
+
+En ambos sistemas falta generar un evento nuevo para la cuenta anterior desde otro dispositivo y comprobar el despachador alojado. También falta precisar la recepción con pantalla bloqueada al cancelar una cita en Android y la apertura desde ese aviso en ambos sistemas.
 
 ## Preparación
 
@@ -114,7 +116,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Superada en el módulo aislado. Una cancelación confirmada por el servidor | Superada en el módulo aislado. Dos cancelaciones confirmadas por el servidor |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
-| Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Superada según el titular. Cancelación registrada | Pendiente |
+| Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Superada según el titular. Cancelación registrada | Superada según el titular. Segunda cancelación registrada |
 | Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |
 
 ### Instalación y notificaciones
@@ -130,7 +132,16 @@ En una sesión de pruebas con autocompletado desactivado, escribir valores ficti
 1. Como invitado, abrir Notificaciones. Comprobar que la activación esté deshabilitada y el sistema no solicite permiso.
 2. Con la primera cuenta de prueba, pulsar Activar. Denegar el permiso, verificar que se pueda seguir reservando y reponer el permiso desde ajustes. Activar de nuevo y repetir la operación. Una reserva debe producir un único aviso en ese teléfono.
 3. Interrumpir la red al desactivar. Si el sistema confirma la baja local pero falla el servidor, comprobar que el mensaje indique ambas cosas. Si tampoco se confirma la baja local, revocar el permiso desde ajustes antes de prestar el teléfono.
-4. Volver a conectar y repetir con cierre explícito y con cierre desde otra pestaña del mismo navegador. Entrar con la segunda cuenta y generar un evento nuevo para la primera desde el otro teléfono. Comprobar que no aparece en la pantalla bloqueada ni en el historial de la segunda cuenta.
+4. Volver a conectar y repetir con cierre explícito y con cierre desde otra pestaña del mismo navegador. Para comprobar un aviso creado después de salir, seguir el protocolo siguiente.
+
+### Evento nuevo tras cambiar de cuenta
+
+Usar un entorno aislado con envío automático operativo y dos teléfonos. El temporizador voluntario de FILO Lab solo prueba la cancelación de un envío ya programado.
+
+1. Activar avisos de la cuenta ficticia A en ambos teléfonos. En el teléfono compartido, cerrar la sesión de A, entrar con la cuenta ficticia B y activar sus avisos. Mantener la cuenta A en el segundo teléfono.
+2. Con el teléfono compartido bloqueado, crear desde el segundo una reserva de A en una barbería ajena a B. Usar dos clientes distintos para que B tampoco sea destinatario como propietario.
+3. Verificar la confirmación en la campana de A y la recepción del aviso en el segundo teléfono. Revisar que el aviso de A no aparezca en el teléfono compartido ni en la campana de B. Comprobar también que B pueda recibir un aviso propio.
+4. Si falla la entrega de control a A o a B, registrar el resultado como inconcluso. Si B recibe información de A, detener el piloto y documentar el incidente sin datos personales.
 
 ## Evidencia y decisión
 
