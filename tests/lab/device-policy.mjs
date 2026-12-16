@@ -7,6 +7,7 @@ const origin='https://devices.example';
 const calls=[];
 const server=deviceServer({sdk:'/* fixture */',password:'internal-only',origin,relay:request=>{
   calls.push(request);
+  if(request.service==='auth')return {status:429,body:'private detail'};
   return {status:200,headers:{},body:'[]'};
 }});
 server.listen(0,'127.0.0.1');
@@ -47,6 +48,9 @@ try{
   assert.equal(calls[0].headers.authorization,'Bearer local');
   assert.equal(calls[0].headers.cookie,undefined);
   assert.equal(res.headers.get('cache-control'),'no-store');
+  const limited=await fetch(base+'login',{...post,body:'customer'});
+  assert.equal(limited.status,429);
+  assert.equal(await limited.text(),'');
   console.log('Device assets, origin restrictions and synthetic API boundary passed');
 }finally{
   server.close();

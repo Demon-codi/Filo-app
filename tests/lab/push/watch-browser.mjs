@@ -4,6 +4,7 @@ import {once} from 'node:events';
 import {createECDH,randomBytes} from 'node:crypto';
 import {pushQueue} from './queue.mjs';
 import {deviceServer} from '../devices.mjs';
+import {checkDeviceLogin} from '../device-login.mjs';
 
 // Real Auth, PostgREST and booking triggers in Docker. No browser subscription or remote sender.
 export async function checkWatchBrowser({sdk,relay,password}){
@@ -43,6 +44,7 @@ export async function checkWatchBrowser({sdk,relay,password}){
         Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted'}});
       },keys);
       await page.goto(origin);
+      await checkDeviceLogin(page);
       const watch=page.locator('#remoteWatch'),status=page.locator('#remoteResult');
       await page.locator('.shop-card').nth(1).waitFor();
       assert.ok(await watch.isDisabled());

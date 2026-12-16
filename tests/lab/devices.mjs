@@ -81,6 +81,7 @@ export function deviceServer({sdk,relay,password,origin,push}){
           headers:{'content-type':'application/json'},
           body:json({email:(customer?'alice':'owner')+'@filo.example',
             password:(customer?'renewed':'owner')+password})});
+        if(login.status===429)return finish(429);
         if(login.status!==200)return finish(503);
         const {access_token,refresh_token}=JSON.parse(login.body);
         res.setHeader('Content-Type','application/json');

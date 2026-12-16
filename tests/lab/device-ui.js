@@ -19,17 +19,38 @@ disableDevicePush=async()=>{
 privacyButton.hidden=true;
 for(const el of document.querySelectorAll('#authForm input'))el.disabled=true;
 const demoButtons=document.querySelectorAll('[data-demo]');
+// Navigate outside the worker scope to reach the authenticated portal even when
+// an offline copy of /filo-lab/ is still available. Never follow login redirects.
+function loginUnavailable(message){
+  const portal=document.createElement('a');
+  portal.className='primary-button';
+  portal.href='/';
+  portal.textContent='Volver al portal privado';
+  const status=$('#accountStatus');
+  status.textContent=message;
+  status.append(portal);
+}
 for(const button of demoButtons)button.onclick=async()=>{
   for(const el of demoButtons)el.disabled=true;
+  $('#accountStatus').textContent='Iniciando el perfil de prueba…';
+  let failure='No se pudo contactar con el laboratorio. Vuelve a entrar desde el portal.';
   try{
     const response=await labFetch('./login',{method:'POST',body:button.dataset.demo});
-    if(!response.ok)throw Error();
-    const {data,error}=await authClient.auth.setSession(await response.json());
+    if(response.status===429)return loginUnavailable('Demasiados intentos de acceso. Espera unos minutos.');
+    if(response.status===401||response.status===403)
+      return loginUnavailable('Acceso rechazado. Comprueba tu sesión en el portal privado.');
+    if(!response.ok)return loginUnavailable('El servicio de prueba no está disponible. Comprueba si la sesión sigue activa.');
+    if(!response.headers.get('content-type')?.toLowerCase().startsWith('application/json'))
+      return loginUnavailable('El portal no devolvió el perfil. Abre la entrada privada de FILO Lab.');
+    failure='El perfil de prueba no se pudo verificar. Vuelve al portal privado.';
+    const session=await response.json();
+    if(!session?.access_token||!session.refresh_token)throw Error();
+    const {data,error}=await authClient.auth.setSession(session);
     if(error||!data.user)throw Error();
     await accountState(data.user);
     loadCatalog();
   }catch{
-    $('#accountStatus').textContent='Laboratorio no disponible. Comprueba la conexión y la vigencia de la prueba.';
+    loginUnavailable(navigator.onLine?failure:'Sin conexión. Reconecta el teléfono antes de iniciar el perfil.');
   }finally{for(const el of demoButtons)el.disabled=false;}
 };
 $('#localAlert').onclick=async()=>{
