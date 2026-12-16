@@ -14,7 +14,9 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **Android · Instalación y aviso de creación de reserva · Superados en FILO Lab.** El titular confirmó que pudo instalar FILO Lab, recibió la notificación de la reserva de prueba y abrió FILO al tocarla. Se utilizó la PWA v21 de `42efc6a`. La sesión empezó tras recuperar el servidor privado de un error 503. No se registraron la versión del sistema ni del navegador, el estado de bloqueo o el tiempo de entrega.
 
-Faltan la cancelación en Android, la apertura específica desde el aviso de cancelación en iPhone, la baja efectiva en ambos sistemas y la comprobación del despachador alojado.
+**Android · Aviso al cancelar · Incidencia abierta.** El titular informó que el aviso no llegó. Las reservas ficticias quedaron canceladas y los avisos internos se generaron. El proveedor aceptó los envíos de la sesión. El diagnóstico anterior no permite identificar la entrega individual en el teléfono.
+
+Faltan la recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la baja efectiva en ambos sistemas y la comprobación del despachador alojado.
 
 ## Preparación
 
@@ -60,6 +62,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 1. Con un Android autorizado por el titular, abrir el enlace privado en Chrome. Instalar **FILO Lab**, abrir el icono y comprobar el rótulo de datos ficticios. Si la sesión caducó, solicitar una sesión nueva. Evitar pruebas con cuentas reales.
 2. Seguir los pasos de [aviso vinculado](#aviso-vinculado-a-una-reserva-de-prueba) para una reserva nueva. Registrar si se pidió permiso, si llegó un único aviso con la pantalla bloqueada y si al tocarlo se abrió FILO Lab. Verificar la cita en **Mis citas**.
 3. Si la cita sigue activa en esa sesión, continuar aquí. Pulsar **Avisarme al reservar o cancelar** y esperar **Prueba activa**. Desde **Mis citas**, cancelar esa misma cita ficticia. Al ver **Aviso programado**, bloquear la pantalla un minuto. Registrar por separado la recepción y la apertura.
+   Si falta el aviso, abrir FILO Lab desde el icono sin descartar notificaciones. Con **Prueba de aviso remoto · v2**, consultar el texto bajo **Desactivar** y el panel de notificaciones. La aceptación del proveedor no acredita que se haya mostrado. No crear más citas para diagnosticar un envío.
 4. Para probar la cancelación de un envío pendiente, programar un aviso de 30 segundos y pulsar **Desactivar** antes de que empiece el envío. Confirmar el mensaje de cancelación y observar durante un minuto. Si ya estaba enviándose, el resultado queda indeterminado. Comprobar por separado la baja efectiva y el cambio de usuario.
 5. Anotar solo versión de Android y Chrome, estado de la pantalla y resultado por caso. No compartir la suscripción, datos de la cuenta ni identificadores del teléfono.
 
@@ -80,7 +83,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Permisos | Rechazar push permite seguir reservando. Activar requiere pulsación y permiso explícito | Pendiente | Pendiente |
 | Aviso remoto de FILO Lab | Recibir el aviso independiente de 30 segundos y abrir FILO al tocarlo | Superada al repetir | Pendiente |
 | Creación en FILO Lab | Reservar, recibir el aviso vinculado y abrir FILO al tocarlo | Superada según el titular | Superada según el titular |
-| Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Pendiente |
+| Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Falló la recepción, pendiente de repetir |
 | Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Pendiente | Pendiente |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |

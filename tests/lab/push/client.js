@@ -10,7 +10,8 @@
   unverified:'No se verificó el aviso interno. Consulta Mis citas antes de repetir la operación.',
   pending:'Aviso programado. Ahora cierra FILO Lab y bloquea el teléfono durante un minuto.',
   sending:'El servidor está enviando el aviso.',
-  accepted:'El proveedor aceptó el aviso. Comprueba si apareció en el teléfono.',
+  accepted:'El proveedor aceptó el aviso. No se pudo confirmar que siga en el teléfono. Revisa el panel de notificaciones.',
+  onDevice:'El navegador encontró este aviso en el teléfono. Revisa el panel de notificaciones de FILO Lab.',
   cancelled:'Se canceló el envío pendiente.',
   expired:'La suscripción venció. Pulsa Desactivar y vuelve a probar.',
   busy:'Espera a que termine la prueba activa. El límite es de seis intentos por laboratorio.',
@@ -48,7 +49,18 @@
    }
    if(response.status===429)return 'busy';
    if(!response.ok)throw Error();
-   return (await response.json()).state;
+   const {state,tag}=await response.json();
+   if(action==='state'&&state==='accepted'&&typeof tag==='string'&&/^filo-lab-[a-f0-9]{32}$/.test(tag)){
+     try{
+       const reg=await navigator.serviceWorker.getRegistration('./');
+       if(reg?.scope===new URL('./',location.href).href&&reg.getNotifications){
+         // A dismissed notice is indistinguishable from one that has not arrived yet.
+         const notices=await reg.getNotifications({tag});
+         if(notices.some(item=>item.tag===tag))return 'onDevice';
+       }
+     }catch{/* The provider response is still valid without browser diagnostics. */}
+   }
+   return state;
  }
  async function refresh(){
    if(!sessionUserId||busy||document.hidden)return;

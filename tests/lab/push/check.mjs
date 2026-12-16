@@ -104,7 +104,11 @@ for(const [details,expected] of [
 for(const route of ['fcm','wp']){
   const device={endpoint:'https://fcm.googleapis.com/'+route+'/send/synthetic:id_A-B',keys};
   const deliveries=[];
-  const queue=pushQueue({publicKey,send:async sub=>deliveries.push(sub)},clock);
+  const tag='filo-lab-'+randomBytes(16).toString('hex');
+  const queue=pushQueue({publicKey,send:async sub=>{
+    deliveries.push(sub);
+    return {tag,statusCode:201};
+  }},clock);
   const arm=()=>queue.request('watch','phone',JSON.stringify(device));
   try{
     assert.equal(arm()[0],202);
@@ -114,6 +118,10 @@ for(const route of ['fcm','wp']){
     queue.booking('phone',true);
     await tick(30000);
     assert.deepEqual(deliveries,[device]);
+    assert.deepEqual(queue.request('state','phone'),[200,{state:'accepted',tag}]);
+    assert.deepEqual(queue.request('state','other'),[200,{state:'idle'}]);
+    queue.request('cancel','phone');
+    assert.deepEqual(queue.request('state','phone'),[200,{state:'accepted'}]);
     assert.equal(arm()[0],202);
     queue.booking('phone',true);
     queue.cancel('phone');
