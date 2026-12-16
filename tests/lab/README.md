@@ -121,6 +121,8 @@ La interfaz y el SDK se sirven desde memoria. La aplicación usa una caché sepa
 
 Un 503 del portal puede aparecer si la máquina se suspende, vence la sesión o termina el proceso que sirve la interfaz, incluso con la base todavía activa. Antes de reiniciar, comprobar el puerto 3000, el catálogo ficticio, la configuración del portal y los proyectos de Compose. No cambiar la seguridad del teléfono ni exponer la base para resolverlo. Evitar dos laboratorios simultáneos si el disco no admite dos copias de las imágenes.
 
+Si se ve el formulario pero falla el perfil, seguir [la recuperación de acceso](../../docs/dispositivos.md#si-no-se-puede-entrar-en-cuenta). El botón de recuperación abre la raíz de la vista mediante navegación explícita. El POST de acceso nunca se redirige ni se reenvía automáticamente. Se conservan las restricciones de origen. Las respuestas del portal, credenciales y datos de sesión no se muestran en la interfaz de error. La prueba `--watch-browser` simula un bloqueo, límite de solicitudes, servicio no disponible, HTML en lugar del perfil, respuesta incompleta e interrupción de red antes de la entrada normal.
+
 En Linux, con el origen privado confirmado y exportado en la terminal, se puede separar el proceso de esa terminal. El límite del servidor sigue siendo de dos horas. La suspensión de la máquina puede interrumpirlo antes.
 
 ```sh

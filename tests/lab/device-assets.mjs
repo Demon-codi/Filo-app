@@ -61,6 +61,7 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
   files.set('sdk.js',sdk);
   files.set('manifest.webmanifest',JSON.stringify({...manifest,name,short_name:name,scope:'./',id:'./'}));
   files.set('styles.css',source('styles.css')+`
+    #accountStatus a{display:block;text-align:center;margin-top:12px}
     .lab button{border-radius:12px;background:#222;color:#fff;border:1px solid #555;font:inherit}
     #remoteStart:enabled{background:#d7ff45;color:#090909;font-weight:700}
     #remoteStart:disabled{opacity:.6}

@@ -36,6 +36,12 @@ Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-de
 5. Con **Probar aviso local**, comprobar el permiso, la presentación del aviso por el sistema y la reapertura al tocarlo. Se genera en el dispositivo. Mantener pendientes la suscripción, el envío y la entrega push remota, la baja en el proveedor y el correo real. No registrar el aviso local como entrega remota.
 6. Cerrar ambas sesiones y retirar la instalación de prueba al terminar. La copia sin conexión puede seguir visible después del cierre del laboratorio. Para probar una actualización se requiere otra versión en el mismo origen.
 
+### Si no se puede entrar en Cuenta
+
+La aplicación instalada puede mostrar una copia guardada aunque el servidor de prueba o la sesión del portal ya no estén disponibles. Comprobar que hay conexión y abrir la entrada privada del entorno en el navegador habitual del titular. Si aparece **Volver al portal privado**, tocarlo. El enlace vuelve a la raíz del mismo portal, fuera del ámbito de la aplicación instalada. Comprobar la sesión del titular solo en el portal. Al regresar, usar **Cuenta → Probar como cliente**. No introducir contraseñas en FILO Lab ni compartir la dirección privada.
+
+Si el servicio indica demasiados intentos, esperar unos minutos. Si no se recupera, registrar únicamente el mensaje que aparece bajo **Mi cuenta** y comprobar la vigencia del laboratorio. Evitar reinstalar, borrar datos del navegador o cambiar los permisos de notificaciones para resolver el acceso.
+
 ### Aviso remoto opcional
 
 1. Abrir FILO Lab desde el icono instalado y comprobar que aparece **Prueba de aviso remoto**. Si falta, volver a abrir con conexión y comprobar que la sesión privada incluya el emisor.
