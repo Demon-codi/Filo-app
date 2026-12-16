@@ -14,9 +14,11 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **Android · Instalación y aviso de creación de reserva · Superados en FILO Lab.** El titular confirmó que pudo instalar FILO Lab, recibió la notificación de la reserva de prueba y abrió FILO al tocarla. Se utilizó la PWA v21 de `42efc6a`. La sesión empezó tras recuperar el servidor privado de un error 503. No se registraron la versión del sistema ni del navegador, el estado de bloqueo o el tiempo de entrega.
 
-**Android · Aviso al cancelar · Incidencia abierta.** El titular informó que el aviso no llegó. Las reservas ficticias quedaron canceladas y los avisos internos se generaron. El proveedor aceptó los envíos de la sesión. El diagnóstico anterior no permite identificar la entrega individual en el teléfono.
+**Android · Aviso al cancelar · Primer intento fallido.** El titular informó que el aviso no llegó. Las reservas ficticias quedaron canceladas y los avisos internos se generaron. El proveedor aceptó los envíos de la sesión. El diagnóstico anterior no permite identificar la entrega individual en el teléfono.
 
-Faltan la recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la baja efectiva en ambos sistemas y la comprobación del despachador alojado.
+**Android · Acceso recuperado y nueva prueba de avisos en FILO Lab v2.** El titular confirmó que pudo entrar con el perfil ficticio y que la prueba de notificaciones funcionó. En esa sesión se creó y canceló una cita. Hubo un aviso interno por operación y el proveedor aceptó dos envíos vinculados a eventos. El resultado comunicado es global. Falta precisar si el aviso de cancelación se vio con la pantalla bloqueada.
+
+Faltan la confirmación específica de recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la baja efectiva en ambos sistemas y la comprobación del despachador alojado.
 
 ## Preparación
 
@@ -83,13 +85,14 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Pendiente | Pendiente |
 | Reconexión antes de confirmar | Al cambiar de Wi-Fi a datos se recuperan catálogo y horarios y se vuelve a elegir hora | Pendiente | Pendiente |
 | Corte durante la confirmación | En FILO Lab se conserva el turno enviado. Si se pierde la respuesta, la verificación consulta la cita sin reenviarla. Cotejar Mis citas y la agenda del propietario | Pendiente | Pendiente |
+| Acceso al perfil ficticio de FILO Lab | Entrar en Cuenta tras recuperar el acceso al laboratorio | Pendiente de este caso | Superada según el titular |
 | Cuenta | Confirmación, recuperación y vuelta desde correo funcionan en navegador y PWA según la sesión abierta | Pendiente | Pendiente |
 | Reserva | Solo un cliente obtiene el mismo turno. Importe en USD de referencia, pago en Bs. en el local | Pendiente | Pendiente |
 | Agenda | Bloquear una pausa excluye solapamientos. Cancelar desde cada rol libera el turno y avisa al destinatario | Pendiente | Pendiente |
 | Permisos | Rechazar push permite seguir reservando. Activar requiere pulsación y permiso explícito | Pendiente | Pendiente |
 | Aviso remoto de FILO Lab | Recibir el aviso independiente de 30 segundos y abrir FILO al tocarlo | Superada al repetir | Pendiente |
 | Creación en FILO Lab | Reservar, recibir el aviso vinculado y abrir FILO al tocarlo | Superada según el titular | Superada según el titular |
-| Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Falló la recepción, pendiente de repetir |
+| Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Repetición favorable en conjunto. Falta confirmar este aviso con la pantalla bloqueada |
 | Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Pendiente | Pendiente |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
