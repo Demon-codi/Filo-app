@@ -153,7 +153,9 @@ try {
           RAISE EXCEPTION 'Unexpected push subscription or outbox state';
         END IF; END $$;`);
       }
-      await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage,checkPush});
+      const {readDeviceRoutes}=await import('./push/account-switch.mjs');
+      await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage,checkPush,
+        routes:()=>readDeviceRoutes(compose)});
     }
   }
   if (process.argv.includes('--restore')) checkRestore(compose);

@@ -1,4 +1,5 @@
 import {chromium,webkit} from 'playwright';
+import {checkAccountSwitch} from './push/account-switch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
@@ -10,20 +11,15 @@ assert.ok(app.includes('createClient("'+origin+'","lab")'));
 const files=new Set(['index.html','app.js','styles.css','fonts/manrope-latin.woff2','fonts/dm-sans-latin.woff2']);
 const sdkUrl=read('index.html').toString().match(/src="(https:\/\/cdn\.jsdelivr\.net[^"]+supabase\.js)"/)[1];
 
-export async function checkBrowser({sdk,relay,password,storage,checkPush}){
+export async function checkBrowser({sdk,relay,password,storage,checkPush,routes}){
   const engine=process.env.FILO_BROWSER||'chromium';
   const browser=await ({chromium,webkit}[engine]).launch();
   const errors=[];
   const changes=[];
   let bookingWrites=0,bookingChecks=0;
   try{
-    const page=await browser.newPage({
-      viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'
-    });
-    page.setDefaultTimeout(15000);
-    page.on('pageerror',error=>errors.push(error.name));
     // No network pass-through, including production and the CDN.
-    await page.route('**/*',async route=>{
+    async function intercept(route){
       const req=route.request(),url=new URL(req.url());
       if(url.href===sdkUrl)return route.fulfill({
         contentType:'application/javascript',headers:{'access-control-allow-origin':origin},body:sdk
@@ -60,53 +56,66 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
         if(req.method()==='DELETE'&&result.length===1&&result[0].name.endsWith('/logo.jpg'))changes.push('removed');
       }
       return route.fulfill(response);
-    });
+    }
+    async function openPhone(){
+      const page=await browser.newPage({
+        viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'
+      });
+      page.setDefaultTimeout(15000);
+      page.on('pageerror',error=>errors.push(error.name));
+      await page.route('**/*',intercept);
+      await page.addInitScript({content:read('tests/fixtures/device-push.js').toString()});
+      await page.goto(origin);
+      await page.locator('#shopList .shop-card').nth(1).waitFor();
+      return page;
+    }
+    const page=await openPhone();
     const click=selector=>page.locator(selector).click();
     const account='[data-view="account"]';
-    async function login(name){
-      await click(account);
-      await page.fill('#authEmail',name+'@filo.example');
-      await page.fill('#authPassword',(name==='alice'?'renewed':name)+password);
-      await click('#authForm button[value="login"]');
-      await page.locator('#logoutBtn').waitFor();
+    async function login(name,screen=page){
+      await screen.click(account);
+      await screen.fill('#authEmail',name+'@filo.example');
+      await screen.fill('#authPassword',(name==='alice'?'renewed':name)+password);
+      await screen.click('#authForm button[value="login"]');
+      await screen.locator('#logoutBtn').waitFor();
     }
-    async function logout(){
-      await click(account);
-      await click('#logoutBtn');
-      await page.locator('#authForm').waitFor();
-      assert.equal(await page.inputValue('#authEmail'),'');
-      await click('#accountClose');
+    async function logout(screen=page){
+      await screen.click(account);
+      await screen.click('#logoutBtn');
+      await screen.locator('#authForm').waitFor();
+      assert.equal(await screen.inputValue('#authEmail'),'');
+      await screen.click('#accountClose');
     }
-    async function enablePush(){
-      await click('#notificationsBtn');
-      await click('#pushEnable');
-      await page.getByText('Avisos activados en este dispositivo.').waitFor();
-      await click('#notificationsClose');
-      return page.evaluate(async()=>{
+    async function enablePush(screen=page){
+      await screen.click('#notificationsBtn');
+      await screen.click('#pushEnable');
+      await screen.getByText('Avisos activados en este dispositivo.').waitFor();
+      await screen.click('#notificationsClose');
+      return screen.evaluate(async()=>{
         const reg=await navigator.serviceWorker.ready;
         return (await reg.pushManager.getSubscription()).endpoint;
       });
     }
     const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
-    await page.addInitScript({content:read('tests/fixtures/device-push.js').toString()});
-    await page.goto(origin);
-    await page.locator('#shopList .shop-card').nth(1).waitFor();
+    async function book(screen){
+      await screen.locator('.shop-card').filter({hasText:'FILO Laboratorio'}).locator('.primary-button').click();
+      await screen.locator('#dialogDescription').filter({hasText:/Última tasa registrada/}).waitFor();
+      assert.match(await screen.locator('#serviceSelect option').first().textContent(),/aprox\. Bs\. 140[,.]00/);
+      await screen.fill('#dateInput',day);
+      await screen.dispatchEvent('#dateInput','change');
+      await screen.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+      await screen.selectOption('#timeSelect',{index:1});
+      await screen.click('#bookingForm button[type="submit"]');
+      await screen.getByText('¡Reserva confirmada!').waitFor();
+      await screen.click('#messageClose');
+    }
     await login('alice');
     await click('#accountClose');
     await page.evaluate(()=>window.testPush.permission='granted');
     const customerDevice=await enablePush();
-    await page.locator('.shop-card').filter({hasText:'FILO Laboratorio'}).locator('.primary-button').click();
-    await page.locator('#dialogDescription').filter({hasText:/Última tasa registrada/}).waitFor();
-    assert.match(await page.locator('#serviceSelect option').first().textContent(),/aprox\. Bs\. 140[,.]00/);
-    await page.fill('#dateInput',day);
-    await page.dispatchEvent('#dateInput','change');
-    await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
-    await page.selectOption('#timeSelect',{index:1});
-    await click('#bookingForm button[type="submit"]');
-    await page.getByText('¡Reserva confirmada!').waitFor();
+    await book(page);
     assert.equal(bookingWrites,1);
     assert.equal(bookingChecks,1);
-    await click('#messageClose');
     checkPush('customer');
     await logout();
     checkPush('empty');
@@ -163,8 +172,13 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
     await notice.getByRole('button',{name:'Marcar como leído'}).click();
     await notice.getByText(/^Leído/).waitFor();
     await click('#notificationsClose');
-    await logout();
     console.log(engine,'owner cancellation, customer receipt and read state passed');
+
+    const control=await openPhone();
+    await checkAccountSwitch({shared:page,control,login,logout,enablePush,book,routes});
+    await control.close();
+    checkPush('empty');
+    console.log(engine,'new confirmations isolated across two customers after shared-device sign-out');
 
     await login('admin');
     const prompt=page.waitForEvent('dialog');
