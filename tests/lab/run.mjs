@@ -69,6 +69,8 @@ try {
       CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
       $$ SELECT (auth.jwt()->>'sub')::uuid $$;`);
   db(schema);
+  db(read('private-access.sql'));
+  console.log('Private tables have RLS and no client table or column grants');
   console.log('FILO schema loaded into the temporary database');
   compose(['up','-d','rest']);
   try { test(wait + "\nawait ready('http://rest:3000/barbershops?select=id');"); }
