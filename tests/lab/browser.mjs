@@ -77,17 +77,24 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
       assert.equal(await page.inputValue('#authEmail'),'');
       await click('#accountClose');
     }
+    async function enablePush(){
+      await click('#notificationsBtn');
+      await click('#pushEnable');
+      await page.getByText('Avisos activados en este dispositivo.').waitFor();
+      await click('#notificationsClose');
+      return page.evaluate(async()=>{
+        const reg=await navigator.serviceWorker.ready;
+        return (await reg.pushManager.getSubscription()).endpoint;
+      });
+    }
     const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
     await page.addInitScript({content:read('tests/fixtures/device-push.js').toString()});
     await page.goto(origin);
     await page.locator('#shopList .shop-card').nth(1).waitFor();
     await login('alice');
     await click('#accountClose');
-    await click('#notificationsBtn');
     await page.evaluate(()=>window.testPush.permission='granted');
-    await click('#pushEnable');
-    await page.getByText('Avisos activados en este dispositivo.').waitFor();
-    await click('#notificationsClose');
+    const customerDevice=await enablePush();
     await page.locator('.shop-card').filter({hasText:'FILO Laboratorio'}).locator('.primary-button').click();
     await page.locator('#dialogDescription').filter({hasText:/Última tasa registrada/}).waitFor();
     assert.match(await page.locator('#serviceSelect option').first().textContent(),/aprox\. Bs\. 140[,.]00/);
@@ -100,14 +107,25 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
     assert.equal(bookingWrites,1);
     assert.equal(bookingChecks,1);
     await click('#messageClose');
-    checkPush(true);
+    checkPush('customer');
     await logout();
-    checkPush(false);
+    checkPush('empty');
     assert.equal(await page.evaluate(()=>window.testPush.revocations),1);
     console.log(engine,'simulated push device, real local queue, recipient and logout cleanup passed');
     console.log(engine,'lost booking response reconciled with one write and one read via real local SDK');
 
+    // The same browser now belongs to a different account. Its permission
+    // persists, but it must not inherit a device or a pending customer alert.
     await login('owner');
+    await click('#accountClose');
+    assert.equal(await page.evaluate(async()=>{
+      const reg=await navigator.serviceWorker.ready;
+      return await reg.pushManager.getSubscription()===null;
+    }),true);
+    checkPush('empty');
+    const ownerDevice=await enablePush();
+    assert.notEqual(ownerDevice,customerDevice);
+    await click(account);
     await click('#businessBtn');
     if(storage){
       await page.getByText('Imágenes del negocio',{exact:true}).click();
@@ -131,7 +149,11 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush}){
     await cancel.click();
     await page.locator('#businessStatus').getByText(/^0 citas/).waitFor();
     await click('#businessClose');
+    checkPush('owner');
     await logout();
+    checkPush('empty');
+    assert.equal(await page.evaluate(()=>window.testPush.revocations),2);
+    console.log(engine,'shared browser switched push recipient and removed both pending queues on logout');
 
     await login('alice');
     await click('#accountClose');

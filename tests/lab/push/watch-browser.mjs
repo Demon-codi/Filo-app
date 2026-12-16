@@ -86,9 +86,29 @@ export async function checkWatchBrowser({sdk,relay,password}){
       await verify();
       await page.locator('#remoteStop').click();
       await status.filter({hasText:/Suscripción desactivada/}).waitFor();
+
+      // Logging out must also stop a scheduled alert without pressing remoteStop.
+      await page.locator('#remoteStart').click();
+      await status.filter({hasText:/Aviso programado/}).waitFor();
+      assert.deepEqual(events,['pending']);
+      assert.equal(jobs.size,1);
       await page.locator('[data-view=account]').click();
       await page.locator('#logoutBtn').click();
       await page.locator('[data-demo=customer]').waitFor();
+      assert.deepEqual(events,['pending','cancelled']);
+      assert.equal(jobs.size,0);
+      await page.locator('[data-demo=owner]').click();
+      await page.locator('#logoutBtn').waitFor();
+      await page.locator('#accountClose').click();
+      await status.filter({hasText:/Puedes cancelar el aviso/}).waitFor();
+      assert.equal(await page.evaluate(async()=>{
+        const reg=await navigator.serviceWorker.ready;
+        return await reg.pushManager.getSubscription()===null;
+      }),true);
+      now+=60000;
+      for(const job of jobs)if(now>=job.due){jobs.delete(job);await job.fn();}
+      assert.deepEqual(events,['pending','cancelled']);
+      console.log(engine.name(),'logout cancelled scheduled alert before owner sign-in on shared device');
       assert.deepEqual(errors,[]);
       assert.equal(jobs.size,0);
       console.log(engine.name(),'consented booking and cancellation verified with real local notices and mock push');

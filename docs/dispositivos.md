@@ -73,6 +73,13 @@ El caso queda pendiente hasta recibir evidencia del teléfono. El botón de avis
 
 Cada activación cubre una única operación realizada en esa misma sesión. El servidor privado comprueba el aviso interno con los permisos del perfil que hizo el cambio. Una acción desde otro teléfono no activa esta prueba. La entrega del despachador alojado se evalúa por separado.
 
+### Cambio de perfil con envío pendiente en FILO Lab
+
+1. Usar la instalación privada con **Prueba de aviso remoto · v2**. En **Cuenta**, seleccionar **Probar como cliente** y cerrar el panel.
+2. Pulsar **Programar aviso en 30 s**. Si se indica que hay una suscripción anterior, pulsar **Desactivar** y volver a programar. Una vez programado el aviso, entrar de inmediato en **Cuenta** y cerrar sesión antes de que pasen 30 segundos. No pulsar **Desactivar** durante ese intervalo.
+3. Elegir **Probar como propietario**. Sin activar otro aviso, bloquear el teléfono un minuto. Comprobar que no aparece un aviso nuevo del cliente y que la cuenta activa es la del propietario al volver a FILO Lab. Cerrar sesión.
+4. Contrastar con el registro del laboratorio. Debe pasar de `pending` a `cancelled` antes del envío. Si el envío ya empezó, el ensayo es inconcluso. Registrar por separado la prueba de un evento nuevo para la cuenta anterior desde otro dispositivo.
+
 ### Pruebas de avisos en Android
 
 1. Con un Android autorizado por el titular, abrir el enlace privado en Chrome. Instalar **FILO Lab**, abrir el icono y comprobar el rótulo de datos ficticios. Si la sesión caducó, solicitar una sesión nueva. Evitar pruebas con cuentas reales.
@@ -105,6 +112,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Superada en el módulo aislado. Una cancelación confirmada por el servidor | Superada en el módulo aislado. Dos cancelaciones confirmadas por el servidor |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
+| Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Pendiente | Pendiente |
 | Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente de comprobar el cambio de cuenta |
 
 ### Instalación y notificaciones
