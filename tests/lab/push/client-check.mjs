@@ -34,7 +34,7 @@ async function openPhone(){
   authChange('INITIAL_SESSION',session);
   await visible();
   requests.length=0;
-  return {context,start,watch,result,mgr,requests,visible,removed:()=>removed,
+  return {context,start,watch,stop,result,mgr,requests,visible,removed:()=>removed,
     resume:()=>authChange('SIGNED_IN',session),
     logout:()=>{context.sessionUserId=null;authChange('SIGNED_OUT',null);}};
 }
@@ -111,3 +111,33 @@ for(const mode of ['matched','older','dismissed','unsupported','denied']){
   assert.match(phone.result.textContent,mode==='matched'?/encontró este aviso/:/No se pudo confirmar/);
   assert(!phone.result.textContent.includes(tag));
 }
+
+// A slow unsubscribe must not delay cancellation of the 30-second server timer.
+for(const outcome of ['cancelled','logout','limited','localError','pending']){
+  const phone=await openPhone();
+  let release,revocations=0;
+  const revoked=new Promise(resolve=>{release=resolve;});
+  phone.context.deviceSubscription=async()=>({unsubscribe:async()=>{
+    revocations++;
+    return revoked;
+  }});
+  phone.context.labFetch=async path=>{
+    phone.requests.push(path);
+    if(outcome==='limited')return new Response(null,{status:429});
+    return Response.json({state:outcome==='pending'?'pending':'cancelled'});
+  };
+  const stopping=phone.stop.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(phone.requests,['./remote/cancel']);
+  assert.equal(phone.stop.disabled,true);
+  if(outcome==='logout')phone.logout();
+  release(outcome!=='localError');
+  await stopping;
+  assert.equal(revocations,1);
+  assert.equal(phone.stop.disabled,false);
+  if(outcome==='logout')assert.match(phone.result.textContent,/Selecciona un perfil/);
+  else if(outcome==='limited'||outcome==='pending')assert.match(phone.result.textContent,/No se pudo confirmar/);
+  else if(outcome==='localError')assert.match(phone.result.textContent,/Ajustes/);
+  else assert.match(phone.result.textContent,/Envío cancelado y suscripción desactivada/);
+}
+console.log('Immediate lab cancellation, delayed unsubscribe, partial failures and logout passed');

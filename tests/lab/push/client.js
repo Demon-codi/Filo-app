@@ -121,15 +121,29 @@
  }
  stop.onclick=async()=>{
    if(busy)return;
-   ++revision;clearTimeout(timer);localIssue=false;
+   const current=++revision;
+   clearTimeout(timer);
+   localIssue=false;
    busy=true;
    display('Desactivando…');
-   let local=false,state;
+   // Do not spend the server's cancellation window waiting for the device.
+   const cancellation=sessionUserId?call('cancel').catch(()=>null):null;
+   let local=false;
    try{const sub=await deviceSubscription();local=!sub||await sub.unsubscribe();}catch{}
-   try{if(sessionUserId)state=await call('cancel');}catch{}
+   const state=await cancellation;
    busy=false;
-   display(!local?'Revisa los permisos en Ajustes.':!state?'Baja local realizada. No se pudo confirmar el estado del servidor.':
-     state==='cancelled'?'Envío cancelado y suscripción desactivada.':'Suscripción desactivada. Un envío ya iniciado podría llegar.');
+   if(current!==revision){display(sessionUserId?'ready':'idle');return;}
+   if(!local){
+     localIssue=true;
+     display(state==='cancelled'?'Envío cancelado. Revisa el permiso del teléfono en Ajustes.':
+       'No se pudo confirmar la baja. Revisa el permiso del teléfono en Ajustes.');
+   }else if(state==='cancelled'){
+     display('Envío cancelado y suscripción desactivada.');
+   }else if(['idle','accepted','sending','elapsed'].includes(state)){
+     display('Suscripción desactivada. Un envío ya iniciado podría llegar.');
+   }else{
+     display('Baja local realizada. No se pudo confirmar el estado del servidor.');
+   }
  };
  authClient.auth.onAuthStateChange((event,session)=>{
    // Returning from the OS permission prompt can re-announce this same session.
