@@ -40,6 +40,7 @@ try{
     kty:'EC',crv:'P-256',x:publicBytes.subarray(1,33).toString('base64url'),
     y:publicBytes.subarray(33).toString('base64url')
   }});
+  const tags=new Set();
   for(const endpoint of ['https://web.push.apple.com/fixture','https://fcm.googleapis.com/fcm/send/fixture',
     'https://fcm.googleapis.com/wp/send/synthetic:id_A-B']){
     const device=createECDH('prime256v1');
@@ -59,7 +60,12 @@ try{
     assert.ok(verify('sha256',Buffer.from(head+'.'+claims),{key:publicKey,dsaEncoding:'ieee-p1363'},Buffer.from(signature,'base64url')));
     assert.equal(JSON.parse(Buffer.from(claims,'base64url')).aud,new URL(endpoint).origin);
     const message=ece.decrypt(body,{version:'aes128gcm',privateKey:device,authSecret:keys.auth});
-    assert.deepEqual(JSON.parse(message),{title:'FILO Lab',body:'Aviso remoto de prueba',tag:'filo-lab-remote'});
+    const payload=JSON.parse(message);
+    assert.match(payload.tag,/^filo-lab-[a-f0-9]{32}$/);
+    assert.equal(result.tag,payload.tag);
+    assert(!tags.has(payload.tag));
+    tags.add(payload.tag);
+    assert.deepEqual(payload,{title:'FILO Lab',body:'Aviso remoto de prueba',tag:payload.tag});
   }
   const subscription={endpoint:'https://web.push.apple.com/fixture',
     keys:{p256dh:createECDH('prime256v1').generateKeys('base64url'),auth:randomBytes(16).toString('base64url')}};

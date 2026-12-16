@@ -42,6 +42,7 @@ export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,set
   }
   function cancel(token){
     const record=records.get(key(token));
+    if(record)delete record.tag;
     if(['pending','watching'].includes(record?.state))stop(record,'cancelled');
   }
   function schedule(record){
@@ -55,7 +56,8 @@ export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,set
       const subscription=record.subscription;
       record.subscription=null;
       try{
-        await send(subscription);
+        const sent=await send(subscription);
+        if(typeof sent?.tag==='string'&&/^filo-lab-[a-f0-9]{32}$/.test(sent.tag))record.tag=sent.tag;
         record.state='accepted';
       }catch(error){
         record.state=failure(error);
@@ -79,6 +81,8 @@ export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,set
     const id=key(token);
     const last=records.get(id);
     if(action==='cancel')cancel(token);
+    if(action==='state'&&last?.state==='accepted'&&last.tag)
+      return [200,{state:last.state,tag:last.tag}];
     if(action==='state'||action==='cancel')return [200,{state:last?.state||'idle'}];
     if(action!=='schedule'&&action!=='watch')return [404,{}];
     // Only one watch at a time, within the same six-attempt and rate limits.

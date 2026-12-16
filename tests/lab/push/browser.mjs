@@ -7,6 +7,7 @@ import {encrypt} from 'web-push';
 import ece from 'http_ece';
 import {deviceServer} from '../devices.mjs';
 import {scope} from '../device-assets.mjs';
+import {labNotification} from './delivery.mjs';
 import {captureEvents} from './replay.mjs';
 
 function receiver(){
@@ -101,9 +102,14 @@ export async function checkPushBrowser({sdk,compose}){
       assert.deepEqual(JSON.parse(data),payload);
       await target.receive(data,payload);
     }
+    // Two deliberate sends must coexist even when the first is still on the lock screen.
+    for(let i=0;i<2;i++){
+      const payload=labNotification();
+      await customer.receive(customer.open(customer.seal(payload)),payload);
+    }
     await customer.verify();
     await owner.verify();
-    console.log('Six local booking, cancellation and reminder notifications verified in two Chromium origins');
+    console.log('Six local events and two independent lab alerts verified in two Chromium origins');
   }finally{
     for(const server of servers){server.close();server.closeAllConnections();}
     await context?.close();

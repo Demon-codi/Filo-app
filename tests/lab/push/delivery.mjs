@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import https from 'node:https';
 import {setTimeout as wait} from 'node:timers/promises';
 import {HttpsProxyAgent} from 'https-proxy-agent';
@@ -51,12 +52,21 @@ async function transmit(details,proxy){
   }
 }
 
+// Keep account, device and appointment data out of the lock screen and notification tag.
+export function labNotification(){
+  return {title:'FILO Lab',body:'Aviso remoto de prueba',tag:'filo-lab-'+randomBytes(16).toString('hex')};
+}
+
 // A different signing key for each private lab. No live project settings or credentials.
 export function delivery(){
   const vapidDetails={subject:'https://github.com/Demon-codi/Filo-app',...generateVAPIDKeys()};
   const options={vapidDetails,TTL:60,urgency:'high',headers:{'User-Agent':'FILO-Lab/1.0'}};
   const proxy=process.env.HTTPS_PROXY||process.env.https_proxy;
-  const payload=JSON.stringify({title:'FILO Lab',body:'Aviso remoto de prueba',tag:'filo-lab-remote'});
-  return {publicKey:vapidDetails.publicKey,
-    send:subscription=>transmit(generateRequestDetails(subscription,payload,options),proxy)};
+  return {publicKey:vapidDetails.publicKey,async send(subscription){
+    // One tag per deliberate send. Reuse it across pre-transmission reconnects only.
+    const payload=labNotification();
+    const details=generateRequestDetails(subscription,JSON.stringify(payload),options);
+    const {statusCode}=await transmit(details,proxy);
+    return {statusCode,tag:payload.tag};
+  }};
 }

@@ -90,3 +90,24 @@ await phone.visible();
 assert.match(phone.result.textContent,/no pudo crear/);
 assert.deepEqual(phone.requests,['./remote/state']);
 console.log('Private push resume, logout and subscription diagnostics passed');
+
+// A device can retain an older notice or dismiss the latest one before returning.
+for(const mode of ['matched','older','dismissed','unsupported','denied']){
+  const phone=await openPhone();
+  const tag='filo-lab-'+'a'.repeat(32);
+  phone.context.labFetch=async path=>{
+    assert.equal(path,'./remote/state');
+    return Response.json({state:'accepted',tag});
+  };
+  phone.context.navigator.serviceWorker.getRegistration=async()=>({
+    scope,getNotifications:mode==='unsupported'?undefined:async options=>{
+      assert.equal(options.tag,tag);
+      if(mode==='denied')throw Error('private detail');
+      if(mode==='dismissed')return [];
+      return [{tag:mode==='matched'?tag:'older'}];
+    }
+  });
+  await phone.visible();
+  assert.match(phone.result.textContent,mode==='matched'?/encontró este aviso/:/No se pudo confirmar/);
+  assert(!phone.result.textContent.includes(tag));
+}

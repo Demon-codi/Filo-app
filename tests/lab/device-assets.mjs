@@ -14,7 +14,7 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
   const name='FILO Lab';
   if(publicKey)assert.ok(/^[A-Za-z0-9_-]{87}$/.test(publicKey));
   const remote=publicKey?`<section class="lab remote">
-    <strong>Prueba de aviso remoto</strong>
+    <strong>Prueba de aviso remoto · v2</strong>
     <p>Elige un perfil ficticio en Cuenta. El servidor enviará un aviso a este teléfono en 30 segundos mediante Apple o Google. La suscripción se usa en memoria y no se guarda en la base de datos.</p>
     <button id="remoteStart" type="button" disabled data-key="${publicKey}">Programar aviso en 30 s</button>
     <button id="remoteWatch" type="button" disabled>Avisarme al reservar o cancelar</button>
