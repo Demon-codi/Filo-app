@@ -130,14 +130,23 @@ try {
     }else{
       const {checkBrowser}=await import('./browser.mjs');
       // Only the host runner checks aggregate delivery state, without exposing rows to the page.
-      function checkPush(active){
-        const check=active ? `
-          SELECT count(*) = 1 AND bool_and(n.kind='confirmed' AND n.recipient_id=s.user_id
-            AND s.user_id=b.customer_id AND b.status='confirmed')
-          FROM filo_private.push_outbox o
-          JOIN public.notifications n ON n.id=o.notification_id
-          JOIN public.push_subscriptions s ON s.id=o.device_id
-          JOIN public.bookings b ON b.id=n.booking_id` : `
+      function checkPush(expected){
+        const target={
+          customer:"n.kind='confirmed' AND s.user_id=b.customer_id AND b.status='confirmed'",
+          owner:"n.kind='cancelled' AND s.user_id=shop.owner_id AND b.status='cancelled'"
+        }[expected];
+        if(!target&&expected!=='empty')throw Error('Unknown push checkpoint');
+        const check=target ? `
+          SELECT (SELECT count(*) FROM public.push_subscriptions)=1
+            AND (SELECT count(*) FROM filo_private.push_outbox)=1
+            AND EXISTS (
+              SELECT FROM filo_private.push_outbox o
+              JOIN public.notifications n ON n.id=o.notification_id
+              JOIN public.push_subscriptions s ON s.id=o.device_id
+              JOIN public.bookings b ON b.id=n.booking_id
+              JOIN public.barbershops shop ON shop.id=b.barbershop_id
+              WHERE n.recipient_id=s.user_id AND o.state='pending' AND o.attempts=0
+                AND ${target})` : `
           SELECT NOT EXISTS(SELECT FROM public.push_subscriptions)
             AND NOT EXISTS(SELECT FROM filo_private.push_outbox)`;
         db(`DO $$ BEGIN IF (${check}) IS NOT TRUE THEN
