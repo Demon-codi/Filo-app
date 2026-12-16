@@ -552,22 +552,59 @@ async function loadQueue(){
 $("#queueRefresh").onclick=loadQueue;
 
 let notificationRevision=0;
-async function loadNotifications(){
+const notificationsDialog=$("#notificationsDialog");
+function clearNotifications(){
+ notificationRevision++;
  setPushUser(null);
- const rev=++notificationRevision,out=$("#notificationsList"),status=$("#notificationsStatus");out.replaceChildren();status.textContent="Consultando…";
- try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==notificationRevision)return;if(ue||!u.user){status.textContent="Inicia sesión para consultar tus avisos.";return;}
+ $("#notificationsList").replaceChildren();
+ $("#notificationsStatus").textContent="";
+}
+async function loadNotifications(){
+ const session=sessionRevision;
+ setPushUser(null);
+ const rev=++notificationRevision;
+ const current=()=>rev===notificationRevision&&notificationsDialog.open;
+ const out=$("#notificationsList"),status=$("#notificationsStatus");out.replaceChildren();status.textContent="Consultando…";
+ try{const {data:u,error:ue}=await authClient.auth.getUser();if(!current())return;if(ue||!u.user){status.textContent="Inicia sesión para consultar tus avisos.";return;}
  setPushUser(u.user.id);
  const {data,error}=await authClient.from("notifications").select("id,kind,created_at,read_at,bookings(appointment_at,barbershops(name),services(name),barbers(name))").eq("recipient_id",u.user.id).order("created_at",{ascending:false}).limit(100);
- if(rev!==notificationRevision)return;if(error)throw error;status.textContent=data.length?"Últimos avisos":"No tienes notificaciones.";
+ if(!current())return;if(error)throw error;status.textContent=data.length?"Últimos avisos":"No tienes notificaciones.";
  const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"});
  for(const n of data){const card=document.createElement("article");card.style.cssText="display:grid;gap:8px;padding:14px;margin-bottom:10px;border:1px solid "+(n.read_at?"#333":"#d7ff45")+";border-radius:12px;background:#1c1c1c";
  const title=document.createElement("strong");title.textContent=({new_booking:"Nueva reserva confirmada",confirmed:"Reserva confirmada",cancelled:"Reserva cancelada",completed:"Servicio completado",appointment_reminder:"Recordatorio de cita",subscription_reminder:"Tu suscripción vence pronto"}[n.kind]||"Aviso");card.append(title);
  if(n.bookings){const detail=document.createElement("span");detail.textContent=[n.bookings.barbershops?.name,n.bookings.services?.name,n.bookings.barbers?.name].filter(Boolean).join(" · ");const date=document.createElement("span");date.textContent="Cita: "+fmt(n.bookings.appointment_at)+" (Venezuela)";card.append(detail,date);}
  const received=document.createElement("small");received.className="muted";received.textContent=(n.read_at?"Leído":"Nuevo")+" · "+fmt(n.created_at);card.append(received);
- if(!n.read_at){const b=document.createElement("button");b.type="button";b.className="primary-button";b.textContent="Marcar como leído";b.onclick=async()=>{b.disabled=true;try{const {data,error}=await authClient.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("recipient_id",u.user.id).select("id");if(error||data.length!==1)throw Error();await loadNotifications();refreshUnread();}catch{b.disabled=false;status.textContent="No se pudo marcar como leído.";}};card.append(b);}out.append(card);}
- }catch{if(rev===notificationRevision)status.textContent="No se pudieron consultar los avisos.";}
+ if(!n.read_at){
+  const b=document.createElement("button");
+  b.type="button";b.className="primary-button";b.textContent="Marcar como leído";
+  b.onclick=async()=>{
+   if(!current())return;
+   b.disabled=true;
+   try{
+    const {data,error}=await authClient.from("notifications").update({read_at:new Date().toISOString()})
+     .eq("id",n.id).eq("recipient_id",u.user.id).select("id");
+    if(error||data.length!==1)throw Error();
+    if(session!==sessionRevision)return;
+    refreshUnread();
+    if(current())await loadNotifications();
+   }catch{
+    if(!current())return;
+    b.disabled=false;status.textContent="No se pudo marcar como leído.";
+   }
+  };
+  card.append(b);
+ }
+ out.append(card);
+ }
+ }catch{if(current())status.textContent="No se pudieron consultar los avisos.";}
 }
-$("#notificationsBtn").onclick=()=>{pushStatus.textContent="";$("#notificationsDialog").showModal();loadNotifications();};$("#notificationsClose").onclick=()=>{$("#notificationsDialog").close();$("#notificationsList").replaceChildren();};$("#notificationsRefresh").onclick=loadNotifications;
+$("#notificationsBtn").onclick=()=>{pushStatus.textContent="";notificationsDialog.showModal();loadNotifications();};
+$("#notificationsClose").onclick=()=>notificationsDialog.close();
+notificationsDialog.addEventListener("close",()=>{
+ // The dialog may have reopened before the queued close event runs.
+ if(!notificationsDialog.open)clearNotifications();
+});
+$("#notificationsRefresh").onclick=loadNotifications;
 
 let unreadRevision=0;
 async function refreshUnread(){const rev=++unreadRevision,btn=$("#notificationsBtn");try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==unreadRevision)return;if(ue||!u.user){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");return;}const {count,error}=await authClient.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",u.user.id).is("read_at",null);if(rev!==unreadRevision)return;if(error)throw error;btn.textContent="🔔"+(count?" "+(count>99?"99+":count):"");btn.setAttribute("aria-label","Notificaciones: "+count+" sin leer");}catch{if(rev===unreadRevision){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");}}}

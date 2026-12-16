@@ -24,7 +24,9 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **Android · Reactivación y apertura · Superada en el módulo aislado de FILO Lab.** Después de las dos cancelaciones se programó un aviso de 30 segundos. El proveedor aceptó un envío. El titular confirmó que recibió un solo aviso y que FILO se abrió al tocarlo. El registro del servidor mide el tiempo hasta la aceptación del proveedor. La hora exacta de recepción en el teléfono se desconoce.
 
-Faltan la confirmación específica de recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la interrupción de un aviso pendiente en iPhone, la privacidad al cambiar de cuenta en ambos sistemas y la comprobación del despachador alojado.
+**iPhone · Detener un aviso pendiente · Superada en el módulo aislado de FILO Lab.** El titular confirmó que la prueba de desactivación tuvo éxito. La cola canceló el aviso 2,292 segundos después de programarlo, antes del plazo de 30 segundos. Durante el minuto de observación no se registró ningún envío al proveedor. Se probó con una sesión efímera sin acceso a Supabase.
+
+Faltan la confirmación específica de recepción y apertura al cancelar en Android, la apertura específica desde el aviso de cancelación en iPhone, la privacidad al cambiar de cuenta en ambos sistemas y la comprobación del despachador alojado.
 
 ## Preparación
 
@@ -100,7 +102,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Aviso remoto de FILO Lab | Recibir el aviso independiente de 30 segundos y abrir FILO al tocarlo | Superada al repetir | Superada al reactivar. Un solo aviso y apertura confirmados |
 | Creación en FILO Lab | Reservar, recibir el aviso vinculado y abrir FILO al tocarlo | Superada según el titular | Superada según el titular |
 | Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Repetición favorable en conjunto. Falta confirmar este aviso con la pantalla bloqueada |
-| Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Pendiente | Superada en el módulo aislado. Dos cancelaciones confirmadas por el servidor |
+| Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Superada en el módulo aislado. Una cancelación confirmada por el servidor | Superada en el módulo aislado. Dos cancelaciones confirmadas por el servidor |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
 | Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente de comprobar el cambio de cuenta |

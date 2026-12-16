@@ -32,6 +32,7 @@
 | [PR 24](https://github.com/Demon-codi/Filo-app/pull/24) · de9b71b | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49700062728), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49700062777) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49700061189) | Etiquetas independientes y comprobación local del aviso en FILO Lab v2 |
 | [PR 25](https://github.com/Demon-codi/Filo-app/pull/25) · 7b2ceb2 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49702000685), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49702000816) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49701997740) | Recuperación del acceso por el portal privado de FILO Lab |
 | [PR 26](https://github.com/Demon-codi/Filo-app/pull/26) · bf56fa8 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49758366853), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49758367041) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49758364323) | Cancelación del aviso en paralelo con la baja local de FILO Lab |
+| [PR 27](https://github.com/Demon-codi/Filo-app/pull/27) · 324f7d5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49761223235), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49761223445) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49761220395) | Registro de baja, reactivación y apertura en Android |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -204,6 +205,18 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 - El ensayo usó una sesión efímera sin acceso a Supabase. El entorno completo de Docker se quedó sin espacio al arrancar. Antes de volver a probar reservas, comprobar el espacio libre y levantar el laboratorio completo con el esquema y el SDK verificados. Las pruebas de este módulo no comprueban el envío automático de avisos de reservas.
 - **Reactivación superada.** Tras las dos bajas, el módulo registró una nueva programación y una aceptación del proveedor 30,602 s después. El titular confirmó que recibió un solo aviso y que al tocarlo se abrió FILO. La duración corresponde al intervalo entre la programación y la aceptación. Queda por probar la privacidad tras cambiar de cuenta.
 
+### Privacidad de la campana · 16 de diciembre de 2026
+
+- En Chromium se reprodujeron dos problemas. Una respuesta tardía volvía a insertar los detalles de una cita en el panel cerrado. Si se cambiaba de cuenta mientras se marcaba un aviso como leído, al terminar se consultaba de nuevo la lista de la cuenta nueva. En el ensayo no se observó que una cuenta viera avisos de otra.
+- La versión `455b66a` descarta las respuestas que ya no corresponden al panel abierto o a la sesión actual. Al cerrarse, el panel se vacía también si se usó el cierre nativo del navegador. Los filtros de destinatario e identificador siguen activos.
+- Chromium y WebKit pasaron los recorridos con el SDK simulado, incluido el cambio directo de propietario a administrador mientras seguía pendiente la actualización del aviso. Se comprobó la baja de la suscripción simulada y que el panel nuevo conserva sus propios avisos. Falta comprobar la entrega entre cuentas en teléfonos físicos con un emisor alojado.
+- En Chromium se probó localmente el cambio de caché v21 a v22 con el SDK externo bloqueado. Se conservaron los 11 recursos locales y la caché de otra aplicación. Con el servidor detenido se abrió la interfaz y apareció la advertencia de conexión.
+
+### iPhone · Cancelación de un envío pendiente · 16 de diciembre de 2026
+
+- **Superada según el titular.** El módulo aislado registró una programación para 30 segundos y su cancelación tras 2,292 s. Durante el minuto de observación no se registró un envío al proveedor. La baja antes del envío queda comprobada en Android y iPhone para este módulo.
+- El ensayo usó el cliente de la PR 26 y una sesión privada efímera. La prueba de la campana de la PWA v22 se ejecutó aparte, con perfiles simulados en Chromium y WebKit.
+
 ### Siguiente sesión
 
-Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Probar la cancelación del envío pendiente en iPhone. En Android ya se comprobaron la interrupción del envío y la reactivación en el módulo aislado. Registrar por separado la apertura desde la cancelación, la privacidad al cambiar de cuenta y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación, la privacidad al cambiar de cuenta y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
