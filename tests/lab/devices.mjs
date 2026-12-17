@@ -20,7 +20,8 @@ function bookingNotice(relay,token,response,method){
       path:'notifications?select=id&booking_id=eq.'+rows[0].id+'&kind=eq.'+kind+'&limit=1'});
     if(notice.status!==200)return false;
     const found=JSON.parse(notice.body);
-    return Array.isArray(found)&&found.length===1&&!!found[0].id;
+    if(!Array.isArray(found)||found.length!==1||!found[0].id)return false;
+    return {id:found[0].id,booking:rows[0].id,kind};
   }catch{return false;}
 }
 
@@ -41,7 +42,8 @@ function permitted(method,service,path,search,body){
 }
 
 export function deviceServer({sdk,relay,password,origin,push}){
-  const files=deviceAssets(sdk,randomBytes(8).toString('hex'),push?.publicKey);
+  const files=deviceAssets(sdk,randomBytes(8).toString('hex'),push?.publicKey,push?.paired);
+  const roles=new Map([['customer','alice'],push?.paired?['second','bob']:['owner','owner']]);
   const server=createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
     const finish=(status,body='')=>{res.writeHead(status);res.end(body);};
     res.setHeader('Cache-Control','no-store');
@@ -75,12 +77,12 @@ export function deviceServer({sdk,relay,password,origin,push}){
       const body=Buffer.concat(chunks);
       if(file==='login'&&method==='POST'){
         const role=body.toString();
-        if(role!=='customer'&&role!=='owner')return finish(403);
-        const customer=role==='customer';
+        const account=roles.get(role);
+        if(!account)return finish(403);
         const login=relay({service:'auth',method,path:'token?grant_type=password',
           headers:{'content-type':'application/json'},
-          body:json({email:(customer?'alice':'owner')+'@filo.example',
-            password:(customer?'renewed':'owner')+password})});
+          body:json({email:account+'@filo.example',
+            password:(account==='alice'?'renewed':account)+password})});
         if(login.status===429)return finish(429);
         if(login.status!==200)return finish(503);
         const {access_token,refresh_token}=JSON.parse(login.body);
@@ -91,7 +93,7 @@ export function deviceServer({sdk,relay,password,origin,push}){
       if(push&&method==='POST'&&/^remote\/(schedule|watch|cancel|state)$/.test(file)){
         if(!token?.startsWith('Bearer '))return finish(401);
         const session=relay({service:'auth',method:'GET',path:'user',headers:{authorization:token}});
-        if(session.status!==200||!['alice@filo.example','owner@filo.example'].includes(JSON.parse(session.body).email))return finish(403);
+        if(session.status!==200||![...roles.values()].some(name=>name+'@filo.example'===JSON.parse(session.body).email))return finish(403);
         const [status,result]=push.request(file.split('/')[1],token,body);
         res.setHeader('Content-Type','application/json');
         return finish(status,JSON.stringify(result));
@@ -128,7 +130,8 @@ export async function serveDevices(options){
     if(!preview)throw Error('Remote test requires the authenticated private preview');
     const {delivery}=await import('./push/delivery.mjs');
     const {pushQueue}=await import('./push/queue.mjs');
-    push=pushQueue({...delivery(),report:state=>console.info('FILO Lab push',state)});
+    const pair=process.env.FILO_LAB_PAIR==='1'?(await import('./push/pair.mjs')).pairRoutes(options):null;
+    push=pushQueue({...delivery(),pair,report:state=>console.info('FILO Lab push',state)});
   }
   const server=deviceServer({...options,origin,push});
   server.listen(3000,preview?'0.0.0.0':'127.0.0.1');

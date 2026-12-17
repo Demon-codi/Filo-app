@@ -25,7 +25,7 @@ try{
     assert.ok(!/https?:\/\/|sb_publishable_|internal-only/i.test(asset));
   }
   for(const [path,args] of [
-    ['login',{...post,body:'admin'}],
+    ['login',{...post,body:'admin'}],['login',{...post,body:'second'}],
     ['login',{...post,body:'owner',headers:{...headers,origin:'null'}}],
     ['login',{...post,body:'customer',headers:{...headers,origin:'https://different.example'}}],
     ['login',{...post,body:'customer',headers:{origin}}],

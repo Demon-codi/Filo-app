@@ -38,6 +38,7 @@ await import('./lab/device-policy.mjs');
 await import('./lab/push/check.mjs');
 await import('./lab/push/client-check.mjs');
 await import('./lab/push/watch-check.mjs');
+await import('./lab/push/pair-check.mjs');
 await import('./lab/push/replay-check.mjs');
 await checkWorkerCache(workerScript);
 await checkWorkerNotifications(workerScript);

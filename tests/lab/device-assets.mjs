@@ -6,7 +6,7 @@ const source=name=>read(name).toString();
 export const scope='/filo-lab/';
 
 // Build in memory only. Never serve the checkout, credentials or a production fallback.
-export function deviceAssets(sdk,sessionKey,publicKey) {
+export function deviceAssets(sdk,sessionKey,publicKey,paired=false) {
   const files=new Map();
   const worker=source('sw.js');
   const assets=JSON.parse(worker.match(/const ASSETS=(\[[^;]+\]);/)[1]);
@@ -14,9 +14,10 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
   const name='FILO Lab';
   if(publicKey)assert.ok(/^[A-Za-z0-9_-]{87}$/.test(publicKey));
   const remote=publicKey?`<section class="lab remote">
-    <strong>Prueba de aviso remoto · v2</strong>
+    <strong>${paired?'Dos teléfonos · Clientes A y B':'Prueba de aviso remoto · v2'}</strong>
     <p>Elige un perfil ficticio en Cuenta. El servidor enviará un aviso a este teléfono en 30 segundos mediante Apple o Google. La suscripción se usa en memoria y no se guarda en la base de datos.</p>
-    <button id="remoteStart" type="button" disabled data-key="${publicKey}">Programar aviso en 30 s</button>
+    ${paired?'<p>Activa los avisos de A en ambos teléfonos. En uno, cierra sesión y activa B. Reserva con A y espera su aviso antes de reservar con B.</p>':''}
+    <button id="remoteStart" type="button" ${paired?'hidden ':''}disabled data-key="${publicKey}">Programar aviso en 30 s</button>
     <button id="remoteWatch" type="button" disabled>Avisarme al reservar o cancelar</button>
     <p>Esta opción espera hasta 3 minutos. Tu próxima reserva o cancelación en esta sesión activa un solo aviso 30 segundos después. Desactivar detiene la prueba.</p>
     <button id="remoteStop" type="button">Desactivar</button>
@@ -28,11 +29,11 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
     .replace('TU ESTILO. TU TIEMPO.', 'LABORATORIO · DATOS FICTICIOS')
     .replace('<form id="authForm">',`<form id="authForm">
       <p>Elige un perfil ficticio. No ingreses información personal.</p>
-      <button class="primary-button" type="button" data-demo="customer">Probar como cliente</button>
-      <button class="primary-button" type="button" data-demo="owner">Probar como propietario</button>`)
+      <button class="primary-button" type="button" data-demo="customer">Probar como cliente${paired?" A":""}</button>
+      <button class="primary-button" type="button" data-demo="${paired?"second":"owner"}">Probar como ${paired?"cliente B":"propietario"}</button>`)
     .replace('<main>',`<main>${remote}<section class="lab">
       <strong>FILO Lab · Prueba privada</strong>
-      <p>En Cuenta elige un perfil de prueba. Reserva en FILO Laboratorio para una fecha próxima. En FILO Business consulta esa fecha para cancelar la cita.</p>
+      <p>En Cuenta elige un perfil de prueba. Reserva en FILO Laboratorio para una fecha próxima.${paired?'':' En FILO Business consulta esa fecha para cancelar la cita.'}</p>
       <button type="button" id="localAlert">Probar aviso local</button>
       <p id="localResult" role="status">Solo en este dispositivo. Sin envío push.</p>
     </section>`);
@@ -51,7 +52,7 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
   }
   const sw=worker.replace(/const SDK="[^"]+";/,'const SDK=new URL("./sdk.js",self.registration.scope).href;')
     .replaceAll('filo-pwa-',publicKey?'filo-device-lab-remote-':'filo-device-lab-');
-  assert.ok(html.includes('data-demo="owner"') && html.includes('id="localAlert"'));
+  assert.ok(html.includes(paired?'data-demo="second"':'data-demo="owner"') && html.includes('id="localAlert"'));
   assert.ok(app.includes('global:{fetch:labFetch}') && app.includes('const FILO_PUSH_PUBLIC_KEY="";'));
   assert.ok(!/https?:\/\/|sb_publishable_/i.test(html+sw+app),'External reference in device build');
   files.set('index.html',html);
@@ -63,7 +64,8 @@ export function deviceAssets(sdk,sessionKey,publicKey) {
   files.set('styles.css',source('styles.css')+`
     #accountStatus a{display:block;text-align:center;margin-top:12px}
     .lab button{border-radius:12px;background:#222;color:#fff;border:1px solid #555;font:inherit}
-    #remoteStart:enabled{background:#d7ff45;color:#090909;font-weight:700}
+    #remoteStart[hidden]{display:none}
+    #remoteStart:enabled,#remoteStart[hidden]+#remoteWatch:enabled{background:#d7ff45;color:#090909;font-weight:700}
     #remoteStart:disabled{opacity:.6}
     .lab{padding:16px;margin:14px 12px;border:1px solid #555;border-radius:16px;line-height:1.45}
     .lab strong{color:#d5ff47}.lab p{margin:8px 0}.lab button{min-height:44px;padding:10px}
