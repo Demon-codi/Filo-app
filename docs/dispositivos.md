@@ -116,7 +116,9 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Superada en el módulo aislado. Una cancelación confirmada por el servidor | Superada en el módulo aislado. Dos cancelaciones confirmadas por el servidor |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Separación de Mis citas en FILO Lab | Comparar las tres reservas nuevas de dos clientes para el mismo día | Superada. A vio sus dos reservas y ninguna de B | Superada. B vio su reserva y ninguna de A |
-| Privacidad | Revisar vista previa bloqueada. Leer un aviso afecta solo al destinatario correcto | Pendiente | Pendiente |
+| Campana en FILO Lab | Cada perfil ve únicamente sus confirmaciones del día de prueba | Superada. A vio dos confirmaciones propias | Superada. B vio una confirmación propia |
+| Lectura por perfil en FILO Lab | Marcar la confirmación de B como leída y actualizar la campana de A | Superada. Los dos avisos de A siguieron como «Nuevo» | Superada. El aviso de B cambió a «Leído» |
+| Privacidad en pantalla bloqueada | Revisar el contenido visible en la vista previa del aviso | Pendiente | Pendiente |
 | Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Superada según el titular. Cancelación registrada | Superada según el titular. Segunda cancelación registrada |
 | Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |
 

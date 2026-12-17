@@ -40,6 +40,7 @@
 | [PR 32](https://github.com/Demon-codi/Filo-app/pull/32) · 007acab | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49937256655), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49937256466) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49937254543) | Dispositivo compartido, avisos nuevos y permisos internos |
 | [PR 33](https://github.com/Demon-codi/Filo-app/pull/33) · 0e9fdbc | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50019307556), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50019307753) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50019304602) | Dos clientes, dos teléfonos y comprobación de destinos en la cola local |
 | [PR 34](https://github.com/Demon-codi/Filo-app/pull/34) · 70e03ad | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50057155594), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50057155207) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50057153838) | Reserva de B en Android y límite de activaciones de avisos |
+| [PR 35](https://github.com/Demon-codi/Filo-app/pull/35) · 5b69ef6 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50062897043), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50062897303) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50062895471) | Separación de Mis citas en dos teléfonos |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -265,6 +266,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 **Superada para las reservas observadas en FILO Lab** sobre `0e9fdbc`. Se compararon las dos capturas del titular con los registros ficticios. En el iPhone se veían las dos reservas confirmadas de A para el día de prueba. En Android se veía la única reserva confirmada de B para ese día. Ninguna de las tres aparecía en el teléfono del otro cliente. Las citas precargadas del día siguiente también coincidían con cada perfil.
 
 El resultado corresponde a la vista **Mis citas**. Siguen pendientes la entrega de avisos entre teléfonos tras cambiar de cuenta y la prueba del despachador alojado. Se conserva únicamente este resumen.
+
+### Campana y lectura por perfil · 17 de diciembre de 2026, hora de Venezuela
+
+**Superada en FILO Lab sobre `0e9fdbc` para las tres confirmaciones observadas.** Las capturas previas mostraron las dos confirmaciones de A en iPhone y la de B en Android. El titular marcó la de B como leída y confirmó que, al actualizar en el iPhone, las dos de A seguían como nuevas. La captura posterior de Android mostró la de B como leída. Dos consultas de solo lectura al laboratorio, antes y después, confirmaron que solo cambió la de B y que los tres destinatarios coincidían con los titulares de las citas.
+
+En `878342a` pasaron las pruebas de navegador en Chromium y WebKit. Con el SDK simulado, la respuesta al marcar un aviso llegó después de cambiar de perfil. Se verificaron el contador, las etiquetas y los botones al actualizar el segundo perfil y al volver al primero. El ensayo físico cubrió la campana interna. La entrega push y la privacidad de la pantalla bloqueada siguen pendientes.
 
 ### Siguiente sesión
 
