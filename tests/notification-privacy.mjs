@@ -20,23 +20,37 @@ export async function checkNotificationPrivacy(page){
     };
     let delay,reads=0;
     const filters=[];
+    const now=new Date().toISOString();
+    const notices=['owner-test','admin-test','admin-test'].map((recipient_id,i)=>({
+      id:'notice-'+i,recipient_id,kind:'confirmed',created_at:now,read_at:null,
+      bookings:{appointment_at:now,barbershops:{name:recipient_id}}
+    }));
+    const inbox=async()=>{
+      await refreshUnread();
+      return {
+        badge:document.querySelector('#notificationsBtn').getAttribute('aria-label'),
+        states:Array.from(list.querySelectorAll('article small'),el=>el.textContent.split(' · ')[0]),
+        buttons:list.querySelectorAll('button').length
+      };
+    };
     authClient.from=function(table){
       const query=original.call(this,table);
       if(table!=='notifications')return query;
-      let write=false,head=false,recipient;
+      let write,head=false;
+      const where={};
       query.select=(_,options)=>{head=options?.head;return query;};
-      query.eq=(name,value)=>{
-        if(name==='recipient_id')recipient=value;
+      query.is=query.eq=(name,value)=>{
+        where[name]=value;
         if(write)filters.push([name,value]);
         return query;
       };
-      query.update=()=>{write=true;return query;};
+      query.update=values=>{write=values;return query;};
       query.then=resolve=>{
-        if(head)return resolve({count:0});
-        if(!write)reads++;
-        const row={id:'notice-'+recipient,kind:'confirmed',created_at:new Date().toISOString(),
-          bookings:{appointment_at:new Date().toISOString(),barbershops:{name:recipient}}};
-        const response={data:[row]};
+        const rows=notices.filter(row=>Object.entries(where).every(([k,v])=>row[k]===v));
+        if(head)return resolve({count:rows.length});
+        if(write)rows.forEach(row=>Object.assign(row,write));
+        else reads++;
+        const response={data:rows};
         if(delay){delay.started();return delay.pending.then(()=>resolve(response));}
         resolve(response);
       };
@@ -55,6 +69,7 @@ export async function checkNotificationPrivacy(page){
       delay=null;
       dialog.showModal();
       await loadNotifications();
+      const initial=await inbox();
       const ownerVisible=list.textContent.includes('owner-test');
       const reg=await navigator.serviceWorker.ready;
       await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:new Uint8Array(65)});
@@ -73,10 +88,17 @@ export async function checkNotificationPrivacy(page){
       const extraReads=reads-before;
       const nextVisible=list.textContent.includes('admin-test')&&!list.textContent.includes('owner-test');
       const revoked=await reg.pushManager.getSubscription()===null;
+      // Refresh the second inbox after the delayed receipt, then return to the first.
+      await document.querySelector('#notificationsRefresh').onclick();
+      const other=await inbox();
+      await signIn('owner@example.com');
+      dialog.showModal();
+      await loadNotifications();
+      const originalInbox=await inbox();
       const closeEvent=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
       dialog.close();
       await closeEvent;
-      return {hiddenText,ownerVisible,filters,closed,extraReads,nextVisible,revoked,
+      return {hiddenText,ownerVisible,filters,closed,extraReads,nextVisible,revoked,initial,other,originalInbox,
         afterClose:list.textContent+status.textContent};
     }finally{
       authClient.from=original;
@@ -84,7 +106,10 @@ export async function checkNotificationPrivacy(page){
     }
   });
   assert.deepEqual(result,{hiddenText:'',ownerVisible:true,
-    filters:[['id','notice-owner-test'],['recipient_id','owner-test']],closed:true,extraReads:0,
+    initial:{badge:'Notificaciones: 1 sin leer',states:['Nuevo'],buttons:1},
+    other:{badge:'Notificaciones: 2 sin leer',states:['Nuevo','Nuevo'],buttons:2},
+    originalInbox:{badge:'Notificaciones: 0 sin leer',states:['Leído'],buttons:0},
+    filters:[['id','notice-0'],['recipient_id','owner-test']],closed:true,extraReads:0,
     nextVisible:true,revoked:true,afterClose:''});
-  console.log('Notification privacy on close and direct account change passed');
+  console.log('Notification privacy, unread counts and read receipts across account changes passed');
 }
