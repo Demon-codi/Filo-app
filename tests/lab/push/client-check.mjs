@@ -74,6 +74,41 @@ for(const [state,expected] of [['rejected',/solicitud/],['tooLarge',/tamaño/]])
   assert.doesNotMatch(phone.result.textContent,/private detail/);
   assert.equal(phone.watch.disabled,false);
 }
+// The limit spans sessions. A sixth activation can still send or be cancelled.
+for(const state of ['idle','watching','pending','accepted','elapsed']){
+  const phone=await openPhone();
+  phone.context.labFetch=async()=>Response.json({state,exhausted:true});
+  await phone.visible();
+  assert.equal(phone.watch.disabled,true);
+  assert.equal(phone.start.disabled,true);
+  assert.equal(phone.stop.disabled,false);
+  const message=phone.result.textContent;
+  if(['watching','pending'].includes(state))assert.doesNotMatch(message,/agotaron/);
+  else assert.match(message,/agotaron.*seguir reservando/);
+  if(state==='accepted')assert.match(message,/proveedor aceptó/);
+}
+{
+  const phone=await openPhone();
+  let attempts=0;
+  phone.context.labFetch=async()=>{
+    attempts++;
+    return Response.json({state:'exhausted'},{status:429});
+  };
+  await phone.watch.onclick();
+  assert.match(phone.result.textContent,/agotaron.*seguir reservando/);
+  await phone.start.onclick();
+  assert.equal(attempts,1);
+}
+{
+  const phone=await openPhone();
+  phone.context.labFetch=async path=>path.endsWith('/watch')
+    ?Response.json({state:'busy'},{status:429}):Response.json({state:'idle',exhausted:true});
+  await phone.watch.onclick();
+  assert.match(phone.result.textContent,/Espera/);
+  await phone.visible();
+  assert.match(phone.result.textContent,/agotaron/);
+  assert.equal(phone.watch.disabled,true);
+}
 const armed=await openPhone();
 armed.context.labFetch=async path=>{
   assert.equal(path,'./remote/watch');

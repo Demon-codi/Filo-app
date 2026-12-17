@@ -14,7 +14,8 @@
   onDevice:'El navegador encontró este aviso en el teléfono. Revisa el panel de notificaciones de FILO Lab.',
   cancelled:'Se canceló el envío pendiente.',
   expired:'La suscripción venció. Pulsa Desactivar y vuelve a probar.',
-  busy:'Espera a que termine la prueba activa. El límite es de seis intentos por laboratorio.',
+  busy:'Espera a que termine la prueba activa antes de volver a activar los avisos.',
+  exhausted:'Se agotaron las seis activaciones de avisos de este laboratorio. Puedes seguir reservando. Para probar más avisos se necesita una nueva sesión de FILO Lab.',
   invalid:'El laboratorio no reconoció la suscripción del teléfono.',
   session:'La sesión de prueba no se pudo verificar. Revisa Cuenta.',
   inactive:'FILO Lab aún no está activo para recibir avisos. Vuelve a abrirlo con conexión.',
@@ -30,10 +31,15 @@
   unavailable:'El servicio de avisos no estaba disponible. No se reintentará automáticamente.',
   failed:'El servidor no pudo enviar el aviso. No se reintentará automáticamente.'
  };
- let busy=false,revision=0,timer,activeToken,localIssue;
+ let exhausted=false,busy=false,revision=0,timer,activeToken,localIssue;
  function display(state){
+   const active=['watching','pending','sending'].includes(state);
    result.textContent=messages[state]||state;
-   watch.disabled=start.disabled=busy||!sessionUserId||['watching','pending','sending'].includes(state);
+   if(exhausted&&sessionUserId&&!busy&&!active&&state!=='exhausted'){
+     if(state==='ready')result.textContent=messages.exhausted;
+     else result.textContent+=' '+messages.exhausted;
+   }
+   watch.disabled=start.disabled=busy||!sessionUserId||active||exhausted;
    stop.disabled=busy;
  }
  async function call(action,body){
@@ -47,9 +53,15 @@
      if(action==='cancel')throw Error();
      return 'session';
    }
-   if(response.status===429)return 'busy';
+   if(response.status===429){
+     const failure=await response.json().catch(()=>null);
+     if(failure?.state!=='exhausted')return 'busy';
+     exhausted=true;
+     return 'exhausted';
+   }
    if(!response.ok)throw Error();
-   const {state,tag}=await response.json();
+   const {state,tag,exhausted:atLimit}=await response.json();
+   if(atLimit===true)exhausted=true;
    if(action==='state'&&state==='accepted'&&typeof tag==='string'&&/^filo-lab-[a-f0-9]{32}$/.test(tag)){
      try{
        const reg=await navigator.serviceWorker.getRegistration('./');
@@ -69,7 +81,7 @@
      const state=await call('state');
      if(current!==revision)return;
      // A failed subscription never reaches the queue. Keep its explanation on resume.
-     if(localIssue&&!['watching','pending','sending'].includes(state))return;
+     if(localIssue&&!exhausted&&!['watching','pending','sending'].includes(state))return;
      localIssue=false;
      display(state==='idle'?'ready':state);
      clearTimeout(timer);
@@ -79,7 +91,7 @@
  start.onclick=()=>begin('schedule');
  watch.onclick=()=>begin('watch');
  async function begin(action){
-   if(busy||!sessionUserId)return;
+   if(busy||!sessionUserId||exhausted)return;
    const current=++revision;
    busy=true;
    display('Preparando el aviso…');

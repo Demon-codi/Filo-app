@@ -95,14 +95,18 @@ export function pushQueue({publicKey,send,pair,report=()=>{}},clock={now:Date.no
     const id=key(token);
     const last=records.get(id);
     if(action==='cancel')cancel(token);
-    if(action==='state'&&last?.state==='accepted'&&last.tag)
-      return [200,{state:last.state,tag:last.tag}];
-    if(action==='state'||action==='cancel')return [200,{state:last?.state||'idle'}];
+    if(action==='state'||action==='cancel'){
+      const result={state:last?.state||'idle'};
+      if(action==='state'&&last?.state==='accepted'&&last.tag)result.tag=last.tag;
+      if(!remaining)result.exhausted=true;
+      return [200,result];
+    }
     if(action!=='schedule'&&action!=='watch')return [404,{}];
     if(pair&&action!=='watch')return [403,{}];
+    if(!remaining)return [429,{state:'exhausted'}];
     const active=[...records.values()];
     if((!pair&&active.some(r=>r.state==='watching'))||['watching','pending','sending'].includes(last?.state)
-      ||clock.now()<next||!remaining)return [429,{state:'busy'}];
+      ||clock.now()<next)return [429,{state:'busy'}];
     let subscription;
     try{subscription=parseSubscription(body);}catch{return [400,{state:'invalid'}];}
     const record={subscription};

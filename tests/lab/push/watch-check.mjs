@@ -44,7 +44,9 @@ try{
   const book=(token='a')=>call('rest/v1/bookings',token);
   assert.equal((await arm()).status,202);
   assert.equal(await state(),'watching');
-  assert.equal((await arm()).status,429);
+  const busy=await arm();
+  assert.equal(busy.status,429);
+  assert.deepEqual(await busy.json(),{state:'busy'});
   await book('b');
   conflict=true;
   assert.equal((await book()).status,409);
@@ -85,7 +87,12 @@ try{
   await book();
   await advance(180000);
   assert.equal(await state(),'cancelled');
-  assert.equal((await arm()).status,429);
+  const exhausted=await arm();
+  assert.equal(exhausted.status,429);
+  assert.deepEqual(await exhausted.json(),{state:'exhausted'});
+  assert.deepEqual(await (await call('remote/state')).json(),{state:'cancelled',exhausted:true});
+  assert.deepEqual(await (await call('remote/state','b')).json(),{state:'idle',exhausted:true});
+  assert.equal((await book('b')).status,200);
   assert.equal(sent.length,2);
   assert.equal(jobs.size,0);
   console.log('One-shot booking consent, privacy, conflict, expiry and logout checks passed');

@@ -136,6 +136,8 @@ En una sesión de pruebas con autocompletado desactivado, escribir valores ficti
 
 ### Evento nuevo tras cambiar de cuenta
 
+Cada pulsación aceptada consume una de las seis activaciones compartidas, aunque después se cancele o caduque. Si se agotan, se puede seguir reservando y consultar **Mis citas**. Para continuar con avisos hace falta iniciar otro laboratorio. No repetir una reserva para intentar recibir su aviso.
+
 Usar dos teléfonos del titular y el [modo privado de dos clientes](../tests/lab/README.md#dos-clientes-en-dos-teléfonos). Abrir la aplicación instalada con conexión y comprobar el encabezado **Dos teléfonos · Clientes A y B**. Si aparece una suscripción anterior, pulsar **Desactivar** antes de activar el nuevo ensayo. En este modo, activar significa pulsar **Avisarme al reservar o cancelar** y esperar **Prueba activa**.
 
 1. Activar avisos de la cuenta ficticia A en ambos teléfonos. En el teléfono compartido, cerrar la sesión de A, entrar con la cuenta ficticia B y activar sus avisos. Mantener la cuenta A en el segundo teléfono.
