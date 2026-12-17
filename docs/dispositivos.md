@@ -120,6 +120,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Lectura por perfil en FILO Lab | Marcar la confirmación de B como leída y actualizar la campana de A | Superada. Los dos avisos de A siguieron como «Nuevo» | Superada. El aviso de B cambió a «Leído» |
 | Privacidad en pantalla bloqueada | Revisar el contenido visible en la vista previa del aviso | Pendiente | Pendiente |
 | Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Superada según el titular. Cancelación registrada | Superada según el titular. Segunda cancelación registrada |
+| Avisos nuevos tras cambiar de cliente en FILO Lab | Pasar de A a B en el teléfono compartido. Comprobar que solo el otro reciba el aviso de A y que el compartido reciba el de B | Pendiente como teléfono compartido. Recibió el aviso de control de A | Superada como teléfono compartido. No recibió el aviso de A y el titular confirmó el control de B |
 | Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |
 
 ### Instalación y notificaciones
@@ -147,7 +148,7 @@ Usar dos teléfonos del titular y el [modo privado de dos clientes](../tests/lab
 2. Con el teléfono compartido bloqueado, crear desde el segundo una reserva de A en una barbería ajena a B. Usar dos clientes distintos para que B tampoco sea destinatario como propietario.
 3. Verificar la confirmación en la campana de A y la recepción del aviso en el segundo teléfono. Revisar que el aviso de A no aparezca en el teléfono compartido ni en la campana de B. Sin cerrar la sesión de A, esperar al menos 30 segundos desde la confirmación y reservar otro turno con B. Comprobar un solo aviso en B y ninguno nuevo en A. Cada activación dura tres minutos. Si caduca antes de reservar, volver a activarla.
 4. Si falla la entrega de control a A o a B, registrar el resultado como inconcluso. Si B recibe información de A, detener el piloto y documentar el incidente sin datos personales.
-5. Desactivar y cerrar ambas sesiones. Para comprobar el otro sistema como teléfono compartido, invertir los papeles en un segundo ensayo. Registrar por separado la prueba del despachador alojado, que requiere un entorno de pruebas independiente.
+5. Desactivar y cerrar ambas sesiones. Para comprobar el otro sistema como teléfono compartido, invertir los papeles en un segundo ensayo. Antes de empezar, comprobar que queden al menos tres activaciones. Si quedan menos, iniciar el ensayo en una nueva sesión del laboratorio. Registrar por separado la prueba del despachador alojado, que requiere un entorno de pruebas independiente.
 
 ## Evidencia y decisión
 
