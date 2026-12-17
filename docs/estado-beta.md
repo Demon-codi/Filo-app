@@ -39,6 +39,7 @@
 | [PR 31](https://github.com/Demon-codi/Filo-app/pull/31) · 8e4fb4d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49930662068), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49930662128) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49930660359) | Segundo ensayo físico con aviso pendiente y protocolo entre teléfonos |
 | [PR 32](https://github.com/Demon-codi/Filo-app/pull/32) · 007acab | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49937256655), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49937256466) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49937254543) | Dispositivo compartido, avisos nuevos y permisos internos |
 | [PR 33](https://github.com/Demon-codi/Filo-app/pull/33) · 0e9fdbc | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50019307556), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50019307753) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50019304602) | Dos clientes, dos teléfonos y comprobación de destinos en la cola local |
+| [PR 34](https://github.com/Demon-codi/Filo-app/pull/34) · 70e03ad | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50057155594), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50057155207) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50057153838) | Reserva de B en Android y límite de activaciones de avisos |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -255,10 +256,16 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 ### Reserva de B desde Android · 17 de diciembre de 2026, hora de Venezuela
 
-- En FILO Lab sobre `0e9fdbc`, el titular confirmó que pudo reservar desde Android. Una lectura del laboratorio verificó una sola cita confirmada para el turno elegido por B y una sola confirmación interna para B. Queda por comprobar en pantalla la separación de las agendas.
+- En FILO Lab sobre `0e9fdbc`, el titular confirmó que pudo reservar desde Android. Una lectura del laboratorio verificó una sola cita confirmada para el turno elegido por B y una sola confirmación interna para B.
 - El laboratorio había agotado las seis activaciones de avisos. B reservó sin envío remoto. Hubo una aceptación previa del proveedor durante el ensayo, insuficiente para acreditar la recepción física o la privacidad entre teléfonos.
 - En `b60e331` se distingue el límite agotado de una espera temporal. Se conserva el resultado del aviso y se impiden nuevas activaciones sin bloquear la reserva ni la baja. Se verificaron los dos estados, la reanudación y el acceso a reservas con pruebas locales. La sesión ya iniciada conserva la versión anterior hasta su cierre.
 
+### Separación de Mis citas en dos teléfonos · 17 de diciembre de 2026, hora de Venezuela
+
+**Superada para las reservas observadas en FILO Lab** sobre `0e9fdbc`. Se compararon las dos capturas del titular con los registros ficticios. En el iPhone se veían las dos reservas confirmadas de A para el día de prueba. En Android se veía la única reserva confirmada de B para ese día. Ninguna de las tres aparecía en el teléfono del otro cliente. Las citas precargadas del día siguiente también coincidían con cada perfil.
+
+El resultado corresponde a la vista **Mis citas**. Siguen pendientes la entrega de avisos entre teléfonos tras cambiar de cuenta y la prueba del despachador alojado. Se conserva únicamente este resumen.
+
 ### Siguiente sesión
 
-Comprobar primero en **Mis citas** que B vea su reserva y ninguna de A. En un laboratorio nuevo, probar un [evento nuevo tras cambiar de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta) en el modo privado de dos teléfonos y registrar por separado cada sistema como teléfono compartido. Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+En un laboratorio nuevo, probar un [evento nuevo tras cambiar de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta) en el modo privado de dos teléfonos y registrar por separado cada sistema como teléfono compartido. Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
