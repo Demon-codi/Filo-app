@@ -136,12 +136,13 @@ En una sesión de pruebas con autocompletado desactivado, escribir valores ficti
 
 ### Evento nuevo tras cambiar de cuenta
 
-Usar un entorno aislado con envío automático operativo y dos teléfonos. El temporizador voluntario de FILO Lab solo prueba la cancelación de un envío ya programado.
+Usar dos teléfonos del titular y el [modo privado de dos clientes](../tests/lab/README.md#dos-clientes-en-dos-teléfonos). Abrir la aplicación instalada con conexión y comprobar el encabezado **Dos teléfonos · Clientes A y B**. Si aparece una suscripción anterior, pulsar **Desactivar** antes de activar el nuevo ensayo. En este modo, activar significa pulsar **Avisarme al reservar o cancelar** y esperar **Prueba activa**.
 
 1. Activar avisos de la cuenta ficticia A en ambos teléfonos. En el teléfono compartido, cerrar la sesión de A, entrar con la cuenta ficticia B y activar sus avisos. Mantener la cuenta A en el segundo teléfono.
 2. Con el teléfono compartido bloqueado, crear desde el segundo una reserva de A en una barbería ajena a B. Usar dos clientes distintos para que B tampoco sea destinatario como propietario.
-3. Verificar la confirmación en la campana de A y la recepción del aviso en el segundo teléfono. Revisar que el aviso de A no aparezca en el teléfono compartido ni en la campana de B. Comprobar también que B pueda recibir un aviso propio.
+3. Verificar la confirmación en la campana de A y la recepción del aviso en el segundo teléfono. Revisar que el aviso de A no aparezca en el teléfono compartido ni en la campana de B. Sin cerrar la sesión de A, esperar al menos 30 segundos desde la confirmación y reservar otro turno con B. Comprobar un solo aviso en B y ninguno nuevo en A. Cada activación dura tres minutos. Si caduca antes de reservar, volver a activarla.
 4. Si falla la entrega de control a A o a B, registrar el resultado como inconcluso. Si B recibe información de A, detener el piloto y documentar el incidente sin datos personales.
+5. Desactivar y cerrar ambas sesiones. Para comprobar el otro sistema como teléfono compartido, invertir los papeles en un segundo ensayo. Registrar por separado la prueba del despachador alojado, que requiere un entorno de pruebas independiente.
 
 ## Evidencia y decisión
 
