@@ -36,6 +36,7 @@
 | [PR 28](https://github.com/Demon-codi/Filo-app/pull/28) · 6a5239c | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49762955286), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49762955122) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49762953397) | Privacidad de la campana, PWA v22 y registro de la baja en iPhone |
 | [PR 29](https://github.com/Demon-codi/Filo-app/pull/29) · 0fa6a54 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49917783757), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49917783934) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49917780091) | Aislamiento de avisos al cambiar de cuenta con Supabase local |
 | [PR 30](https://github.com/Demon-codi/Filo-app/pull/30) · 090f978 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49927208255), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49927208281) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49927206506) | Registro físico del cambio de perfil con aviso pendiente en iPhone |
+| [PR 31](https://github.com/Demon-codi/Filo-app/pull/31) · 8e4fb4d | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/49930662068), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/49930662128) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/49930660359) | Segundo ensayo físico con aviso pendiente y protocolo entre teléfonos |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -237,6 +238,12 @@ Consultar el último SHA de main, las PR abiertas y los resultados de CI. Ejecut
 
 - El titular comunicó que el ensayo solicitado para Android fue exitoso. El registro de FILO Lab mostró una segunda secuencia `pending` → `cancelled` sin aceptación del proveedor. Una consulta agregada de solo lectura en Auth local confirmó nuevos accesos de cliente y propietario, en ese orden. El sistema operativo se atribuye por el contexto de la prueba.
 - El aviso pendiente se canceló en ambos ensayos. Queda por probar en los dos sistemas un aviso generado para la cuenta anterior después de cerrar sesión, con entregas de control para ambos perfiles.
+
+### Avisos nuevos y permisos internos · 16 de diciembre de 2026, hora de Venezuela
+
+- **Chromium y WebKit, laboratorio local.** En `396bfcd` se probaron dos clientes con dos contextos de navegador independientes y dispositivos simulados. La primera cuenta conservó su sesión en un contexto y cedió el otro a la segunda cuenta. Tras dos reservas, cada campana sumó solo su propia confirmación. Se comprobó que la cola asignara cada aviso al dispositivo correcto y que cerrar una sesión conservara el envío pendiente de la otra. Ambas restauraciones coincidieron en datos sintéticos y políticas.
+- **Permisos.** Una consulta de solo lectura al catálogo del proyecto alojado confirmó RLS en las dos tablas internas revisadas. Los roles de cliente no tenían permisos sobre las tablas ni sus columnas. La ausencia de políticas en esas tablas internas mantiene la denegación de acceso. La nueva comprobación `dc4b86b` pasó en la réplica local. En una ejecución independiente, el service worker de Chromium recibió seis eventos reproducidos localmente y dos avisos de prueba. La entrega real entre teléfonos sigue pendiente.
+- **Seguridad y rendimiento.** La revisión de Supabase sigue indicando que la protección frente a contraseñas filtradas está desactivada. Se observaron nueve avisos de evaluación repetida en políticas, ocho de políticas permisivas simultáneas y diecisiete índices sin uso observado. Evaluar el rendimiento con una carga representativa antes de modificar permisos o índices. Ningún cambio en el proyecto alojado.
 
 ### Siguiente sesión
 

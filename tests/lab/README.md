@@ -14,6 +14,10 @@ La primera ejecución descarga las imágenes. No requiere tokens, cuenta de Supa
 
 El archivo privado se distribuye por separado a los responsables de FILO. Contiene definiciones de tablas, restricciones, funciones de negocio, disparadores, índices, permisos y políticas, sin filas ni secretos. Mantén el paquete fuera de carpetas públicas. Si cambia el esquema, genera una copia revisada y actualiza su huella junto con las pruebas que justifican el cambio. Nunca uses un volcado con registros ni restaures este archivo en un proyecto de Supabase existente.
 
+## Aislamiento de las tablas internas
+
+Después de cargar el esquema, [private-access.sql](private-access.sql) comprueba que las dos tablas internas tengan RLS activa y que los roles de visitante y de usuario autenticado carezcan de permisos de tabla o columna. El ensayo también verifica que esos roles no puedan omitir RLS ni hereden los derechos del propietario. La comprobación consulta el catálogo de PostgreSQL y se detiene si falta alguna de las cuatro combinaciones de rol y tabla.
+
 ## Qué se ejecuta
 
 1. PostgreSQL inicializa roles limitados. Auth aplica sus migraciones. El proceso instala las funciones de contexto de sesión para PostgREST y carga el esquema de FILO.
@@ -60,6 +64,14 @@ En modo navegador, la prueba corta la respuesta HTTP 201 de PostgREST tras guard
 En modo navegador, Playwright sustituye la API de notificaciones y la suscripción del teléfono por un dispositivo simulado. El SDK guarda la suscripción en la base local. El laboratorio comprueba que existe una única suscripción y que la confirmación queda pendiente una sola vez para el cliente. Al cerrar sesión deben desaparecer la suscripción y el envío. El propietario entra en el mismo navegador sin heredar la suscripción del cliente. Activa otro dispositivo simulado y cancela la cita. La cola debe contener un solo aviso de cancelación para el propietario y volver a quedar vacía cuando sale. El cliente conserva el aviso interno en su cuenta. Se usa una dirección ficticia con el formato aceptado por la base sin contactar con el proveedor. El proceso de prueba solo devuelve el resultado de estas comprobaciones.
 
 La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El modo básico excluye Storage. Ninguna prueba automatizada envía avisos a un proveedor real.
+
+### Avisos nuevos después de cambiar de cliente
+
+El modo `--browser` abre dos contextos independientes con la interfaz y el SDK reales. La cuenta A activa avisos en ambos. En el contexto compartido cierra sesión y la cuenta B activa una suscripción nueva. La cuenta A mantiene su sesión en el otro contexto.
+
+Cada cliente hace una reserva distinta en la misma barbería. Tras cada confirmación, [el ensayo](push/account-switch.mjs) compara los recuentos de ambas campanas y los destinos de la cola. Comprueba la coincidencia entre cliente, destinatario y suscripción, el estado pendiente y la ausencia de intentos de envío. Las direcciones de prueba se comparan mediante huellas SHA-256. Al salir B solo se retira su entrega y al salir A la cola queda vacía.
+
+Estos resultados cubren la interfaz, las sesiones y la cola de la base local. Para validar la entrega se necesita el [ensayo físico entre teléfonos](../../docs/dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta).
 
 ## Ensayo de restauración
 
