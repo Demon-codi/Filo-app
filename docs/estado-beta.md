@@ -41,6 +41,7 @@
 | [PR 33](https://github.com/Demon-codi/Filo-app/pull/33) · 0e9fdbc | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50019307556), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50019307753) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50019304602) | Dos clientes, dos teléfonos y comprobación de destinos en la cola local |
 | [PR 34](https://github.com/Demon-codi/Filo-app/pull/34) · 70e03ad | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50057155594), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50057155207) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50057153838) | Reserva de B en Android y límite de activaciones de avisos |
 | [PR 35](https://github.com/Demon-codi/Filo-app/pull/35) · 5b69ef6 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50062897043), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50062897303) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50062895471) | Separación de Mis citas en dos teléfonos |
+| [PR 36](https://github.com/Demon-codi/Filo-app/pull/36) · 28d00f3 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50068215275), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50068215305) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50068211960) | Lectura de avisos y contadores por perfil |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -273,6 +274,12 @@ El resultado corresponde a la vista **Mis citas**. Siguen pendientes la entrega 
 
 En `878342a` pasaron las pruebas de navegador en Chromium y WebKit. Con el SDK simulado, la respuesta al marcar un aviso llegó después de cambiar de perfil. Se verificaron el contador, las etiquetas y los botones al actualizar el segundo perfil y al volver al primero. El ensayo físico cubrió la campana interna. La entrega push y la privacidad de la pantalla bloqueada siguen pendientes.
 
+### Avisos nuevos con Android compartido · 17 de diciembre de 2026, hora de Venezuela
+
+**Superada en FILO Lab sobre `28d00f3` con Android como teléfono compartido.** Tras pasar de A a B en Android, el titular confirmó que el aviso de la nueva reserva de A llegó una vez al iPhone y ninguna al Android. Después informó que la prueba de control con la reserva de B fue exitosa. Ese paso pedía comprobar un aviso en Android, ninguno nuevo en iPhone y la apertura al tocarlo. El resultado del segundo paso se comunicó en conjunto.
+
+El laboratorio registró dos activaciones iniciales, una cancelación, otra activación y dos envíos aceptados. Una consulta de solo lectura verificó dos clientes distintos y, para cada reserva, una confirmación interna, un único dispositivo ficticio en la cola y ningún destino ajeno. La recepción física se atribuye al informe del titular. El ensayo utilizó el emisor voluntario del laboratorio. El despachador alojado y el contenido visible en la pantalla bloqueada siguen pendientes.
+
 ### Siguiente sesión
 
-En un laboratorio nuevo, probar un [evento nuevo tras cambiar de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta) en el modo privado de dos teléfonos y registrar por separado cada sistema como teléfono compartido. Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Invertir los teléfonos en el [ensayo de evento nuevo tras cambiar de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta). Mantener A en Android y cambiar de A a B en iPhone. Comprobar ambas entregas de control sin repetir el caso de Android compartido. Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
