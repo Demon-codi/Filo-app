@@ -29,12 +29,11 @@ function failure(error){
   return 'failed';
 }
 const key=token=>createHash('sha256').update(token).digest('hex');
-export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,setTimeout,clearTimeout}){
+export function pushQueue({publicKey,send,pair,report=()=>{}},clock={now:Date.now,setTimeout,clearTimeout}){
   const records=new Map();
-  let next=0,remaining=6,watch;
+  let next=0,remaining=6;
   function stop(record,state){
     clock.clearTimeout(record.timer);
-    if(watch===record)watch=null;
     record.timer=null;
     record.subscription=null;
     record.state=state;
@@ -44,6 +43,16 @@ export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,set
     const record=records.get(key(token));
     if(record)delete record.tag;
     if(['pending','watching'].includes(record?.state))stop(record,'cancelled');
+    if(record?.device){
+      // Never prevent logout if the disposable database fails. An extra row
+      // will block delivery when checking the next booking.
+      try{
+        if(pair.remove(token,record.device)){
+          delete record.device;
+          delete record.endpointHash;
+        }
+      }catch{report('unverified');}
+    }
   }
   function schedule(record){
     record.state='pending';
@@ -66,15 +75,20 @@ export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,set
     },30000);
   }
   function watching(token){
-    return !!watch&&records.get(key(token))===watch;
+    return records.get(key(token))?.state==='watching';
   }
   function booking(token,verified){
     if(!watching(token))return;
-    const record=watch;
+    const record=records.get(key(token));
     if(clock.now()>=record.deadline)return stop(record,'elapsed');
     if(!verified)return stop(record,'unverified');
+    if(clock.now()<next)return stop(record,'limited');
+    if(pair){
+      let verifiedRoute=false;
+      try{verifiedRoute=pair.matches(record.device,verified);}catch{}
+      if(!verifiedRoute)return stop(record,'unverified');
+    }
     clock.clearTimeout(record.timer);
-    watch=null;
     schedule(record);
   }
   function request(action,token,body){
@@ -85,15 +99,23 @@ export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,set
       return [200,{state:last.state,tag:last.tag}];
     if(action==='state'||action==='cancel')return [200,{state:last?.state||'idle'}];
     if(action!=='schedule'&&action!=='watch')return [404,{}];
-    // Only one watch at a time, within the same six-attempt and rate limits.
-    if(watch||['pending','sending'].includes(last?.state)||clock.now()<next||!remaining)return [429,{state:'busy'}];
+    if(pair&&action!=='watch')return [403,{}];
+    const active=[...records.values()];
+    if((!pair&&active.some(r=>r.state==='watching'))||['watching','pending','sending'].includes(last?.state)
+      ||clock.now()<next||!remaining)return [429,{state:'busy'}];
     let subscription;
     try{subscription=parseSubscription(body);}catch{return [400,{state:'invalid'}];}
     const record={subscription};
+    if(pair){
+      const others=active.filter(r=>r!==last&&r.device);
+      record.endpointHash=key(subscription.endpoint);
+      if(others.length>=2||others.some(r=>r.endpointHash===record.endpointHash))return [429,{state:'busy'}];
+      try{record.device=last?.device||pair.register(token);}
+      catch{return [503,{state:'unverified'}];}
+    }
     records.set(id,record);
     remaining--;
     if(action==='watch'){
-      watch=record;
       record.state='watching';
       record.deadline=clock.now()+180000;
       record.timer=clock.setTimeout(()=>stop(record,'elapsed'),180000);
@@ -106,8 +128,7 @@ export function pushQueue({publicKey,send,report=()=>{}},clock={now:Date.now,set
       if(record.timer)clock.clearTimeout(record.timer);
       record.state='closed';
     }
-    watch=null;
     records.clear();
   }
-  return {publicKey,request,cancel,close,watching,booking};
+  return {publicKey,paired:!!pair,request,cancel,close,watching,booking};
 }

@@ -209,7 +209,7 @@ La aceptación del mensaje por el proveedor no demuestra su presentación en el 
 
 ### Una notificación por operación voluntaria
 
-En el [protocolo de reserva](../../docs/dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba), el consentimiento dura tres minutos. Solo se permite una espera activa por laboratorio y cada activación consume uno de los seis intentos. Una reserva o cancelación de la misma sesión debe devolver exactamente un identificador y tener una notificación del tipo correcto visible mediante las políticas del perfil. Si se cumplen las condiciones, se programa un aviso genérico para 30 segundos después. El cierre de sesión o la baja anulan una espera o un envío pendiente. No se guarda la suscripción en la base.
+En el [protocolo de reserva](../../docs/dispositivos.md#aviso-vinculado-a-una-reserva-de-prueba), el consentimiento dura tres minutos. En el modo habitual solo se permite una espera activa por laboratorio y cada activación consume uno de los seis intentos. Una reserva o cancelación de la misma sesión debe devolver exactamente un identificador y tener una notificación del tipo correcto visible mediante las políticas del perfil. Si se cumplen las condiciones, se programa un aviso genérico para 30 segundos después. El cierre de sesión o la baja anulan una espera o un envío pendiente. No se guarda la suscripción en la base.
 
 Para verificar el flujo sin teléfono ni contacto con Apple o Google, instalar Chromium y WebKit con Playwright según el README principal y ejecutar en el repositorio completo
 
@@ -218,3 +218,19 @@ node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --watch-browser --r
 ```
 
 Este modo usa Auth, PostgREST y las notificaciones de la base ficticia. Simula la suscripción, el reloj y la aceptación del proveedor. Prueba la reserva, la cancelación, la baja y la salida en ambos motores. Después programa un aviso independiente, cierra la sesión del cliente sin pulsar **Desactivar** y entra como propietario en el mismo navegador. Comprueba que se canceló el temporizador, que no se heredó la suscripción y que transcurrido un minuto del reloj de prueba no hubo un nuevo envío. Usar por separado de `--devices` y `--browser`. La prueba estática también comprueba la caducidad, la separación de sesiones, el conflicto y el fallo al consultar la notificación.
+
+### Dos clientes en dos teléfonos
+
+El [ensayo de privacidad](../../docs/dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta) usa el mismo portal privado y el mismo límite de dos horas. Configurar el origen privado como en el apartado anterior. Usar exclusivamente el proyecto temporal de Docker.
+
+```sh
+FILO_LAB_PAIR=1 FILO_LAB_PUSH=1 node --use-system-ca tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --devices
+```
+
+El modo ofrece solo los perfiles ficticios de dos clientes y deshabilita el envío independiente. Admite dos esperas simultáneas, una por sesión y destino. Conserva el máximo de seis activaciones, la espera de tres minutos por activación y la separación mínima de 30 segundos entre programaciones. Una segunda operación demasiado cercana conserva la cita y bloquea el segundo aviso.
+
+Cada activación crea o reutiliza un dispositivo ficticio en PostgREST bajo las políticas del cliente. Solo el proceso en memoria conoce la suscripción real. Al salir o desactivar se cancela la espera y se solicita la baja del dispositivo ficticio. La caducidad de la espera descarta la suscripción real y permite reactivar desde la misma sesión. Si se pierde la sesión y queda un registro obsoleto, reiniciar el laboratorio temporal.
+
+Para cada operación se exige un aviso visible para la sesión, dos dispositivos de clientes distintos y una sola entrada pendiente para esa cita y tipo de evento. El proceso comprueba la coincidencia del dispositivo, la cuenta, el aviso y el estado de la cita. Cualquier discrepancia impide el envío. La cola local se consulta sin marcar entregas. El envío voluntario verifica la ruta local y el transporte al teléfono. El despachador alojado requiere una prueba aparte.
+
+El comando `--watch-browser --restore` también recorre este cambio de cliente en dos contextos de cada motor. Verifica ambas confirmaciones, la cancelación con consentimiento renovado y el vaciado de la cola al salir, sin contactar con los proveedores.

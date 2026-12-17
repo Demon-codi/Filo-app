@@ -121,14 +121,14 @@ try {
       JSON.stringify(request),true);
     if(watchBrowser){
       const {checkWatchBrowser}=await import('./push/watch-browser.mjs');
-      await checkWatchBrowser({sdk,relay,password:secrets.LAB_PASS});
+      await checkWatchBrowser({sdk,relay,compose,password:secrets.LAB_PASS});
     }else if(devices){
       const {serveDevices}=await import('./devices.mjs');
       // Offer the same morning slots every day, only in the disposable database.
       db(`INSERT INTO public.barber_hours (barber_id,weekday,opens,closes)
         SELECT b.id,d,'09:00','13:00' FROM public.barbers b CROSS JOIN generate_series(0,6) d
         WHERE NOT EXISTS (SELECT FROM public.barber_hours h WHERE h.barber_id=b.id AND h.weekday=d)`);
-      await serveDevices({sdk,relay,password:secrets.LAB_PASS});
+      await serveDevices({sdk,relay,compose,password:secrets.LAB_PASS});
     }else{
       const {checkBrowser}=await import('./browser.mjs');
       // Only the host runner checks aggregate delivery state, without exposing rows to the page.
