@@ -120,7 +120,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Lectura por perfil en FILO Lab | Marcar la confirmación de B como leída y actualizar la campana de A | Superada. Los dos avisos de A siguieron como «Nuevo» | Superada. El aviso de B cambió a «Leído» |
 | Privacidad en pantalla bloqueada | Revisar el contenido visible en la vista previa del aviso | Pendiente | Pendiente |
 | Cambio de perfil en FILO Lab | Cerrar la sesión del cliente antes del envío y comprobar que el propietario no recibe el aviso pendiente | Superada según el titular. Cancelación registrada | Superada según el titular. Segunda cancelación registrada |
-| Avisos nuevos tras cambiar de cliente en FILO Lab | Pasar de A a B en el teléfono compartido. Comprobar que solo el otro reciba el aviso de A y que el compartido reciba el de B | Pendiente como teléfono compartido. Recibió el aviso de control de A | Superada como teléfono compartido. No recibió el aviso de A y el titular confirmó el control de B |
+| Avisos nuevos tras cambiar de cliente en FILO Lab | Pasar de A a B en el teléfono compartido. Comprobar que solo el otro reciba el aviso de A y que el compartido reciba el de B | Superada como teléfono compartido. Solo recibió el aviso de B y abrió FILO al tocarlo | Superada como teléfono compartido. No recibió el aviso de A y el titular confirmó el control de B |
 | Privacidad después de la baja | Desactivar, reactivar y cerrar sesión. Un evento nuevo del usuario anterior no llega al siguiente usuario | Pendiente | Pendiente |
 
 ### Instalación y notificaciones
