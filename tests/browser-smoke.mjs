@@ -614,14 +614,40 @@ try {
  await page.locator('#adminRefresh').click();
  await checkAdminSubscription(/^Vigente\b/,'suspend');
  await page.locator('#adminEvents').getByText('Sin operaciones registradas.').waitFor();
+ // A refresh of the same shop preserves a draft. Another shop must start blank.
+ assert.equal(await page.inputValue('#adminReason'),'Operación cancelada');
+ await page.fill('#renewReference','referencia sin enviar');
+ await page.locator('#adminShop').evaluate(el=>el.add(new Option('Otra barbería','other-shop')));
+ await page.selectOption('#adminShop','other-shop');
+ assert.equal(await page.inputValue('#adminReason'),'');
+ assert.equal(await page.inputValue('#renewReference'),'');
+ await page.selectOption('#adminShop','test');
+ await checkAdminSubscription(/^Vigente\b/,'suspend');
  for(const [action,status,nextAction] of [
   ['suspend',/^Suspendida\b/,'reactivate'],
   ['reactivate',/^Vigente\b/,'suspend']
  ]){
+  // Hold each response to ensure the prior success is not shown during the next write.
+  await page.evaluate(()=>{
+    const rpc=authClient.rpc;
+    window.finishShopAction=null;
+    authClient.rpc=async function(name,...args){
+      if(name==='filo_shop_action'){
+        authClient.rpc=rpc;
+        await new Promise(resolve=>{window.finishShopAction=resolve;});
+      }
+      return rpc.call(this,name,...args);
+    };
+  });
   await adminAction.selectOption(action);
   await page.locator('#adminReason').fill('Prueba automatizada');
   page.once('dialog',d=>d.accept());
   await page.locator('#adminActionForm button').click();
+  await page.waitForFunction(()=>!!window.finishShopAction);
+  assert.equal(await page.locator('#adminStatus').textContent(),'Registrando la operación…');
+  for(const id of ['#adminShop','#renewalForm button','#adminActionForm button','#adminRefresh'])
+    assert.equal(await page.locator(id).isDisabled(),true,id);
+  await page.evaluate(()=>window.finishShopAction());
   await checkAdminSubscription(status,nextAction);
   await page.locator('#adminStatus').getByText('Operación registrada.',{exact:true}).waitFor();
  }
@@ -638,6 +664,7 @@ try {
   await checkAdminSubscription(/^Vigente\b.*Pagado hasta: \d/,'suspend');
   await page.locator('#adminPayments').getByText(/VES 100 · test-renewal/).waitFor();
  }
+ await page.fill('#adminReason','Borrador al cerrar');
  await page.locator('#adminClose').click();
  assert.equal(await page.locator('#adminPayments').textContent(),'');
  assert.equal(await page.locator('#adminDetails').textContent(),'');
@@ -646,6 +673,8 @@ try {
  await page.locator('#adminBtn').click();
  await page.locator('#adminPayments').getByText(/test-renewal/).waitFor();
  assert.equal(await page.locator('#adminPayments p').count(),1);
+ assert.equal(await page.inputValue('#adminReason'),'');
+ assert.equal(await page.inputValue('#renewReference'),'');
  await page.evaluate(async()=>{
   const reg=await navigator.serviceWorker.ready;
   await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:new Uint8Array(65)});

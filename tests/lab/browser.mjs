@@ -291,6 +291,37 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
       await admin.getByText('Suscripción consultada',{exact:true}).waitFor();
       assert.ok(await admin.evaluate(async()=>
         (await authClient.auth.mfa.getAuthenticatorAssuranceLevel()).data.currentLevel==='aal2'));
+      // Changing stores discards both drafts before any operation is confirmed.
+      assert.ok(await admin.locator('#adminShop option').count()>=2);
+      await admin.fill('#adminReason','Borrador de prueba');
+      await admin.fill('#renewReference','Referencia de prueba');
+      await admin.selectOption('#adminShop',{index:1});
+      assert.equal(await admin.inputValue('#adminReason'),'');
+      assert.equal(await admin.inputValue('#renewReference'),'');
+      await admin.getByText('Suscripción consultada',{exact:true}).waitFor();
+      // Mutations stay inside the synthetic lab. Restore the second shop to active.
+      const selected=await admin.locator('#adminShop option:checked').innerText();
+      const confirmations=[];
+      admin.removeAllListeners('dialog');
+      admin.on('dialog',async d=>{
+        if(d.type()!=='confirm'||!d.message().includes(selected))return d.dismiss();
+        confirmations.push(true);
+        await d.accept();
+      });
+      for(const [action,next] of [['suspend','reactivate'],['reactivate','suspend']]){
+        assert.equal(await admin.inputValue('#adminAction'),action);
+        await admin.fill('#adminReason','Cambio en laboratorio');
+        await admin.click('#adminActionForm button');
+        // Both actions have the same success text. Require the new state first.
+        await admin.waitForFunction(value=>document.querySelector('#adminAction').value===value,next);
+        await admin.getByText('Operación registrada.',{exact:true}).waitFor();
+        assert.equal(await admin.inputValue('#adminAction'),next);
+        assert.equal(await admin.inputValue('#adminReason'),'');
+      }
+      assert.equal(confirmations.length,2);
+      const events=admin.locator('#adminEvents p');
+      assert.match(await events.nth(0).innerText(),/^Reactivación .*Cambio en laboratorio/);
+      assert.match(await events.nth(1).innerText(),/^Suspensión .*Cambio en laboratorio/);
       await admin.close();
       assert.deepEqual(errors,[]);
       console.log(engine,'isolated enrollment, AAL2 and authenticated admin panel passed');
