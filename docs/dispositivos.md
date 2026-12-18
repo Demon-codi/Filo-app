@@ -43,6 +43,17 @@ La prueba de un evento nuevo para la cuenta anterior se superó en ambos sentido
 3. El laboratorio Docker no publica puertos y su correo es interno. No abrir su base ni reenviar puertos. Si falta el entorno HTTPS aislado, registrar los casos afectados como bloqueados.
 4. Usar dos teléfonos o perfiles aislados para cliente y propietario. Mantener la administración en otra sesión con MFA. Evitar contactos, ubicaciones, fotos y pagos reales.
 
+## Instalación y apertura sin red como invitado
+
+Usar [FILO en GitHub Pages](https://demon-codi.github.io/Filo-app/) en cada teléfono. No se necesita FILO Lab, cuenta, permiso de avisos ni reserva.
+
+1. Abrir en Safari (iPhone) o Chrome (Android). Si ya hay un icono de **FILO** de esa dirección, conservarlo. Si hace falta instalar, elegir Compartir → Agregar a inicio en iPhone o el menú de Chrome → Instalar aplicación en Android. Si se ofrece «Abrir como app web», activarlo.
+2. Entrar desde el icono. En **Cuenta → Instalación y uso sin conexión** comprobar «Abierta desde el icono», la versión y «Interfaz guardada». Si hay versiones distintas, cerrar y abrir con conexión. Si persiste, registrar el mensaje antes de seguir.
+3. Cerrar la aplicación, activar modo avión y comprobar que el Wi-Fi también esté apagado. Abrir desde el icono. Deben verse FILO y el aviso de falta de conexión. Si aparece una página de error del navegador, anotar el sistema y la versión.
+4. Restaurar la conexión. Comprobar si vuelve el catálogo y anotar si hizo falta volver a abrir. No registrar este paso como reconexión durante una reserva.
+
+Para acreditar una actualización hacen falta dos versiones observadas en la misma instalación y conservar las preferencias. Si se acaba de instalar, dejarla para la próxima publicación. El indicador revisa los once recursos locales de la versión activa al desplegar la sección. No certifica el arranque físico ni la disponibilidad de los servicios externos.
+
 ## Sesión privada de FILO Lab
 
 Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos) únicamente con el titular del entorno. Abrir el enlace en Safari o Chrome y verificar el encabezado **FILO Lab · Prueba privada**. Si solicita credenciales personales dentro de FILO, detenerse. El portal puede pedir al titular que inicie sesión antes de abrir la vista. No compartir esa sesión.
