@@ -54,7 +54,6 @@ async function register(context,origin){
           const items=await reg.getNotifications();
           if(items.length>=count)return items.map(n=>{
             const item={title:n.title,body:n.body,tag:n.tag,url:n.data.url};
-            n.close();
             return item;
           });
           await new Promise(resolve=>setTimeout(resolve,50));
@@ -64,6 +63,12 @@ async function register(context,origin){
       assert.deepEqual(errors,[]);
       const byTag=(a,b)=>a.tag.localeCompare(b.tag);
       assert.deepEqual(actual.sort(byTag),expected.sort(byTag));
+      // Exercise the application's dismissal against a real worker registration.
+      await page.evaluate(()=>dismissDeviceNotices());
+      await page.waitForFunction(async()=>{
+        const reg=await navigator.serviceWorker.ready;
+        return (await reg.getNotifications()).length===0;
+      },null,{timeout:5000});
     }
   };
 }
@@ -107,9 +112,15 @@ export async function checkPushBrowser({sdk,compose}){
       const payload=labNotification();
       await customer.receive(customer.open(customer.seal(payload)),payload);
     }
+    const testTag=randomBytes(12).toString('hex');
+    const unexpected={title:'Private test name',body:'Test service, 10:15',tag:testTag};
+    await customer.receive(customer.open(customer.seal(unexpected)),{
+      title:'FILO Lab',body:'Tienes una nueva notificación.',tag:testTag
+    });
+    // Dismissing customer notices must leave all owner notices intact.
     await customer.verify();
     await owner.verify();
-    console.log('Six local events and two independent lab alerts verified in two Chromium origins');
+    console.log('Six local events, two lab alerts, private preview fallback and scoped dismissal passed in Chromium');
   }finally{
     for(const server of servers){server.close();server.closeAllConnections();}
     await context?.close();

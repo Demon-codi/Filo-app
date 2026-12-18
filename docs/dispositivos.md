@@ -154,6 +154,12 @@ Usar dos teléfonos del titular y el [modo privado de dos clientes](../tests/lab
 4. Si falla la entrega de control a A o a B, registrar el resultado como inconcluso. Si B recibe información de A, detener el piloto y documentar el incidente sin datos personales.
 5. Desactivar y cerrar ambas sesiones. Para comprobar el otro sistema como teléfono compartido, invertir los papeles en un segundo ensayo. Antes de empezar, comprobar que queden al menos tres activaciones. Si quedan menos, iniciar el ensayo en una nueva sesión del laboratorio. Registrar por separado la prueba del despachador alojado, que requiere un entorno de pruebas independiente.
 
+### Privacidad durante el próximo envío autorizado
+
+Aprovechar un aviso pendiente de la prueba de entrega. Con la vista previa habilitada, comprobar que no aparecen nombre, contacto, local, servicio, fecha, hora, importe ni identificadores. Si el sistema oculta la vista previa, registrar el resultado como no observable. No pedir capturas con datos personales.
+
+Dejar un aviso visible sin tocarlo durante el ensayo de baja. Tras desactivar o salir, comprobar si desaparece del panel del sistema y si el aviso interno conserva su estado al volver a entrar. Registrar por separado los casos en que el navegador no permita retirar avisos. La entrega de eventos posteriores a la baja se comprueba aparte.
+
 ## Evidencia y decisión
 
 Por cada caso anotar fecha, SHA, dispositivo, versión, red, rol, pasos, resultado esperado, resultado observado y gravedad. Guardar evidencias privadas sin nombres, teléfonos, códigos de acceso, enlaces de recuperación, claves ni identificadores de suscripción. En el repositorio registrar únicamente el resumen anonimizado.

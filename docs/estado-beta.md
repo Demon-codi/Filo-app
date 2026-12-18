@@ -46,6 +46,7 @@
 | [PR 38](https://github.com/Demon-codi/Filo-app/pull/38) · 3b2ec06 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50199007979), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50199008158) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50199006836) | Entrega de avisos tras cambiar de cliente en iPhone |
 | [PR 39](https://github.com/Demon-codi/Filo-app/pull/39) · 45880a5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50202241343), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50202241360) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50202239441) | Reactivación de los avisos de FILO Lab tras volver a entrar |
 | [PR 40](https://github.com/Demon-codi/Filo-app/pull/40) · f05b879 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50204490696), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50204490660) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50204489482) | Cancelación en Android y agrupación de los casos físicos |
+| [PR 41](https://github.com/Demon-codi/Filo-app/pull/41) · 42a1be2 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50206253137), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50206253148) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50206250823) | Cancelación tras perder la respuesta y actualización de la PWA. Coincidieron los doce recursos publicados |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -306,6 +307,12 @@ Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromiu
 - **Supabase local.** En Chromium y WebKit, el laboratorio cortó la respuesta después de que PostgREST guardó la cancelación. Ambos recuperaron el resultado con una escritura y una lectura. Al abrir Mis citas de nuevo la reserva seguía cancelada. Se verificó la restauración de filas ficticias y políticas.
 - **Interfaz.** Ambos motores pasaron los casos de desconexión antes de cancelar, lectura fallida, respuesta de otra cita, cita aún confirmada y respuesta tardía tras volver a abrir la lista. Las pruebas estáticas pasaron.
 - **PWA v23.** Ambos motores instalaron la actualización desde una versión anterior simulada, conservaron los datos de control y abrieron FILO desde el trabajador con el servidor detenido. Chromium también recargó con la desconexión simulada de Playwright. WebKit devolvió un error interno de navegación en ese modo tanto con FILO como con un trabajador independiente que responde sin red. El ensayo deja un aviso explícito. Mantener pendiente la comprobación en iPhone.
+
+### Privacidad de las vistas previas · 17 de diciembre de 2026
+
+- Un mensaje con un nombre y una hora ficticios se mostraba literalmente. La PWA v24 limita título y contenido a plantillas y conserva la agrupación sin copiar texto arbitrario en las etiquetas. Al cambiar de sesión o desactivar los avisos se intenta cerrar solo los de esa instalación. El cierre no modifica la campana.
+- En Chromium completo se probaron seis eventos de dos perfiles, dos avisos independientes y un mensaje de texto no reconocido. La retirada de los seis del cliente conservó los tres del propietario. Se verificó la restauración de la base ficticia.
+- Pasaron las pruebas estáticas y de interfaz en Chromium y WebKit, incluidos el cambio de usuario con una consulta pendiente, los errores de permisos y el rechazo de registros de otra ruta. Se mantiene el aviso de WebKit al emular la desconexión. La [comprobación física](dispositivos.md#privacidad-durante-el-próximo-envío-autorizado) se agrupa con el siguiente ensayo de entrega y baja. No se usaron proveedores de avisos externos.
 
 ### Siguiente sesión
 
