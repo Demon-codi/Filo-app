@@ -45,6 +45,7 @@
 | [PR 37](https://github.com/Demon-codi/Filo-app/pull/37) · 25c4e22 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50089312689), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50089313017) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50089311573) | Entrega de avisos tras cambiar de cliente en Android |
 | [PR 38](https://github.com/Demon-codi/Filo-app/pull/38) · 3b2ec06 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50199007979), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50199008158) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50199006836) | Entrega de avisos tras cambiar de cliente en iPhone |
 | [PR 39](https://github.com/Demon-codi/Filo-app/pull/39) · 45880a5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50202241343), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50202241360) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50202239441) | Reactivación de los avisos de FILO Lab tras volver a entrar |
+| [PR 40](https://github.com/Demon-codi/Filo-app/pull/40) · f05b879 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50204490696), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50204490660) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50204489482) | Cancelación en Android y agrupación de los casos físicos |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -298,6 +299,13 @@ Android mostró una espera indefinida al volver a entrar como A. Los dos envíos
 Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromium y WebKit. Tras las dos reservas, A volvió a entrar con otra suscripción y cerró la sesión antigua. Solo el nuevo destino de A recibió el envío simulado de su cancelación. La restauración de PostgreSQL conservó filas ficticias y políticas.
 
 **Cancelación física superada según el titular.** Con la corrección de la PR 39, el titular informó que el recorrido de cancelación en Android bloqueado con el iPhone de control tuvo éxito. El servidor temporal registró dos activaciones, una programación y una aceptación. No repetir la cancelación. Comprobar la vista previa y la apertura en el próximo ensayo del servicio alojado.
+
+### Cancelación con conexión intermitente y actualización de la PWA · 17 de diciembre de 2026
+
+- **Problema.** Si se perdía la respuesta después de guardar una cancelación, Mis citas seguía ofreciendo cancelar y sugería repetir la operación. El cliente ahora comprueba la cita por identificador y titular. Ante un resultado incierto, **Verificar cancelación** solo consulta el estado. La confirmación actualiza la tarjeta sin cerrar la lista.
+- **Supabase local.** En Chromium y WebKit, el laboratorio cortó la respuesta después de que PostgREST guardó la cancelación. Ambos recuperaron el resultado con una escritura y una lectura. Al abrir Mis citas de nuevo la reserva seguía cancelada. Se verificó la restauración de filas ficticias y políticas.
+- **Interfaz.** Ambos motores pasaron los casos de desconexión antes de cancelar, lectura fallida, respuesta de otra cita, cita aún confirmada y respuesta tardía tras volver a abrir la lista. Las pruebas estáticas pasaron.
+- **PWA v23.** Ambos motores instalaron la actualización desde una versión anterior simulada, conservaron los datos de control y abrieron FILO desde el trabajador con el servidor detenido. Chromium también recargó con la desconexión simulada de Playwright. WebKit devolvió un error interno de navegación en ese modo tanto con FILO como con un trabajador independiente que responde sin red. El ensayo deja un aviso explícito. Mantener pendiente la comprobación en iPhone.
 
 ### Siguiente sesión
 
