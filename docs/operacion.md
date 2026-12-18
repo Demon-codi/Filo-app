@@ -7,6 +7,7 @@
 - La disponibilidad se consulta en hora de Caracas. La base decide la reserva definitiva. Ante una respuesta incierta, consultar Mis citas y la agenda antes de repetir. Una suspensión impide reservas nuevas y conserva las anteriores. Una referencia de renovación duplicada no debe prorrogar otra vez la suscripción.
 - El catálogo mantiene una copia temporal en memoria para filtrar. El cambio de sesión invalida las vistas privadas. El trabajador de servicio conserva una lista explícita de recursos y el SDK. Las consultas de usuarios y los enlaces de recuperación no deben guardarse en esa caché. El navegador gestiona por separado la sesión de Auth.
 - La apertura sin red necesita una instalación previa. Las reservas, cancelaciones, acciones administrativas y cambios de horario requieren conexión. Nunca poner esas operaciones en una cola de reenvío automático.
+- Si al cancelar aparece **Verificar cancelación**, recuperar la conexión y pulsar ese botón. Este paso solo consulta el estado. Si la cita sigue pendiente o confirmada, volver a abrir **Mis citas** y revisar la hora y el local antes de decidir si se cancela. Si no se puede comprobar, consultar la agenda de la barbería.
 - Aviso interno, suscripción del dispositivo y entrega del sistema operativo son pasos distintos. Comprobar el cierre de sesión con permisos revocados y red intermitente. Si no se confirma la baja en un dispositivo compartido, revocar el permiso del sitio antes de entregarlo.
 
 ## Cambio y publicación

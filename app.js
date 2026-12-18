@@ -293,6 +293,68 @@ $("#bookingForm").addEventListener("submit",async e=>{
  await refreshSlots();
 });
 let bookingsRevision=0;
+function addCustomerCancellation(card,state,id,customer,revision){
+ const button=document.createElement("button"),notice=document.createElement("span");
+ button.type="button";
+ button.className="primary-button";
+ button.textContent="Cancelar cita";
+ notice.setAttribute("role","status");
+ notice.hidden=true;
+ card.append(button,notice);
+ const current=()=>revision===bookingsRevision&&$("#messageDialog").open&&card.isConnected;
+ function report(message){
+  notice.hidden=false;
+  notice.textContent=message;
+ }
+ function cancelled(){
+  state.textContent="Cancelada";
+  state.style.color="#ffaaaa";
+  button.remove();
+  report("Cancelación confirmada.");
+  refreshUnread();
+ }
+ // A lost response may follow a committed change. Retries on this card only read.
+ async function verify(){
+  if(!current()||button.disabled)return;
+  button.disabled=true;
+  button.textContent="Verificar cancelación";
+  report("Verificando la cancelación…");
+  try{
+   if(navigator.onLine){
+    const {data,error}=await authClient.from("bookings").select("id,status")
+     .eq("id",id).eq("customer_id",customer).maybeSingle();
+    if(!current())return;
+    if(!error&&data?.id===id){
+     if(data.status==="cancelled")return cancelled();
+     if(["pending","confirmed"].includes(data.status)){
+      report((data.status==="confirmed"?"La cita sigue confirmada.":"La cita sigue pendiente.")+
+       " Vuelve a abrir Mis citas si quieres cancelarla.");
+      return;
+     }
+    }
+   }
+  }catch{/* Leave verification available without repeating the update. */}
+  finally{button.disabled=false;}
+  if(current())report("No se pudo comprobar la cancelación. Verifica de nuevo cuando tengas conexión.");
+ }
+ button.onclick=async()=>{
+  if(!current()||button.disabled)return;
+  if(!navigator.onLine)return report("Sin conexión. No se envió la cancelación.");
+  if(!confirm("¿Cancelar esta cita?"))return;
+  button.disabled=true;
+  report("Cancelando la cita…");
+  try{
+   const {data,error}=await authClient.from("bookings").update({status:"cancelled"})
+    .eq("id",id).eq("customer_id",customer).in("status",["pending","confirmed"]).select("id,status");
+   if(!current())return;
+   if(!error&&data?.length===1&&data[0].id===id&&data[0].status==="cancelled")return cancelled();
+  }catch{/* Check the result below. */}
+  if(!current())return;
+  button.onclick=verify;
+  button.disabled=false;
+  await verify();
+ };
+}
 async function loadBookings(){
  const revision=++bookingsRevision;
  try{const {data:u,error:ue}=await authClient.auth.getUser();if(revision!==bookingsRevision)return;if(ue||!u.user){await openAccount();return;}
@@ -307,7 +369,10 @@ async function loadBookings(){
  const info=document.createElement("span");info.textContent=[x.services?.name,x.barbers?.name].filter(Boolean).join(" · ");
  const date=document.createElement("span");date.textContent=new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"})+" (Venezuela)";
  const price=document.createElement("strong");price.textContent="USD "+Number(x.price).toFixed(2)+" · Pago en barbería";
- card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){const cancel=document.createElement("button");cancel.type="button";cancel.className="primary-button";cancel.textContent="Cancelar cita";cancel.onclick=async()=>{if(revision!==bookingsRevision||!confirm("¿Cancelar esta cita?"))return;cancel.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:"cancelled"}).eq("id",x.id).eq("customer_id",u.user.id).in("status",["pending","confirmed"]).select("id");if(revision!==bookingsRevision)return;if(error||data.length!==1)throw error||new Error("Sin cambios");$("#messageDialog").close();await loadBookings();refreshUnread();}catch{if(revision!==bookingsRevision)return;cancel.disabled=false;alert("No se pudo cancelar la cita. Actualiza e inténtalo nuevamente.");}};card.append(cancel);}if(x.status==="completed"){const rate=document.createElement("button");rate.type="button";rate.textContent="Valorar servicio";rate.onclick=()=>{if(revision===bookingsRevision)openReview(x);};card.append(rate);}out.append(card);}
+ card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){
+  addCustomerCancellation(card,state,x.id,u.user.id,revision);
+ }
+ if(x.status==="completed"){const rate=document.createElement("button");rate.type="button";rate.textContent="Valorar servicio";rate.onclick=()=>{if(revision===bookingsRevision)openReview(x);};card.append(rate);}out.append(card);}
  }catch{if(revision!==bookingsRevision)return;showMessage("Error","No se pudieron consultar tus citas.");}
 }
 
