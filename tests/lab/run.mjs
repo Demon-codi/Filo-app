@@ -98,7 +98,7 @@ try {
     checkCatalog(compose);
   }
   db("UPDATE public.profiles SET role='admin' WHERE id=(SELECT id FROM auth.users WHERE email='admin@filo.example');");
-  let flows=read('flows.mjs');
+  let flows=read('totp.mjs')+'\n'+read('flows.mjs');
   if (storage) {
     const jpeg=readFileSync(resolve(dir,'filo.jpg')).toString('base64');
     flows+="\nconst imageBytes=Buffer.from('"+jpeg+"','base64');\n"+read('images.mjs');
@@ -160,7 +160,14 @@ try {
       // Capture only in memory. The recovery fragment must never go to the test log.
       const recover=()=>compose(['exec','-T','runner','node','--input-type=module','-'],
         mailbox+read('local-recovery.mjs'),true);
-      await checkBrowser({sdk,relay,recover,password:secrets.LAB_PASS,storage:!!storage,checkPush,
+      // Only after all customer checks. This runner operates on its own fresh
+      // Compose database, without a remote connection or a hosted service key.
+      async function withLabAdmin(check){
+        db("UPDATE public.profiles SET role='admin' WHERE role='customer' AND id=(SELECT id FROM auth.users WHERE email='bob@filo.example');");
+        try{await check();}
+        finally{db("UPDATE public.profiles SET role='customer' WHERE id=(SELECT id FROM auth.users WHERE email='bob@filo.example');");}
+      }
+      await checkBrowser({sdk,relay,recover,withLabAdmin,password:secrets.LAB_PASS,storage:!!storage,checkPush,
         routes:()=>readDeviceRoutes(compose)});
     }
   }

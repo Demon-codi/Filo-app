@@ -10,6 +10,12 @@
 - Si al cancelar aparece **Verificar cancelación**, recuperar la conexión y pulsar ese botón. Este paso solo consulta el estado. Si la cita sigue pendiente o confirmada, volver a abrir **Mis citas** y revisar la hora y el local antes de decidir si se cancela. Si no se puede comprobar, consultar la agenda de la barbería.
 - Aviso interno, suscripción del dispositivo y entrega del sistema operativo son pasos distintos. Comprobar el cierre de sesión con permisos revocados y red intermitente. Si no se confirma la baja en un dispositivo compartido, revocar el permiso del sitio antes de entregarlo.
 
+### Acceso de administración
+
+1. Usar una cuenta con el rol administrativo ya autorizado. Si aún no tiene autenticador, abrir **Cuenta → Configurar verificación en dos pasos** en un dispositivo privado. Guardar la clave solo en el autenticador y confirmar el código de seis dígitos. No enviar la clave, el código ni capturas al soporte.
+2. Abrir **FILO ADMIN**. Si la sesión aún no tiene el segundo factor verificado, introducir el código actual. Si se cancela o falla la comprobación, el panel debe permanecer cerrado. Ante la pérdida del autenticador, escalar al responsable de seguridad para verificar identidad y titularidad. Mantener las políticas de acceso durante la recuperación.
+3. Antes de confirmar una suspensión, reactivación o renovación, comprobar el nombre del local en el diálogo. Cambiar de local descarta el motivo y los datos de pago sin enviar. Si se interrumpe la conexión, consultar el historial antes de iniciar otra operación.
+
 ### Avisos en teléfonos compartidos
 
 El trabajador de servicio solo muestra el nombre de la aplicación y textos predefinidos. Puede indicar una confirmación o cancelación. Un texto no reconocido se sustituye por «Tienes una nueva notificación». El detalle se consulta en la campana tras iniciar sesión. El emisor debe seguir excluyendo datos personales del mensaje y de la etiqueta.
