@@ -24,3 +24,5 @@ Ejecutar los recorridos uno por uno con el puerto local 8765 disponible. Playwri
 - [Operación técnica, despliegue y reversión](docs/operacion.md)
 - [Protocolo físico para iPhone y Android](docs/dispositivos.md)
 - [Borradores legales sin aprobar](docs/legal-draft.md)
+
+El recorrido de navegador también actualiza una PWA de prueba en un origen local separado. Bloquea accesos externos, comprueba la conservación del almacenamiento y exige abrir la interfaz desde la caché con el servidor detenido. Si WebKit falla al simular la desconexión, solo se admite como limitación del motor cuando una página de control con un trabajador independiente reproduce el mismo error. En ese caso se emite una advertencia y la recarga en modo avión sigue pendiente de prueba física.

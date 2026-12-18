@@ -1,3 +1,4 @@
+import {checkPwaUpgrade} from './pwa-upgrade.mjs';
 import {checkNotificationPrivacy} from './notification-privacy.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -333,7 +334,61 @@ try {
  await page.getByText('Tu cita está confirmada. Pagarás en la barbería.').waitFor();
  await page.locator('#messageClose').click();
  await page.locator('[data-view="bookings"]').click();
- await page.getByRole('button',{name:'Cancelar cita'}).waitFor();
+ const cancelAppointment=page.getByRole('button',{name:'Cancelar cita'});
+ await cancelAppointment.waitFor();
+ // An interrupted PATCH must never be replayed by a verification click.
+ await page.evaluate(()=>{
+   const from=authClient.from;
+   window.cancelWrites=0;
+   window.cancelChecks=[];
+   window.restoreCancel=()=>{authClient.from=from;};
+   authClient.from=function(table){
+     const q=from.call(this,table);
+     if(table!=='bookings')return q;
+     const filters={};
+     q.eq=(column,value)=>{filters[column]=value;return q;};
+     q.update=()=>{window.cancelWrites++;throw Error('Lost response');};
+     q.maybeSingle=async()=>{
+       window.cancelChecks.push(filters);
+       if(window.cancelChecks.length===1)throw Error('Network down');
+       if(window.cancelChecks.length===2)return {data:{id:'other',status:'cancelled'}};
+       if(window.cancelChecks.length===3)return {data:{id:'booking-test',status:'confirmed'}};
+       await new Promise(resolve=>{window.releaseCancellation=resolve;});
+       return {data:{id:'booking-test',status:'cancelled'}};
+     };
+     return q;
+   };
+ });
+ await page.context().setOffline(true);
+ await page.waitForFunction(()=>!navigator.onLine);
+ await cancelAppointment.click();
+ await page.getByText('Sin conexión. No se envió la cancelación.').waitFor();
+ assert.equal(await page.evaluate(()=>window.cancelWrites),0);
+ await page.context().setOffline(false);
+ await page.waitForFunction(()=>navigator.onLine);
+ page.once('dialog',d=>d.accept());
+ await cancelAppointment.click();
+ const checkCancellation=page.getByRole('button',{name:'Verificar cancelación'});
+ await checkCancellation.waitFor();
+ await checkCancellation.click();
+ await page.waitForFunction(()=>window.cancelChecks.length===2);
+ await page.getByText(/No se pudo comprobar la cancelación/).waitFor();
+ assert.equal(await page.getByText('Cancelada',{exact:true}).count(),0);
+ await checkCancellation.click();
+ await page.getByText(/La cita sigue confirmada/).waitFor();
+ await checkCancellation.click();
+ await page.waitForFunction(()=>!!window.releaseCancellation);
+ assert.ok(await checkCancellation.isDisabled());
+ const scoped={id:'booking-test',customer_id:'customer-test'};
+ assert.deepEqual(await page.evaluate(()=>window.cancelChecks),Array(4).fill(scoped));
+ assert.equal(await page.evaluate(()=>window.cancelWrites),1);
+ await page.evaluate(()=>window.restoreCancel());
+ await page.locator('#messageClose').click();
+ await page.locator('[data-view="bookings"]').click();
+ await cancelAppointment.waitFor();
+ await page.evaluate(()=>window.releaseCancellation());
+ assert.equal(await page.getByText('Cancelación confirmada.').count(),0);
+ await cancelAppointment.waitFor();
  page.once('dialog',d=>d.accept());
  await page.getByRole('button',{name:'Cancelar cita'}).click();
  await page.getByText('Cancelada',{exact:true}).waitFor();
@@ -524,5 +579,6 @@ try {
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
  await checkNotificationPrivacy(page);
  assert.deepEqual(errors,[]);
+ await checkPwaUpgrade(browser);
  console.log('Browser smoke checks passed: guest profile, signup, recovery, roles, bookings, push permissions and revocation, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and duplicate renewal.');
 } finally {await browser?.close();server.kill();}
