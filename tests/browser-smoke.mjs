@@ -539,6 +539,23 @@ try {
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#adminBtn').waitFor();
  assert.equal(await page.locator('#businessBtn').isVisible(),false);
+ // Role alone cannot open the panel, even if no second factor exists.
+ const noFactor=await page.evaluate(async()=>{
+   const m=authClient.auth.mfa,level=m.getAuthenticatorAssuranceLevel,from=authClient.from;
+   const reads=[];
+   try{
+     m.getAuthenticatorAssuranceLevel=async()=>({data:{currentLevel:'aal1',nextLevel:'aal1'}});
+     authClient.from=function(table){
+       if(['barbershops','shop_subscriptions','subscription_payments','admin_shop_events','shop_applications'].includes(table))
+         reads.push(table);
+       return from.call(this,table);
+     };
+     await document.querySelector('#adminBtn').onclick();
+     return {open:document.querySelector('#adminDialog').open,reads};
+   }finally{m.getAuthenticatorAssuranceLevel=level;authClient.from=from;}
+ });
+ assert.deepEqual(noFactor,{open:false,reads:[]});
+ await page.locator('#accountDialog[open] #adminMfaSetup').waitFor();
  async function openAdminWithCode(code){
   const [prompt]=await Promise.all([
    page.waitForEvent('dialog').then(async dialog=>{
@@ -563,6 +580,16 @@ try {
  assert.equal(warning,'No se pudo verificar el código.');
  assert.equal(await page.locator('#accountDialog[open]').count(),1);
  assert.equal(await page.locator('#adminDialog[open]').count(),0);
+ // A completed challenge is insufficient until the SDK reports an elevated session.
+ await page.evaluate(()=>{
+   const m=authClient.auth.mfa,verify=m.challengeAndVerify;
+   m.challengeAndVerify=async()=>({error:null});
+   window.restoreChallenge=()=>{m.challengeAndVerify=verify;};
+ });
+ await openAdminWithCode('654321');
+ await page.getByText('No se pudo acceder a FILO ADMIN.').waitFor();
+ assert.equal(await page.locator('#adminDialog[open]').count(),0);
+ await page.evaluate(()=>window.restoreChallenge());
  await openAdminWithCode('654321');
  await page.locator('#adminDialog[open]').waitFor();
  await page.locator('#adminStatus').getByText('Suscripción consultada',{exact:true}).waitFor();
@@ -625,7 +652,29 @@ try {
  });
  await page.locator('#adminReason').fill('Motivo sin enviar');
  await page.locator('#renewReference').fill('pendiente');
- await page.evaluate(()=>window.testExternalSignOut());
+ // Sign-out during the last MFA check must invalidate the pending operation.
+ await page.evaluate(()=>{
+   const m=authClient.auth.mfa;
+   const original=m.getAuthenticatorAssuranceLevel,rpc=authClient.rpc;
+   window.adminWrites=0;
+   authClient.rpc=function(name,...args){
+     if(name==='filo_shop_action'){window.adminWrites++;return Promise.resolve({});}
+     return rpc.call(this,name,...args);
+   };
+   m.getAuthenticatorAssuranceLevel=async()=>{
+     const result=await original.call(m);
+     await new Promise(resolve=>{window.releaseAdminCheck=resolve;});
+     return result;
+   };
+   window.restoreAdminCheck=()=>{m.getAuthenticatorAssuranceLevel=original;authClient.rpc=rpc;};
+ });
+ page.once('dialog',d=>d.accept());
+ await page.locator('#adminActionForm button').click();
+ await page.waitForFunction(()=>!!window.releaseAdminCheck);
+ await page.evaluate(()=>{window.testExternalSignOut();window.releaseAdminCheck();});
+ await page.waitForFunction(()=>!document.querySelector('#adminActionForm button').disabled);
+ assert.equal(await page.evaluate(()=>window.adminWrites),0);
+ await page.evaluate(()=>window.restoreAdminCheck());
  await page.waitForFunction(()=>window.testPush.revocations===5);
  for(const id of ['authEmail','adminReason','renewReference']){
   assert.equal(await page.locator('#'+id).inputValue(),'',id);
@@ -637,6 +686,7 @@ try {
  await page.locator('[data-view="account"]').click();
  await page.locator('#authForm').waitFor();
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
+ assert.equal(await page.locator('#adminMfaSetup').isVisible(),false);
  await checkNotificationPrivacy(page);
  assert.deepEqual(errors,[]);
  await checkPwaUpgrade(browser);

@@ -1,6 +1,5 @@
 // The runner has no database password or JWT signing key. Each session comes from GoTrue.
 import assert from 'node:assert/strict';
-import {createHmac} from 'node:crypto';
 
 async function request(base, path, session, body, method, expected) {
   const res = await fetch(base + path, {
@@ -49,20 +48,6 @@ assert.deepEqual(await rest(admin,'shop_applications?select=id'),[]);
 const review = {p_id:application.id, p_approve:true, p_reason:'Laboratorio'};
 await rest(admin,'rpc/filo_review_application',review,'POST','42501');
 
-// RFC 6238 for the newly enrolled local test factor only.
-function totp(secret) {
-  const bits = Array.from(secret.replace(/=+$/,''), c => {
-    const n = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c);
-    assert.ok(n >= 0);
-    return n.toString(2).padStart(5,'0');
-  }).join('');
-  const key = Buffer.from(bits.match(/.{8}/g).map(byte=>parseInt(byte,2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
-  const hash = createHmac('sha1',key).update(counter).digest();
-  const number = hash.readUInt32BE(hash[19] & 15) & 0x7fffffff;
-  return String(number % 1000000).padStart(6,'0');
-}
 const factor = await auth('factors', admin, {factor_type:'totp',friendly_name:'Laboratorio'});
 const challenge = await auth('factors/'+factor.id+'/challenge',admin,{});
 const verified = await auth('factors/'+factor.id+'/verify',admin,{

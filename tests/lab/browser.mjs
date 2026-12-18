@@ -1,3 +1,4 @@
+import {totp} from './totp.mjs';
 import {chromium,webkit} from 'playwright';
 import {checkAccountSwitch} from './push/account-switch.mjs';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ assert.ok(app.includes('createClient("'+origin+'","lab")'));
 const files=new Set(['index.html','app.js','styles.css','fonts/manrope-latin.woff2','fonts/dm-sans-latin.woff2']);
 const sdkUrl=read('index.html').toString().match(/src="(https:\/\/cdn\.jsdelivr\.net[^"]+supabase\.js)"/)[1];
 
-export async function checkBrowser({sdk,relay,recover,password,storage,checkPush,routes}){
+export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,storage,checkPush,routes}){
   const engine=process.env.FILO_BROWSER||'chromium';
   const browser=await ({chromium,webkit}[engine]).launch();
   const errors=[];
@@ -267,5 +268,32 @@ export async function checkBrowser({sdk,relay,recover,password,storage,checkPush
     assert.equal(await page.locator('#adminDialog').isVisible(),false);
     assert.deepEqual(errors,[]);
     console.log(engine,'admin MFA cancellation keeps private panel closed');
+    await withLabAdmin(async()=>{
+      const admin=await openPhone();
+      await login('bob',admin);
+      await admin.click('#adminBtn');
+      await admin.getByText(/Configura la verificación en dos pasos/).waitFor();
+      assert.equal(await admin.locator('#adminDialog').isVisible(),false);
+      // Consume the ephemeral setup prompt in memory. Never log its text or the code.
+      const dialogs=[];
+      admin.on('dialog',async d=>{
+        dialogs.push(d.type());
+        if(d.type()==='confirm')return d.accept();
+        const key=d.type()==='prompt'&&d.message().match(/clave: ([A-Z2-7]+) /)?.[1];
+        if(!key)return d.dismiss();
+        return d.accept(totp(key));
+      });
+      await admin.click('#adminMfaSetup');
+      await admin.getByText('Autenticador vinculado correctamente.').waitFor();
+      assert.deepEqual(dialogs,['confirm','prompt']);
+      await admin.click('#adminBtn');
+      await admin.locator('#adminDialog[open] #adminShop option').first().waitFor({state:'attached'});
+      await admin.getByText('Suscripción consultada',{exact:true}).waitFor();
+      assert.ok(await admin.evaluate(async()=>
+        (await authClient.auth.mfa.getAuthenticatorAssuranceLevel()).data.currentLevel==='aal2'));
+      await admin.close();
+      assert.deepEqual(errors,[]);
+      console.log(engine,'isolated enrollment, AAL2 and authenticated admin panel passed');
+    });
   }finally{await browser.close();}
 }

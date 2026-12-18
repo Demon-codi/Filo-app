@@ -100,11 +100,11 @@ const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.sup
 let accountRevision=0, sessionRevision=0;
 async function accountState(user){
  const revision=++accountRevision;
- $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;$("#applyShopBtn").hidden=true;
+ $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;$("#adminMfaSetup").hidden=true;$("#applyShopBtn").hidden=true;
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
  $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
- if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(revision!==accountRevision)return;if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;if(!error&&data.role==="admin"&&!$("#logoutBtn").hidden)$("#adminBtn").hidden=false;if(!error&&["customer","owner"].includes(data.role)&&!$("#logoutBtn").hidden)$("#applyShopBtn").hidden=false;}catch{}}
+ if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(revision!==accountRevision)return;if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;if(!error&&data.role==="admin"&&!$("#logoutBtn").hidden){$("#adminBtn").hidden=false;$("#adminMfaSetup").hidden=false;}if(!error&&["customer","owner"].includes(data.role)&&!$("#logoutBtn").hidden)$("#applyShopBtn").hidden=false;}catch{}}
 }
 async function openAccount(){
  const revision=++accountRevision;
@@ -583,16 +583,43 @@ async function loadSubscription(){
 $("#subscriptionRefresh").onclick=loadSubscription;
 
 let adminRequest=0;
+// Only role lookup and initial MFA enrollment are available before AAL2.
+// The server's authorization policies remain authoritative for every operation.
+async function requireAdminRole(current){
+ const {data:u,error:ue}=await authClient.auth.getUser();
+ if(!current()||ue||!u?.user?.id||u.user.id!==sessionUserId)throw Error("Acceso denegado");
+ const {data:p,error:pe}=await authClient.from("profiles").select("role").eq("id",u.user.id).single();
+ if(!current()||pe||p?.role!=="admin")throw Error("Acceso denegado");
+}
 async function requireAdmin(){
- const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user)throw Error("Acceso denegado");
- const {data:p,error:pe}=await authClient.from("profiles").select("role").eq("id",u.user.id).single();if(pe||p.role!=="admin")throw Error("Acceso denegado");
+ const revision=sessionRevision,panel=adminPanelRevision;
+ const current=()=>revision===sessionRevision&&panel===adminPanelRevision&&$("#adminDialog").open;
+ await requireAdminRole(current);
+ const {data,error}=await authClient.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(!current()||error||data?.currentLevel!=="aal2")throw Error("Verificación requerida");
+}
+let adminPanelRevision=0;
+function adminAccountCheck(){
+ const session=sessionRevision,account=accountRevision;
+ return ()=>session===sessionRevision&&account===accountRevision&&$("#accountDialog").open&&!$("#logoutBtn").disabled;
 }
 $("#adminBtn").onclick=async()=>{
- const revision=sessionRevision;
- try{await requireAdmin();if(!await verifyAdminFactor())return;const {data,error}=await authClient.from("barbershops").select("id,name,active").order("name");if(error)throw error;
- if(revision!==sessionRevision)return;
- options($("#adminShop"),data.map(x=>[x.id,x.name+(x.active?"":" (inactiva)")]));$("#accountDialog").close();$("#adminDialog").showModal();await Promise.all([loadAdmin(),loadQueue()]);
- }catch{$("#accountStatus").textContent="No se pudo acceder a FILO ADMIN.";}
+ const current=adminAccountCheck(),btn=$("#adminBtn");
+ if(btn.disabled||btn.hidden||!current())return;
+ btn.disabled=true;
+ try{
+  await requireAdminRole(current);
+  if(!await verifyAdminFactor(current)||!current())return;
+  const {data,error}=await authClient.from("barbershops").select("id,name,active").order("name");
+  if(!current())return;
+  if(error)throw error;
+  options($("#adminShop"),data.map(x=>[x.id,x.name+(x.active?"":" (inactiva)")]));
+  $("#accountDialog").close();
+  adminPanelRevision++;
+  $("#adminDialog").showModal();
+  await Promise.all([loadAdmin(),loadQueue()]);
+ }catch{if(current())$("#accountStatus").textContent="No se pudo acceder a FILO ADMIN.";}
+ finally{btn.disabled=false;}
 };
 $("#adminClose").onclick=()=>{adminRequest++;$("#adminDialog").close();$("#adminPayments").replaceChildren();$("#adminDetails").replaceChildren();$("#renewalForm").reset();};
 async function loadAdmin(){
@@ -966,25 +993,71 @@ updateConnectionNotice();
 const privacyButton=document.createElement("button");privacyButton.type="button";privacyButton.textContent="Privacidad y eliminación de cuenta";$("#logoutBtn").before(privacyButton);
 privacyButton.onclick=async()=>{try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){alert("Inicia sesión primero.");return;}const {data,error}=await authClient.from("account_deletion_requests").select("requested_at").eq("user_id",u.user.id).maybeSingle();if(error)throw error;if(data){if(!confirm("Existe una solicitud pendiente. ¿Quieres retirarla?"))return;const {error:e}=await authClient.from("account_deletion_requests").delete().eq("user_id",u.user.id);if(e)throw e;alert("Solicitud retirada.");}else{if(!confirm("¿Solicitar la eliminación de tu cuenta? No se eliminará inmediatamente. Tus citas y obligaciones pendientes deberán revisarse."))return;const {error:e}=await authClient.from("account_deletion_requests").insert({user_id:u.user.id});if(e)throw e;alert("Solicitud registrada. Pendiente de revisión.");}}catch{alert("No se pudo completar la operación. Intenta nuevamente.");}};
 const privacyQueueButton=document.createElement("button");privacyQueueButton.type="button";privacyQueueButton.textContent="Consultar solicitudes de eliminación";const privacyQueue=document.createElement("div");$("#adminRefresh").after(privacyQueueButton,privacyQueue);
-privacyQueueButton.onclick=async()=>{const rev=++privatePanelRevision;privacyQueueButton.disabled=true;privacyQueue.textContent="Cargando…";try{const {data,error}=await authClient.from("account_deletion_requests").select("user_id,requested_at").order("requested_at").limit(100);if(rev!==privatePanelRevision||!$("#adminDialog").open)return;if(error)throw error;privacyQueue.replaceChildren();if(!data.length)privacyQueue.textContent="No hay solicitudes pendientes.";for(const item of data){const p=document.createElement("p");p.textContent=item.user_id+" · "+new Date(item.requested_at).toLocaleString("es-VE");privacyQueue.append(p);}}catch{if(rev===privatePanelRevision)privacyQueue.textContent="No se pudo consultar."; }finally{if(rev===privatePanelRevision)privacyQueueButton.disabled=false;}};
+privacyQueueButton.onclick=async()=>{const rev=++privatePanelRevision;privacyQueueButton.disabled=true;privacyQueue.textContent="Cargando…";try{await requireAdmin();const {data,error}=await authClient.from("account_deletion_requests").select("user_id,requested_at").order("requested_at").limit(100);if(rev!==privatePanelRevision||!$("#adminDialog").open)return;if(error)throw error;privacyQueue.replaceChildren();if(!data.length)privacyQueue.textContent="No hay solicitudes pendientes.";for(const item of data){const p=document.createElement("p");p.textContent=item.user_id+" · "+new Date(item.requested_at).toLocaleString("es-VE");privacyQueue.append(p);}}catch{if(rev===privatePanelRevision)privacyQueue.textContent="No se pudo consultar."; }finally{if(rev===privatePanelRevision)privacyQueueButton.disabled=false;}};
 
 async function reportReview(id,button){const reasons=["abuse","spam","privacy","fraud","other"];const choice=prompt("Motivo de denuncia: 1. Abuso  2. Spam  3. Privacidad  4. Fraude  5. Otro");if(choice===null)return;const reason=reasons[Number(choice)-1];if(!reason){alert("Motivo inválido.");return;}button.disabled=true;try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){alert("Inicia sesión para denunciar.");return;}const {error}=await authClient.from("review_reports").insert({review_id:id,reason});if(error){alert(error.code==="23505"?"Ya denunciaste esta reseña.":"No se pudo registrar la denuncia.");return;}alert("Denuncia registrada para revisión.");}catch{alert("Error de conexión.");}finally{button.disabled=false;}}
 const moderationButton=document.createElement("button");moderationButton.type="button";moderationButton.textContent="Moderación de reseñas";const moderationArea=document.createElement("div");$("#adminRefresh").after(moderationButton,moderationArea);
-moderationButton.onclick=async()=>{const rev=++moderationRevision;moderationButton.disabled=true;moderationArea.textContent="Cargando…";try{const {data:u}=await authClient.auth.getUser();if(!u.user)throw Error();const {data:p}=await authClient.from("profiles").select("role").eq("id",u.user.id).single();if(p?.role!=="admin")throw Error();const {data,error}=await authClient.from("review_reports").select("review_id,reason,created_at").order("created_at",{ascending:false}).limit(100);if(rev!==moderationRevision||!$("#adminDialog").open)return;if(error)throw error;moderationArea.replaceChildren();if(!data.length)moderationArea.textContent="Sin denuncias.";for(const id of [...new Set(data.map(x=>x.review_id))]){const {data:review,error:e}=await authClient.from("shop_reviews").select("id,rating,comment,hidden").eq("id",id).single();if(rev!==moderationRevision||!$("#adminDialog").open)return;if(e)continue;const p=document.createElement("p");p.textContent=review.rating+" / 5 · "+review.comment+" · Motivos: "+data.filter(x=>x.review_id===id).map(x=>x.reason).join(", ");moderationArea.append(p);const b=document.createElement("button");b.type="button";b.textContent=review.hidden?"Restaurar":"Ocultar";b.onclick=async()=>{if(rev!==moderationRevision||!$("#adminDialog").open)return;const reason=prompt("Motivo de la decisión (obligatorio)");if(!reason?.trim()||reason.trim().length>500)return;b.disabled=true;try{const {error}=await authClient.rpc("filo_moderate_review",{p_review:id,p_hidden:!review.hidden,p_reason:reason.trim()});if(error)throw error;if(rev===moderationRevision&&$("#adminDialog").open)await moderationButton.onclick();}catch{alert("No se pudo moderar.");}finally{b.disabled=false;}};moderationArea.append(b);}}catch{if(rev===moderationRevision)moderationArea.textContent="No se pudo consultar la moderación.";}finally{if(rev===moderationRevision)moderationButton.disabled=false;}};
+moderationButton.onclick=async()=>{const rev=++moderationRevision;moderationButton.disabled=true;moderationArea.textContent="Cargando…";try{await requireAdmin();const {data,error}=await authClient.from("review_reports").select("review_id,reason,created_at").order("created_at",{ascending:false}).limit(100);if(rev!==moderationRevision||!$("#adminDialog").open)return;if(error)throw error;moderationArea.replaceChildren();if(!data.length)moderationArea.textContent="Sin denuncias.";for(const id of [...new Set(data.map(x=>x.review_id))]){const {data:review,error:e}=await authClient.from("shop_reviews").select("id,rating,comment,hidden").eq("id",id).single();if(rev!==moderationRevision||!$("#adminDialog").open)return;if(e)continue;const p=document.createElement("p");p.textContent=review.rating+" / 5 · "+review.comment+" · Motivos: "+data.filter(x=>x.review_id===id).map(x=>x.reason).join(", ");moderationArea.append(p);const b=document.createElement("button");b.type="button";b.textContent=review.hidden?"Restaurar":"Ocultar";b.onclick=async()=>{if(rev!==moderationRevision||!$("#adminDialog").open)return;const reason=prompt("Motivo de la decisión (obligatorio)");if(!reason?.trim()||reason.trim().length>500)return;b.disabled=true;try{await requireAdmin();const {error}=await authClient.rpc("filo_moderate_review",{p_review:id,p_hidden:!review.hidden,p_reason:reason.trim()});if(error)throw error;if(rev===moderationRevision&&$("#adminDialog").open)await moderationButton.onclick();}catch{alert("No se pudo moderar.");}finally{b.disabled=false;}};moderationArea.append(b);}}catch{if(rev===moderationRevision)moderationArea.textContent="No se pudo consultar la moderación.";}finally{if(rev===moderationRevision)moderationButton.disabled=false;}};
 
-async function verifyAdminFactor(){
- const m=authClient.auth.mfa;const {data,error}=await m.getAuthenticatorAssuranceLevel();if(error)throw error;
- if(data.currentLevel==="aal2")return true;if(data.nextLevel!=="aal2"){alert("Configura un autenticador para realizar operaciones administrativas.");return true;}
- const factors=await m.listFactors();if(factors.error)throw factors.error;const factor=factors.data.totp.find(x=>x.status==="verified");if(!factor)throw Error("No TOTP factor");
- const code=prompt("Introduce el código de 6 dígitos de tu autenticador.");if(code===null)return false;if(!/^\d{6}$/.test(code)){alert("Código inválido.");return false;}
- const result=await m.challengeAndVerify({factorId:factor.id,code});if(result.error){alert("No se pudo verificar el código.");return false;}return true;
+async function verifyAdminFactor(current){
+ const m=authClient.auth.mfa;
+ const {data,error}=await m.getAuthenticatorAssuranceLevel();
+ if(!current())return false;
+ if(error||!data)throw Error();
+ if(data.currentLevel==="aal2")return true;
+ if(data.currentLevel!=="aal1"||data.nextLevel!=="aal2"){
+  $("#accountStatus").textContent="Configura la verificación en dos pasos antes de abrir FILO ADMIN.";
+  return false;
+ }
+ const factors=await m.listFactors();
+ if(!current())return false;
+ if(factors.error)throw factors.error;
+ const factor=factors.data.totp.find(x=>x.status==="verified");
+ if(!factor)throw Error("No TOTP factor");
+ const code=prompt("Introduce el código de 6 dígitos de tu autenticador.");
+ if(code===null)return false;
+ if(!/^\d{6}$/.test(code)){alert("Código inválido.");return false;}
+ const result=await m.challengeAndVerify({factorId:factor.id,code});
+ if(!current())return false;
+ if(result.error){alert("No se pudo verificar el código.");return false;}
+ const verified=await m.getAuthenticatorAssuranceLevel();
+ if(!current())return false;
+ if(verified.error||verified.data?.currentLevel!=="aal2")throw Error();
+ return true;
 }
 const mfaButton=$("#adminMfaSetup");
-if(mfaButton)mfaButton.onclick=async()=>{mfaButton.disabled=true;let pending=null;try{await requireAdmin();const m=authClient.auth.mfa;const list=await m.listFactors();if(list.error)throw list.error;if(list.data.totp.some(x=>x.status==="verified")){alert("Ya tienes un autenticador vinculado.");return;}if(!confirm("Vincula un autenticador TOTP. Guarda el código de configuración en un lugar seguro."))return;const enrollment=await m.enroll({factorType:"totp",friendlyName:"FILO "+Date.now()});if(enrollment.error)throw enrollment.error;pending=enrollment.data.id;const code=prompt("Agrega una cuenta manualmente en tu autenticador usando esta clave: "+enrollment.data.totp.secret+" . Después introduce el código de 6 dígitos generado.");if(!code||!/^\d{6}$/.test(code))return;const result=await m.challengeAndVerify({factorId:pending,code});if(result.error)throw result.error;pending=null;alert("Autenticador vinculado correctamente.");}catch{alert("No se pudo completar la vinculación.");}finally{if(pending){try{await authClient.auth.mfa.unenroll({factorId:pending});}catch{}}mfaButton.disabled=false;}};
+mfaButton.onclick=async()=>{
+ const current=adminAccountCheck(),session=sessionRevision,m=authClient.auth.mfa;
+ if(mfaButton.disabled||mfaButton.hidden||!current())return;
+ mfaButton.disabled=true;
+ let pending=null;
+ try{
+  await requireAdminRole(current);
+  const list=await m.listFactors();
+  if(!current())return;
+  if(list.error)throw list.error;
+  if(list.data.totp.some(x=>x.status==="verified")){alert("Ya tienes un autenticador vinculado.");return;}
+  if(!confirm("Vincula un autenticador TOTP. Guarda el código de configuración en un lugar seguro."))return;
+  const enrollment=await m.enroll({factorType:"totp",friendlyName:"FILO "+Date.now()});
+  if(enrollment.error)throw enrollment.error;
+  pending=enrollment.data.id;
+  if(!current())return;
+  const code=prompt("Agrega una cuenta manualmente en tu autenticador usando esta clave: "+enrollment.data.totp.secret+" . Después introduce el código de 6 dígitos generado.");
+  if(!code||!/^\d{6}$/.test(code))return;
+  const result=await m.challengeAndVerify({factorId:pending,code});
+  if(result.error)throw result.error;
+  pending=null;
+  if(current())$("#accountStatus").textContent="Autenticador vinculado correctamente.";
+ }catch{if(current())$("#accountStatus").textContent="No se pudo completar la vinculación.";}
+ finally{
+  if(pending&&session===sessionRevision)try{await m.unenroll({factorId:pending});}catch{}
+  mfaButton.disabled=false;
+ }
+};
 
 let privatePanelRevision=0,moderationRevision=0;
 function clearPrivateAdminPanels(){privatePanelRevision++;moderationRevision++;privacyQueue.replaceChildren();moderationArea.replaceChildren();privacyQueueButton.disabled=false;moderationButton.disabled=false;}
-$("#adminDialog").addEventListener("close",()=>{if($("#adminDialog").open)return;clearPrivateAdminPanels();queueRequest++;adminRequest++;for(const id of ["applicationQueue","adminPayments","adminDetails","adminEvents"])$("#"+id)?.replaceChildren();});
+$("#adminDialog").addEventListener("close",()=>{if($("#adminDialog").open)return;adminPanelRevision++;clearPrivateAdminPanels();queueRequest++;adminRequest++;for(const id of ["applicationQueue","adminPayments","adminDetails","adminEvents"])$("#"+id)?.replaceChildren();});
 // Also invalidate requests in flight when a shared device changes accounts.
 function clearSessionView(){
  recoveryRequest=null;
