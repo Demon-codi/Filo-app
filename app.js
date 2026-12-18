@@ -196,7 +196,38 @@ function servicePrice(service,rate){
  const estimate=rate?" · aprox. Bs. "+(price*Number(rate.ves_per_usd)).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
  return service.name+" · $"+price.toFixed(2)+estimate+" · "+service.duration_minutes+" min";
 }
+// Bound the UI wait even when the SDK or network never settles. An interrupted
+// write may already have committed, so the caller must reconcile by reading.
+async function bookingRequest(query,timeout=15000){
+ const controller=new AbortController();
+ let timer;
+ try{
+  const request=typeof query.abortSignal==="function"?query.abortSignal(controller.signal):query;
+  const deadline=new Promise((_,reject)=>{
+   timer=setTimeout(()=>{
+    reject(Error("Booking request timed out"));
+    controller.abort();
+   },timeout);
+  });
+  return await Promise.race([request,deadline]);
+ }finally{clearTimeout(timer);}
+}
+
 async function startBooking(shop){
+ // Closing the dialog never cancels a POST. Reuse its locked selection while
+ // waiting for the result, including a verification interrupted by dismissal.
+ const previous=bookingAttempt;
+ if(previous?.customer&&previous.revision===sessionRevision&&!previous.noMatch){
+  if(previous.booking.barbershop_id===shop.id){
+   $("#bookingDialog").showModal();
+   if(previous.uncertain)await verifyAttempt();
+   return;
+  }
+  if(!previous.uncertain){
+   showMessage("Reserva en curso","Espera la respuesta de tu reserva anterior. Puedes consultarla en Mis citas.");
+   return;
+  }
+ }
  const revision=sessionRevision,request=++bookingRevision;
  const current=()=>revision===sessionRevision&&request===bookingRevision;
  try{
@@ -244,7 +275,7 @@ async function refreshSlots(){
  }
  options(el,[["","Cargando…"]]);el.disabled=true;
  try{
- const {data,error}=await authClient.rpc("filo_available_slots",{p_barber:$("#barberSelect").value,p_service:$("#serviceSelect").value,p_day:$("#dateInput").value});
+ const {data,error}=await bookingRequest(authClient.rpc("filo_available_slots",{p_barber:$("#barberSelect").value,p_service:$("#serviceSelect").value,p_day:$("#dateInput").value}));
  if(req!==slotRequest)return;
  if(error)throw error;
  options(el,[["",data.length?"Selecciona hora":"Sin horarios disponibles"],...data.map(x=>[x.slot,formatTime(x.slot)])]);
@@ -264,10 +295,18 @@ function resetBookingAttempt(){
  submitBooking.hidden=false;
  verifyBooking.hidden=true;
 }
-function activeAttempt(attempt){
- return bookingAttempt===attempt&&$("#bookingDialog").open&&attempt.revision===sessionRevision;
+function currentAttempt(attempt){
+ return bookingAttempt===attempt&&attempt.revision===sessionRevision;
 }
+function activeAttempt(attempt){
+ return currentAttempt(attempt)&&$("#bookingDialog").open;
+}
+$("#bookingDialog").addEventListener("close",()=>{
+ if(!$("#bookingDialog").open&&bookingAttempt&&!bookingAttempt.customer)resetBookingAttempt();
+});
 function confirmBooking(){
+ resetBookingAttempt();
+ if(!$("#bookingDialog").open)return;
  $("#bookingDialog").close();
  showMessage("¡Reserva confirmada!","Tu cita está confirmada. Pagarás en la barbería.");
  refreshUnread();
@@ -286,18 +325,20 @@ async function verifyAttempt(){
  }
  description.textContent="Verificando tu cita…";
  attempt.checking=true;
+ attempt.noMatch=false;
  try{
   // Only a confirmed row for this customer and the exact requested slot counts.
   const b=attempt.booking;
-  const {data,error}=await authClient.from("bookings").select("id")
+  const {data,error}=await bookingRequest(authClient.from("bookings").select("id")
    .eq("customer_id",attempt.customer).eq("barbershop_id",b.barbershop_id)
    .eq("barber_id",b.barber_id).eq("service_id",b.service_id)
-   .eq("appointment_at",b.appointment_at).eq("status","confirmed").maybeSingle();
-  if(!activeAttempt(attempt))return;
+   .eq("appointment_at",b.appointment_at).eq("status","confirmed").maybeSingle());
+  if(!currentAttempt(attempt))return;
+  attempt.noMatch=!error&&data===null;
   if(!error&&data?.id){confirmBooking();return;}
  }catch{/* Keep the original selection for a read-only retry. */}
- if(!activeAttempt(attempt))return;
  attempt.checking=false;
+ if(!activeAttempt(attempt))return;
  description.textContent="No pudimos verificar tu cita. Vuelve a verificar o consulta Mis citas antes de reservar de nuevo.";
  attempt.waitingForNetwork=!navigator.onLine;
  verifyBooking.disabled=attempt.waitingForNetwork;
@@ -311,19 +352,23 @@ $("#bookingForm").addEventListener("submit",async e=>{
   service_id:$("#serviceSelect").value,appointment_at:time.value,payment_method:"at_shop"};
  const attempt=bookingAttempt={revision:sessionRevision,booking};
  lockBooking(true);
+ $("#dialogDescription").textContent="Comprobando tu sesión…";
  let message="No se pudo comprobar tu sesión. Revisa tu conexión e inténtalo de nuevo.";
  try{
-  const {data:u,error:ue}=await authClient.auth.getUser();
+  const {data:u,error:ue}=await bookingRequest(authClient.auth.getUser());
+  // Let queued connection or dismissal events invalidate this attempt before writing.
+  await new Promise(resolve=>setTimeout(resolve,0));
   if(!activeAttempt(attempt))return;
-  if(ue||!u.user||!navigator.onLine)throw Error();
+  if(ue||!u.user||u.user.id!==sessionUserId||!navigator.onLine)throw Error();
   attempt.customer=u.user.id;
-  const {error}=await authClient.from("bookings").insert({...booking,customer_id:u.user.id});
-  if(!activeAttempt(attempt))return;
+  $("#dialogDescription").textContent="Enviando tu reserva. Espera la confirmación.";
+  const {error}=await bookingRequest(authClient.from("bookings").insert({...booking,customer_id:u.user.id}));
+  if(!currentAttempt(attempt))return;
   if(!error){confirmBooking();return;}
   if(error.code==="23P01")message="Ese turno acaba de ocuparse. Elige otro.";
   else throw error;
  }catch{
-  if(!activeAttempt(attempt))return;
+  if(!currentAttempt(attempt))return;
   if(attempt.customer){
    attempt.uncertain=true;
    await verifyAttempt();
@@ -331,6 +376,7 @@ $("#bookingForm").addEventListener("submit",async e=>{
   }
  }
  resetBookingAttempt();
+ if(!$("#bookingDialog").open)return;
  $("#dialogDescription").textContent=message;
  await refreshSlots();
 });
@@ -363,8 +409,8 @@ function addCustomerCancellation(card,state,id,customer,revision){
   report("Verificando la cancelación…");
   try{
    if(navigator.onLine){
-    const {data,error}=await authClient.from("bookings").select("id,status")
-     .eq("id",id).eq("customer_id",customer).maybeSingle();
+    const {data,error}=await bookingRequest(authClient.from("bookings").select("id,status")
+     .eq("id",id).eq("customer_id",customer).maybeSingle());
     if(!current())return;
     if(!error&&data?.id===id){
      if(data.status==="cancelled")return cancelled();
@@ -386,8 +432,8 @@ function addCustomerCancellation(card,state,id,customer,revision){
   button.disabled=true;
   report("Cancelando la cita…");
   try{
-   const {data,error}=await authClient.from("bookings").update({status:"cancelled"})
-    .eq("id",id).eq("customer_id",customer).in("status",["pending","confirmed"]).select("id,status");
+   const {data,error}=await bookingRequest(authClient.from("bookings").update({status:"cancelled"})
+    .eq("id",id).eq("customer_id",customer).in("status",["pending","confirmed"]).select("id,status"));
    if(!current())return;
    if(!error&&data?.length===1&&data[0].id===id&&data[0].status==="cancelled")return cancelled();
   }catch{/* Check the result below. */}
@@ -1008,6 +1054,11 @@ function connectionChanged(event){
  updateConnectionNotice();
  // A selected time may have been taken. Never replay a reservation on reconnect.
  if($("#bookingDialog").open){
+  // A quick reconnect may have superseded the queued offline event.
+  if(bookingAttempt&&!bookingAttempt.customer){
+   resetBookingAttempt();
+   $("#dialogDescription").textContent="No se envió la reserva. Vuelve a elegir una hora cuando tengas conexión.";
+  }
   if(!bookingAttempt)refreshSlots();
   else if(!navigator.onLine||bookingAttempt.waitingForNetwork)verifyAttempt();
  }
