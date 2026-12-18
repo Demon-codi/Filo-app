@@ -16,7 +16,7 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **Android · Aviso al cancelar · Primer intento fallido.** El titular informó que el aviso no llegó. Las reservas ficticias quedaron canceladas y los avisos internos se generaron. El proveedor aceptó los envíos de la sesión. El diagnóstico anterior no permite identificar la entrega individual en el teléfono.
 
-**Android · Acceso recuperado y nueva prueba de avisos en FILO Lab v2.** El titular confirmó que pudo entrar con el perfil ficticio y que la prueba de notificaciones funcionó. En esa sesión se creó y canceló una cita. Hubo un aviso interno por operación y el proveedor aceptó dos envíos vinculados a eventos. El resultado comunicado es global. Falta precisar si el aviso de cancelación se vio con la pantalla bloqueada.
+**Android · Acceso recuperado y nueva prueba de avisos en FILO Lab v2.** El titular confirmó que pudo entrar con el perfil ficticio y que la prueba de notificaciones funcionó. En esa sesión se creó y canceló una cita. Hubo un aviso interno por operación y el proveedor aceptó dos envíos vinculados a eventos. Ese resultado fue global. La cancelación con pantalla bloqueada se comprobó por separado el 17 de diciembre.
 
 ## Resultados físicos del 16 de diciembre de 2026
 
@@ -30,7 +30,11 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **Android · Cambio de perfil con envío pendiente · Superada en FILO Lab según el resultado comunicado.** Tras solicitar la repetición en Android, el titular confirmó que la prueba fue exitosa. La segunda programación pasó a cancelada antes del envío. Auth local confirmó que se accedió primero como cliente y después como propietario. La atribución a Android se basa en el ensayo solicitado. El registro del servidor no identifica el sistema operativo.
 
-La prueba de un evento nuevo para la cuenta anterior se superó en ambos sentidos con el envío voluntario de FILO Lab. Falta comprobar el despachador alojado. También falta precisar la recepción con pantalla bloqueada al cancelar una cita en Android y la apertura desde ese aviso en ambos sistemas.
+## Resultado físico del 17 de diciembre de 2026
+
+**Android · Cancelación con pantalla bloqueada · Superada según el titular.** Tras corregir la reactivación en FILO Lab, el titular confirmó el éxito del recorrido de cancelación con A en Android y B en iPhone. El registro del laboratorio muestra dos activaciones y un único envío aceptado por el proveedor. La recepción física se acredita por el informe del titular. El contenido visible en la pantalla bloqueada y la apertura desde el aviso no se detallaron por separado.
+
+La prueba de un evento nuevo para la cuenta anterior se superó en ambos sentidos con el envío voluntario de FILO Lab. Falta comprobar el despachador alojado.
 
 ## Preparación
 
@@ -112,7 +116,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Permisos | Rechazar push permite seguir reservando. Activar requiere pulsación y permiso explícito | Pendiente | Pendiente |
 | Aviso remoto de FILO Lab | Recibir el aviso independiente de 30 segundos y abrir FILO al tocarlo | Superada al repetir | Superada al reactivar. Un solo aviso y apertura confirmados |
 | Creación en FILO Lab | Reservar, recibir el aviso vinculado y abrir FILO al tocarlo | Superada según el titular | Superada según el titular |
-| Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Repetición favorable en conjunto. Falta confirmar este aviso con la pantalla bloqueada |
+| Cancelación en FILO Lab | Cancelar la cita ficticia y recibir el aviso con la pantalla bloqueada | Superada según el titular | Superada según el titular tras corregir la reactivación |
 | Detener un aviso pendiente en FILO Lab | Desactivar antes del envío, confirmar la cancelación y comprobar que el teléfono no recibe el aviso | Superada en el módulo aislado. Una cancelación confirmada por el servidor | Superada en el módulo aislado. Dos cancelaciones confirmadas por el servidor |
 | Entrega de reservas desde el servicio alojado | Probar en primer plano, segundo plano y con pantalla bloqueada. Tocar el aviso enfoca o abre FILO | Pendiente | Pendiente |
 | Separación de Mis citas en FILO Lab | Comparar las tres reservas nuevas de dos clientes para el mismo día | Superada. A vio sus dos reservas y ninguna de B | Superada. B vio su reserva y ninguna de A |
