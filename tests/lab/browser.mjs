@@ -17,7 +17,7 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
   const browser=await ({chromium,webkit}[engine]).launch();
   const errors=[];
   const changes=[];
-  let bookingWrites=0,bookingChecks=0;
+  let bookingWrites=0,bookingChecks=0,releaseBooking;
   let dropCancellation=false,cancelWrites=0,cancelChecks=0;
   let cancelledId,customerId,recoveryFragment;
   try{
@@ -56,8 +56,14 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
       if(response.status>=400)errors.push(match[1]+' '+response.status);
       if(file==='rest/v1/bookings'){
         // Drop the response only after PostgREST commits. Reconnection must never replay the write.
-        if(req.method()==='POST'&&++bookingWrites===1&&response.status===201)
-          return route.abort('connectionreset');
+        if(req.method()==='POST'){
+          bookingWrites++;
+          assert.equal(response.status,201);
+          if(bookingWrites===1)return route.abort('connectionreset');
+          // For the next reservation, withhold the committed response until the
+          // real client deadline has elapsed and its read has confirmed the row.
+          if(bookingWrites===2)await new Promise(resolve=>{releaseBooking=resolve;});
+        }
         if(dropCancellation&&req.method()==='PATCH'){
           cancelWrites++;
           const rows=JSON.parse(response.body);
@@ -155,7 +161,7 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
       });
     }
     const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
-    async function book(screen){
+    async function book(screen,delayed=false){
       await screen.locator('.shop-card').filter({hasText:'FILO Laboratorio'}).locator('.primary-button').click();
       await screen.locator('#dialogDescription').filter({hasText:/Última tasa registrada/}).waitFor();
       assert.match(await screen.locator('#serviceSelect option').first().textContent(),/aprox\. Bs\. 140[,.]00/);
@@ -164,7 +170,14 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
       await screen.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
       await screen.selectOption('#timeSelect',{index:1});
       await screen.click('#bookingForm button[type="submit"]');
-      await screen.getByText('¡Reserva confirmada!').waitFor();
+      try{
+        await screen.getByText('¡Reserva confirmada!').waitFor({timeout:delayed?35000:15000});
+        if(delayed){
+          assert.equal(typeof releaseBooking,'function');
+          assert.equal(bookingWrites,2);
+          assert.equal(bookingChecks,2);
+        }
+      }finally{if(delayed)releaseBooking?.();}
       await screen.click('#messageClose');
     }
     await login('alice');
@@ -233,7 +246,8 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
     console.log(engine,'owner cancellation, customer receipt and read state passed');
 
     // Drop the customer's cancellation response after the real update commits.
-    await book(page);
+    await book(page,true);
+    console.log(engine,'stalled booking after commit reconciled by a single read without replay');
     await click('[data-view="bookings"]');
     const cancelCustomer=page.getByRole('button',{name:'Cancelar cita',exact:true});
     await cancelCustomer.waitFor();

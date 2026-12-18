@@ -1,3 +1,4 @@
+import {checkInterruptedLookup,checkSlowBooking,checkSlowCancellation} from './booking-network.mjs';
 import {checkPwaUpgrade} from './pwa-upgrade.mjs';
 import {checkNotificationPrivacy} from './notification-privacy.mjs';
 import {createHash} from 'node:crypto';
@@ -334,6 +335,7 @@ try {
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  assert.equal(await page.locator('#timeSelect').inputValue(),'');
  await page.locator('#timeSelect').selectOption({index:1});
+ await checkInterruptedLookup(page);
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Ese turno acaba de ocuparse. Elige otro.').waitFor();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
@@ -363,6 +365,14 @@ try {
  for(const field of ['#dateInput','#barberSelect','#serviceSelect','#timeSelect'])
    assert.equal(await page.locator(field).isDisabled(),true,field+' locked during write');
  const originalTime=await page.inputValue('#timeSelect');
+ // Returning to a shop while its INSERT is unresolved must not offer another submit.
+ await page.click('#bookingClose');
+ await page.locator('.shop-card .primary-button').click();
+ await page.locator('#bookingDialog[open]').waitFor();
+ assert.equal(await page.inputValue('#timeSelect'),originalTime);
+ assert.ok(await page.locator('#bookingForm button[type=submit]').isDisabled());
+ await page.evaluate(()=>document.querySelector('#bookingForm').requestSubmit());
+ assert.equal(await page.evaluate(()=>window.bookingAttempts),1);
  await page.context().setOffline(true);
  await page.waitForFunction(()=>!navigator.onLine);
  await page.evaluate(()=>window.loseResponse());
@@ -390,12 +400,17 @@ try {
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
+ await checkSlowBooking(page);
+ await page.locator('.shop-card .primary-button').click();
+ await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ await page.locator('#timeSelect').selectOption({index:1});
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Tu cita está confirmada. Pagarás en la barbería.').waitFor();
  await page.locator('#messageClose').click();
  await page.locator('[data-view="bookings"]').click();
  const cancelAppointment=page.getByRole('button',{name:'Cancelar cita'});
  await cancelAppointment.waitFor();
+ await checkSlowCancellation(page,cancelAppointment);
  // An interrupted PATCH must never be replayed by a verification click.
  await page.evaluate(()=>{
    const from=authClient.from;

@@ -52,6 +52,7 @@
 | [PR 44](https://github.com/Demon-codi/Filo-app/pull/44) · 41071b2 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50263310389), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50263310460) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50263307785) | PWA v26. Doce archivos publicados verificados y catálogo de invitado en ambos motores |
 | [PR 45](https://github.com/Demon-codi/Filo-app/pull/45) · 53a9342 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50265030528), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50265030596) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50265028457) | Evidencia física de iPhone en la versión 26 |
 | [PR 46](https://github.com/Demon-codi/Filo-app/pull/46) · ce357a5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50391228057), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50391228101) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50391226222) | Verificación en dos pasos y aislamiento de borradores por barbería. Doce archivos publicados verificados |
+| [PR 47](https://github.com/Demon-codi/Filo-app/pull/47) · c8d2721 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50392715694), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50392715819) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50392713737) | Cambio de v26 a v27 observado en iPhone |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -343,6 +344,13 @@ Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromiu
 ### Actualización física de iPhone · 18 de diciembre de 2026
 
 El titular confirmó la [reapertura desde el icono en v27](dispositivos.md#iphone--actualización-de-v26-a-v27) tras observar v26 en el mismo iPhone. Cuenta indicó que la interfaz estaba guardada. Queda por comparar una preferencia del dispositivo antes y después de otra publicación. Mantener la instalación y aprovechar una actualización prevista. Android sigue aplazado.
+
+### Reservas con conexión intermitente · 18 de diciembre de 2026
+
+- En Chromium se reprodujo un envío con una hora anterior al corte de red mientras se comprobaba la identidad. Con `e8ea426` se invalida el intento si la página recibe el cambio de conexión antes de enviar. El cliente debe volver a elegir la hora. Si el envío ya salió, la misma pestaña conserva la selección bloqueada al reabrir el formulario durante la espera.
+- Cada solicitud de horarios, comprobación previa al envío, escritura de reserva o cancelación del cliente y verificación tiene una espera de 15 segundos. Un vencimiento no confirma el resultado de la escritura. La recuperación consulta la cita y admite nuevas lecturas sin repetir la operación. Consultar [Operación técnica](operacion.md#componentes-y-límites) si se cerró la aplicación.
+- Chromium y WebKit con SDK simulado comprobaron la reconexión antes de enviar, la reapertura durante la escritura, el vencimiento de escrituras y lecturas y las respuestas tardías. La emulación sin red de WebKit sigue dando el mismo aviso en el control independiente. Se mantienen pendientes los casos físicos de conexión durante la reserva.
+- El ensayo `fbde907` retiene una respuesta tras guardar una cita en PostgREST local. En Chromium y WebKit se observó una escritura y una lectura de verificación por cita, tanto al perder la respuesta como al vencer la espera. Ambos motores recuperaron la cancelación sin repetir la escritura. La restauración del primer laboratorio coincidió con las filas y políticas ficticias.
 
 ### Siguiente sesión
 
