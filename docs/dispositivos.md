@@ -30,7 +30,7 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 **Android · Cambio de perfil con envío pendiente · Superada en FILO Lab según el resultado comunicado.** Tras solicitar la repetición en Android, el titular confirmó que la prueba fue exitosa. La segunda programación pasó a cancelada antes del envío. Auth local confirmó que se accedió primero como cliente y después como propietario. La atribución a Android se basa en el ensayo solicitado. El registro del servidor no identifica el sistema operativo.
 
-En ambos sistemas falta generar un evento nuevo para la cuenta anterior desde otro dispositivo y comprobar el despachador alojado. También falta precisar la recepción con pantalla bloqueada al cancelar una cita en Android y la apertura desde ese aviso en ambos sistemas.
+La prueba de un evento nuevo para la cuenta anterior se superó en ambos sentidos con el envío voluntario de FILO Lab. Falta comprobar el despachador alojado. También falta precisar la recepción con pantalla bloqueada al cancelar una cita en Android y la apertura desde ese aviso en ambos sistemas.
 
 ## Preparación
 
