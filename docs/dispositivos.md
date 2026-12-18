@@ -40,7 +40,13 @@ La prueba de un evento nuevo para la cuenta anterior se superó en ambos sentido
 
 En la versión de la [PR 44](https://github.com/Demon-codi/Filo-app/pull/44) el titular abrió FILO desde el icono. En Cuenta se vieron «Abierta desde el icono · Versión 26» e «Interfaz guardada para abrir FILO sin conexión». La apertura en modo avión mostró la interfaz y el aviso de conexión no disponible. Al recuperar la red, el aviso desapareció y el catálogo volvió automáticamente, sin recarga manual.
 
-El recorrido fue como invitado. Se verificó el arranque independiente. No se documentó si era una instalación desde cero. Conservar la instalación para comparar versiones en la próxima publicación. La reconexión durante una reserva y la actualización siguen pendientes.
+El recorrido fue como invitado. Se verificó el arranque independiente. No se documentó si era una instalación desde cero. La reconexión durante una reserva sigue pendiente.
+
+## iPhone · Actualización de v26 a v27
+
+Tras la publicación de la [PR 46](https://github.com/Demon-codi/Filo-app/pull/46), el titular completó la reapertura desde el icono. En **Cuenta → Instalación y uso sin conexión** se observó «Abierta desde el icono · Versión 27» e «Interfaz guardada para abrir FILO sin conexión». La misma comprobación anterior mostraba la versión 26.
+
+Queda confirmado el cambio de versión en el iPhone. El arranque en modo avión se comprobó en v26. La conservación de una preferencia se verificó en la prueba automatizada de actualización, sin una preferencia física de referencia en esta sesión de invitado. Para completar ese punto, comparar una preferencia existente antes y después de una futura actualización en el entorno de prueba. No hace falta repetir la apertura de v27.
 
 ## Preparación
 
@@ -121,7 +127,7 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | --- | --- | --- | --- |
 | Instalación de FILO Lab | Instalar la aplicación de prueba | Pendiente de confirmación explícita | Superada según el titular |
 | Instalación limpia | Icono reconocible, arranque independiente y ruta correcta | Apertura desde el icono confirmada en v26. Sin constancia de instalación desde cero | Pendiente de comprobar icono, modo y ruta |
-| Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Pendiente | Pendiente |
+| Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Cambio de v26 a v27 confirmado desde el icono. Pendiente cotejar una preferencia en el dispositivo | Pendiente |
 | Accesibilidad | Texto ampliado, teclado, rotación y lector de pantalla permiten buscar, reservar y cerrar diálogos | Pendiente | Pendiente |
 | Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Superada en v26. Al reconectar volvió el catálogo sin recargar | Pendiente |
 | Reconexión antes de confirmar | Al cambiar de Wi-Fi a datos se recuperan catálogo y horarios y se vuelve a elegir hora | Pendiente | Pendiente |
