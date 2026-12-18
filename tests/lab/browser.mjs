@@ -17,6 +17,8 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush,routes}
   const errors=[];
   const changes=[];
   let bookingWrites=0,bookingChecks=0;
+  let dropCancellation=false,cancelWrites=0,cancelChecks=0;
+  let cancelledId,customerId;
   try{
     // No network pass-through, including production and the CDN.
     async function intercept(route){
@@ -47,6 +49,23 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush,routes}
         // Drop the response only after PostgREST commits. Reconnection must never replay the write.
         if(req.method()==='POST'&&++bookingWrites===1&&response.status===201)
           return route.abort('connectionreset');
+        if(dropCancellation&&req.method()==='PATCH'){
+          cancelWrites++;
+          const rows=JSON.parse(response.body);
+          assert.equal(response.status,200);
+          assert.equal(rows.length,1);
+          assert.equal(rows[0].status,'cancelled');
+          cancelledId='eq.'+rows[0].id;
+          customerId=url.searchParams.get('customer_id');
+          assert.ok(customerId?.startsWith('eq.'));
+          return route.abort('connectionreset');
+        }
+        if(dropCancellation&&req.method()==='GET'){
+          cancelChecks++;
+          assert.equal(url.searchParams.get('id'),cancelledId);
+          assert.equal(url.searchParams.get('customer_id'),customerId);
+          assert.equal(url.searchParams.get('select'),'id,status');
+        }
         if(req.method()==='GET'&&bookingWrites&&url.searchParams.get('status')==='eq.confirmed')
           bookingChecks++;
       }
@@ -173,6 +192,26 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush,routes}
     await notice.getByText(/^Leído/).waitFor();
     await click('#notificationsClose');
     console.log(engine,'owner cancellation, customer receipt and read state passed');
+
+    // Drop the customer's cancellation response after the real update commits.
+    await book(page);
+    await click('[data-view="bookings"]');
+    const cancelCustomer=page.getByRole('button',{name:'Cancelar cita',exact:true});
+    await cancelCustomer.waitFor();
+    dropCancellation=true;
+    page.once('dialog',d=>d.accept());
+    await cancelCustomer.click();
+    await page.getByText('Cancelación confirmada.',{exact:true}).waitFor();
+    assert.equal(await cancelCustomer.count(),0);
+    assert.equal(cancelWrites,1);
+    assert.equal(cancelChecks,1);
+    dropCancellation=false;
+    await click('#messageClose');
+    await click('[data-view="bookings"]');
+    await page.locator('#messageDialog[open] #messageTitle').filter({hasText:'Mis citas'}).waitFor();
+    assert.equal(await cancelCustomer.count(),0);
+    await click('#messageClose');
+    console.log(engine,'lost customer cancellation response reconciled with one scoped read and no replay');
 
     const control=await openPhone();
     await checkAccountSwitch({shared:page,control,login,logout,enablePush,book,routes});
