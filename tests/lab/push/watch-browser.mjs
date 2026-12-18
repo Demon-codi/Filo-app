@@ -185,15 +185,16 @@ async function checkPair(browser,options,point,clock,advance){
     assert.deepEqual(events,['pending','accepted','pending','accepted']);
     await control.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     await control.locator('#remoteResult').filter({hasText:/proveedor aceptó/}).waitFor();
-    // Release both synthetic slots before the next engine. Only A consents again.
-    await control.locator('#remoteWatch').click();
-    await control.locator('#remoteResult').filter({hasText:'Prueba activa'}).waitFor();
-    await cancel(control);
+    // A returns in a fresh browser session with a different subscription.
+    const fresh=keys(),renewed=await phone(browser,origin,fresh,errors);
+    await arm(renewed,'customer');
+    await logout(control);
+    await cancel(renewed);
     await cancel(shared);
     await advance();
-    assert.deepEqual(sent,[a,b,a]);
+    assert.deepEqual(sent,[a,b,fresh]);
     await logout(shared);
-    await logout(control);
+    await logout(renewed);
     assert.deepEqual(readDeviceRoutes(options.compose),{queued:0,devices:[]});
     assert.deepEqual(errors,[]);
   }finally{
