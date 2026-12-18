@@ -65,7 +65,9 @@ El cliente reserva, el propietario filtra la agenda y cancela, el cliente vuelve
 
 En modo navegador, la prueba corta la respuesta HTTP 201 de PostgREST tras guardar una reserva ficticia. La interfaz debe recuperar la confirmación con una consulta y una sola escritura. El propietario cancela esa misma cita y el cliente lee el aviso interno.
 
-Después, el cliente reserva otro turno. El laboratorio corta la respuesta del cambio a cancelada tras comprobar que PostgREST devolvió una sola fila cancelada. Se exige una única escritura, una consulta de estado filtrada por cita y cliente, y la persistencia del resultado al reabrir Mis citas.
+Después, el cliente reserva otro turno. Esta vez el laboratorio retiene la respuesta HTTP 201 hasta que se agota la espera de la interfaz. La prueba exige que la confirmación aparezca mientras la respuesta sigue retenida, con una sola escritura y una lectura adicional. Se libera la respuesta incluso si la prueba falla.
+
+Al cancelar ese segundo turno, el laboratorio corta la respuesta del cambio a cancelada tras comprobar que PostgREST devolvió una sola fila cancelada. Se exige una única escritura, una consulta de estado filtrada por cita y cliente, y la persistencia del resultado al reabrir Mis citas.
 
 En modo navegador, Playwright sustituye la API de notificaciones y la suscripción del teléfono por un dispositivo simulado. El SDK guarda la suscripción en la base local. El laboratorio comprueba que existe una única suscripción y que la confirmación queda pendiente una sola vez para el cliente. Al cerrar sesión deben desaparecer la suscripción y el envío. El propietario entra en el mismo navegador sin heredar la suscripción del cliente. Activa otro dispositivo simulado y cancela la cita. La cola debe contener un solo aviso de cancelación para el propietario y volver a quedar vacía cuando sale. El cliente conserva el aviso interno en su cuenta. Se usa una dirección ficticia con el formato aceptado por la base sin contactar con el proveedor. El proceso de prueba solo devuelve el resultado de estas comprobaciones.
 
