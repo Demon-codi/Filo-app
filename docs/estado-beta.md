@@ -50,6 +50,7 @@
 | [PR 42](https://github.com/Demon-codi/Filo-app/pull/42) · 73a6c05 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50207442731), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50207442983) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50207440634) | Vistas previas y retirada de avisos por instalación. Coincidieron los doce recursos de la PWA v24 |
 | [PR 43](https://github.com/Demon-codi/Filo-app/pull/43) · 6f1b459 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50259200708), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50259200617) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50259197497) | Recuperación ligada a la sesión. Doce archivos publicados verificados |
 | [PR 44](https://github.com/Demon-codi/Filo-app/pull/44) · 41071b2 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50263310389), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50263310460) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50263307785) | PWA v26. Doce archivos publicados verificados y catálogo de invitado en ambos motores |
+| [PR 45](https://github.com/Demon-codi/Filo-app/pull/45) · 53a9342 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50265030528), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50265030596) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50265028457) | Evidencia física de iPhone en la versión 26 |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -68,7 +69,7 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 
 ### Bloqueantes antes de invitar a personas reales
 
-- [ ] **Seguridad.** Resolver la protección frente a contraseñas filtradas dentro de las restricciones aprobadas y verificar el rechazo en el servidor. Confirmar MFA para todos los administradores, límites de acceso y recuperación. Registrar la revisión de permisos en privado.
+- [ ] **Seguridad.** Resolver la protección frente a contraseñas filtradas dentro de las restricciones aprobadas y verificar el rechazo en el servidor. Revisar la cobertura de MFA al incorporar administradores y antes de abrir la beta. Verificar límites de acceso y recuperación. Registrar la revisión de permisos en privado.
 - [ ] **Datos.** Confirmar que existen copias protegidas de la base alojada y de los archivos. Documentar frecuencia, retención, responsable y una restauración autorizada en un proyecto separado.
 - [ ] **Dispositivos.** Completar la [matriz física](dispositivos.md) y registrar evidencias de instalación, actualización, conexión intermitente, permisos y baja de avisos.
 - [ ] **Servicios externos.** Probar enlaces de correo en buzones autorizados, recordatorios programados y entrega push automática de reservas y cancelaciones a los destinatarios correctos. Verificar que la fuente de cambio y la fecha coinciden con la referencia aprobada, incluida la alternativa si falta una tasa reciente.
@@ -328,7 +329,15 @@ Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromiu
 - Reproducido en Chromium el reemplazo prematuro del índice sin conexión. Desde `8613c95` la PWA v26 conserva la copia instalada mientras la nueva versión se prepara. Comprueba referencias de ambas páginas y tipos de contenido de JS y CSS antes de activarse. En futuras publicaciones cambiar la versión de la caché al modificar sus archivos y actualizar las referencias de JS o CSS en el índice y el worker al cambiarlos.
 - Pasaron los controles estáticos, transporte simulado y recorridos móviles en Chromium y WebKit. Se comprobó el cambio desde una versión sintética, el aviso de pestaña antigua, la reutilización de JS y CSS, la detección de un archivo ausente, la conservación de preferencias y la apertura con el servidor detenido. La recarga en modo sin red emulado pasó en Chromium. WebKit falló también con el control independiente. El modo autónomo de iOS se simuló.
 - El titular confirmó en iPhone la apertura desde el icono en v26, el aviso sin conexión en modo avión y la recuperación automática del catálogo. La prueba física de invitado cubre la pérdida de señal en ese dispositivo. No se probó una reserva en curso.
-- Siguiente paso en Android con la [guía de invitado](dispositivos.md#instalación-y-apertura-sin-red-como-invitado). Usar el enlace estable. Conservar la instalación de iPhone para comprobar la próxima actualización. No se requieren avisos ni reservas.
+- Android aplazado por disponibilidad del dispositivo. Retomar con la [guía de invitado](dispositivos.md#instalación-y-apertura-sin-red-como-invitado). Usar el enlace estable. Conservar la instalación de iPhone para comprobar la próxima actualización. No se requieren avisos ni reservas.
+
+### Segundo factor y operaciones por barbería · 18 de diciembre de 2026
+
+- En la simulación, la interfaz anterior abría el panel e iniciaba seis consultas si el perfil administrativo aún no tenía autenticador. No se demostró acceso a datos alojados. Desde `4ca6133`, la configuración se realiza en Cuenta. El panel exige que el SDK confirme una sesión AAL2. Las políticas de la base siguen siendo obligatorias.
+- El cambio `85bc3cf` aísla los borradores de motivos y renovaciones por barbería. La confirmación identifica el local. Cada operación muestra su estado en curso antes de comunicar el resultado. La respuesta anterior podía seguir visible al iniciar la reactivación.
+- Chromium y WebKit superaron los controles con SDK simulado, incluidos el segundo factor ausente, el desafío sin elevación, la salida con una acción pendiente, el cambio de establecimiento, la suspensión, la reactivación y la referencia duplicada. WebKit sigue informando de la limitación del modo sin red emulado con el control independiente.
+- Con el SDK real y Auth, PostgREST y PostgreSQL locales, ambos motores completaron la vinculación desde Cuenta y la entrada con AAL2. WebKit también comprobó los dos locales, los borradores y los dos eventos de suspensión y reactivación en orden. En ambos laboratorios se recuperaron las respuestas perdidas de reserva y cancelación sin repetir escrituras. La restauración local coincidió con las filas y políticas sintéticas.
+- Se revisaron los controles administrativos del servidor en modo de lectura. Mantener el resultado detallado en privado. La [protección nativa contra contraseñas filtradas](https://supabase.com/docs/guides/auth/password-security) requiere Pro o superior. Sigue pendiente resolver este requisito y comprobar el rechazo del lado del servidor. Sin cambios de plan ni de configuración.
 
 ### Siguiente sesión
 
