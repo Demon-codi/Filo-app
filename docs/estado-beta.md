@@ -44,6 +44,7 @@
 | [PR 36](https://github.com/Demon-codi/Filo-app/pull/36) · 28d00f3 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50068215275), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50068215305) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50068211960) | Lectura de avisos y contadores por perfil |
 | [PR 37](https://github.com/Demon-codi/Filo-app/pull/37) · 25c4e22 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50089312689), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50089313017) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50089311573) | Entrega de avisos tras cambiar de cliente en Android |
 | [PR 38](https://github.com/Demon-codi/Filo-app/pull/38) · 3b2ec06 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50199007979), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50199008158) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50199006836) | Entrega de avisos tras cambiar de cliente en iPhone |
+| [PR 39](https://github.com/Demon-codi/Filo-app/pull/39) · 45880a5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50202241343), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50202241360) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50202239441) | Reactivación de los avisos de FILO Lab tras volver a entrar |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -294,8 +295,17 @@ Quedan cubiertos los dos sentidos del [cambio de cuenta](dispositivos.md#evento-
 
 Android mostró una espera indefinida al volver a entrar como A. Los dos envíos habían terminado y quedaban tres activaciones. La sesión nueva no podía liberar el registro de la anterior con **Desactivar**. Se reprodujo el rechazo HTTP 429 y se corrigió en el laboratorio de dos teléfonos. Al activar de nuevo se comprueba la titularidad del único registro ficticio inactivo mediante las políticas de acceso por fila. El registro de la otra cuenta se conserva.
 
-Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromium y WebKit. Tras las dos reservas, A volvió a entrar con otra suscripción y cerró la sesión antigua. Solo el nuevo destino de A recibió el envío simulado de su cancelación. La restauración de PostgreSQL conservó filas ficticias y políticas. Falta observar la cancelación física.
+Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromium y WebKit. Tras las dos reservas, A volvió a entrar con otra suscripción y cerró la sesión antigua. Solo el nuevo destino de A recibió el envío simulado de su cancelación. La restauración de PostgreSQL conservó filas ficticias y políticas.
+
+**Cancelación física superada según el titular.** Con la corrección de la PR 39, el titular informó que el recorrido de cancelación en Android bloqueado con el iPhone de control tuvo éxito. El servidor temporal registró dos activaciones, una programación y una aceptación. No repetir la cancelación. Comprobar la vista previa y la apertura en el próximo ensayo del servicio alojado.
 
 ### Siguiente sesión
 
-Conservar los resultados de cambio de perfil en ambos sentidos. Con A en Android y B en iPhone, activar primero B y luego A. Cancelar únicamente la cita preparada de A y bloquear el Android. Verificar un aviso en Android, ninguno en iPhone y ausencia de datos personales en la vista previa. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+La [matriz física](dispositivos.md#matriz-de-ejecución) tiene 9 de 24 casos completos en ambos sistemas. Quedan 13 abiertos en ambos y 2 solo en iPhone. Agruparlos para reducir intervenciones y preparar los datos ficticios antes de solicitar los teléfonos.
+
+- Instalación de FILO Lab, acceso al perfil de prueba, instalación limpia, actualización y accesibilidad (5).
+- Pérdida de señal, reconexión y corte durante la confirmación (3).
+- Cuenta, reserva simultánea y agenda (3).
+- Permisos, entrega desde el servicio alojado, privacidad en pantalla bloqueada y baja (4).
+
+Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
