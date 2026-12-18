@@ -42,6 +42,7 @@
 | [PR 34](https://github.com/Demon-codi/Filo-app/pull/34) · 70e03ad | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50057155594), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50057155207) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50057153838) | Reserva de B en Android y límite de activaciones de avisos |
 | [PR 35](https://github.com/Demon-codi/Filo-app/pull/35) · 5b69ef6 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50062897043), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50062897303) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50062895471) | Separación de Mis citas en dos teléfonos |
 | [PR 36](https://github.com/Demon-codi/Filo-app/pull/36) · 28d00f3 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50068215275), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50068215305) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50068211960) | Lectura de avisos y contadores por perfil |
+| [PR 37](https://github.com/Demon-codi/Filo-app/pull/37) · 25c4e22 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50089312689), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50089313017) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50089311573) | Entrega de avisos tras cambiar de cliente en Android |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -280,6 +281,14 @@ En `878342a` pasaron las pruebas de navegador en Chromium y WebKit. Con el SDK s
 
 El laboratorio registró dos activaciones iniciales, una cancelación, otra activación y dos envíos aceptados. Una consulta de solo lectura verificó dos clientes distintos y, para cada reserva, una confirmación interna, un único dispositivo ficticio en la cola y ningún destino ajeno. La recepción física se atribuye al informe del titular. El ensayo utilizó el emisor voluntario del laboratorio. El despachador alojado y el contenido visible en la pantalla bloqueada siguen pendientes.
 
+### Avisos nuevos con iPhone compartido · 17 de diciembre de 2026, hora de Venezuela
+
+**Superada en FILO Lab sobre `25c4e22`.** El titular mantuvo A en Android y cambió de A a B en el iPhone. Confirmó que solo el Android recibió el aviso de la reserva de A. Después, solo el iPhone recibió el aviso de la reserva de B y al tocarlo se abrió FILO.
+
+El laboratorio registró dos activaciones, una cancelación de la espera, otra activación y dos envíos aceptados. La consulta de solo lectura verificó dos clientes y dos dispositivos ficticios. Cada reserva tuvo una sola confirmación en la cola y un destino correspondiente a su titular. La observación de los teléfonos acredita la recepción. No se publicaron capturas ni identificadores de los dispositivos.
+
+Quedan cubiertos los dos sentidos del [cambio de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta) para reservas con activación voluntaria en FILO Lab. Se deben comprobar por separado la vista previa bloqueada y el envío automático del servicio alojado.
+
 ### Siguiente sesión
 
-Invertir los teléfonos en el [ensayo de evento nuevo tras cambiar de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta). Mantener A en Android y cambiar de A a B en iPhone. Comprobar ambas entregas de control sin repetir el caso de Android compartido. Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Conservar ambos resultados y repetirlos solo si cambia la gestión de cuentas o avisos. Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
