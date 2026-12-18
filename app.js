@@ -722,14 +722,31 @@ function setPushUser(userId){
 setPushUser(null);
 pushStatus.textContent="";
 
-async function deviceSubscription(){
+async function deviceRegistration(){
  if(!("serviceWorker" in navigator))return null;
  const scope=new URL("./",location.href).href;
  const reg=await navigator.serviceWorker.getRegistration(scope);
- if(reg?.scope!==scope)return null;
- return reg.pushManager?.getSubscription();
+ return reg?.scope===scope?reg:null;
+}
+async function deviceSubscription(){
+ const reg=await deviceRegistration();
+ return reg?.pushManager?.getSubscription();
+}
+// Dismiss only system notices from this registration. Never change inbox receipts.
+async function dismissDeviceNotices(){
+ const revision=sessionRevision,user=sessionUserId;
+ try{
+  const reg=await deviceRegistration();
+  if(!reg?.getNotifications||revision!==sessionRevision||user!==sessionUserId)return;
+  const notices=await reg.getNotifications();
+  if(revision!==sessionRevision||user!==sessionUserId)return;
+  for(const notice of notices){
+   try{notice.close();}catch{/* A notice may already have been dismissed. */}
+  }
+ }catch{/* Unsupported or denied access must not block logout or revocation. */}
 }
 async function disableDevicePush(){
+ dismissDeviceNotices();
  const revision=sessionRevision;
  let sub;
  try{sub=await deviceSubscription();}
@@ -907,6 +924,7 @@ $("#adminDialog").addEventListener("close",()=>{if($("#adminDialog").open)return
 function clearSessionView(){
  setPushUser(null);pushStatus.textContent="";
  sessionRevision++;
+ dismissDeviceNotices();
  // Session expiry or a sign-out from another tab can bypass the logout button.
  const ended=sessionRevision;
  deviceSubscription().then(async sub=>{
@@ -937,6 +955,7 @@ function clearSessionView(){
 let sessionUserId=null;
 if(authClient)authClient.auth.onAuthStateChange((event,session)=>{
  const next=session?.user?.id;
- if(event==="SIGNED_OUT"||(sessionUserId&&next&&sessionUserId!==next))clearSessionView();
+ const changed=event==="SIGNED_OUT"||(sessionUserId&&next&&sessionUserId!==next);
  sessionUserId=next;
+ if(changed)clearSessionView();
 });

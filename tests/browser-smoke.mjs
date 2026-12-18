@@ -193,11 +193,21 @@ try {
  await page.evaluate(()=>window.testPush.rejectRegistration=false);
  await activate.click();
  await page.getByText('Avisos activados en este dispositivo.').waitFor();
- await page.evaluate(()=>window.testPush.rejectRemoval=true);
+ await page.evaluate(async()=>{
+   window.testPush.rejectRemoval=true;
+   const reg=await navigator.serviceWorker.ready;
+   window.dismissed=0;
+   reg.getNotifications=async()=>[{close(){window.dismissed++;}}];
+ });
  await page.locator('#pushDisable').click();
  await page.getByText(/No se pudo confirmar la baja en el servidor/).waitFor();
  assert.equal(await page.evaluate(()=>window.testPush.revocations),3);
- await page.evaluate(()=>window.testPush.rejectRemoval=false);
+ assert.equal(await page.evaluate(()=>window.dismissed),1);
+ await page.evaluate(async()=>{
+   window.testPush.rejectRemoval=false;
+   const reg=await navigator.serviceWorker.ready;
+   reg.getNotifications=async()=>{throw Error('Notification list unavailable');};
+ });
  await activate.click();
  await page.getByText('Avisos activados en este dispositivo.').waitFor();
  await page.locator('#notificationsClose').click();

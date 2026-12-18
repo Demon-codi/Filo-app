@@ -10,6 +10,12 @@
 - Si al cancelar aparece **Verificar cancelación**, recuperar la conexión y pulsar ese botón. Este paso solo consulta el estado. Si la cita sigue pendiente o confirmada, volver a abrir **Mis citas** y revisar la hora y el local antes de decidir si se cancela. Si no se puede comprobar, consultar la agenda de la barbería.
 - Aviso interno, suscripción del dispositivo y entrega del sistema operativo son pasos distintos. Comprobar el cierre de sesión con permisos revocados y red intermitente. Si no se confirma la baja en un dispositivo compartido, revocar el permiso del sitio antes de entregarlo.
 
+### Avisos en teléfonos compartidos
+
+El trabajador de servicio solo muestra el nombre de la aplicación y textos predefinidos. Puede indicar una confirmación o cancelación. Un texto no reconocido se sustituye por «Tienes una nueva notificación». El detalle se consulta en la campana tras iniciar sesión. El emisor debe seguir excluyendo datos personales del mensaje y de la etiqueta.
+
+Al desactivar avisos, cerrar sesión o cambiar de cuenta, FILO solicita al navegador que retire los avisos visibles de esa instalación. Esta acción conserva la campana y sus estados de lectura. Si el sistema no permite consultar o retirar avisos, pueden quedar visibles en el teléfono. Comprobar el panel antes de prestar el dispositivo. La baja de la suscripción y la retirada de avisos ya entregados son operaciones separadas.
+
 ## Cambio y publicación
 
 1. Sincronizar el repositorio, revisar el estado de la rama y el alcance. No incluir datos, archivos de entorno, volcado de esquema ni enlaces privados en Git.
