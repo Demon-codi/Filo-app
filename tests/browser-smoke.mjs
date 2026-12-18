@@ -120,6 +120,56 @@ try {
  assert.equal(await page.locator('#authPassword').inputValue(),'');
  assert.equal(await page.locator('#logoutBtn').isVisible(),false);
 
+ // A deferred recovery event cannot open a form after sign-out or a different login.
+ for(const change of ['logout','switch']){
+   const stale=await page.evaluate(async change=>{
+     const auth=authClient.auth;
+     await auth.resetPasswordForEmail('test@example.com',{redirectTo:'https://demon-codi.github.io/Filo-app/'});
+     window.testOpenRecoveryLink();
+     if(change==='logout')window.testExternalSignOut();
+     else await auth.signInWithPassword({email:'owner@example.com',password:'test-password-123'});
+     await new Promise(resolve=>setTimeout(resolve,0));
+     const opened=document.querySelector('#recoveryDialog').open;
+     await auth.signOut();
+     return opened;
+   },change);
+   assert.equal(stale,false,'Stale recovery dialog after '+change);
+ }
+ // Never send a password on a mismatched identity or after logout during verification.
+ const recoveryChecks=await page.evaluate(async()=>{
+   const auth=authClient.auth,get=auth.getUser,update=auth.updateUser;
+   const dialog=document.querySelector('#recoveryDialog');
+   const field=document.querySelector('#newPassword');
+   const form=document.querySelector('#recoveryForm');
+   const submit=()=>{
+     field.value='unsent-test-password';
+     return form.onsubmit({target:form,preventDefault(){}});
+   };
+   let writes=0;
+   try{
+     await auth.resetPasswordForEmail('test@example.com',{redirectTo:'https://demon-codi.github.io/Filo-app/'});
+     window.testOpenRecoveryLink();
+     await new Promise(resolve=>setTimeout(resolve,0));
+     auth.updateUser=async()=>{writes++;return {error:{code:'weak_password'}};};
+     auth.getUser=async()=>({data:{user:{id:'different'}}});
+     await submit();
+     const mismatch=document.querySelector('#recoveryStatus').textContent;
+     let release;
+     auth.getUser=()=>{
+       auth.getUser=get;
+       return new Promise(resolve=>{release=resolve;});
+     };
+     const pending=submit();
+     window.testExternalSignOut();
+     release({data:{user:{id:'customer-test'}}});
+     await pending;
+     return {writes,empty:field.value==='',closed:!dialog.open,mismatch};
+   }finally{auth.getUser=get;auth.updateUser=update;}
+ });
+ assert.equal(recoveryChecks.writes,0);
+ assert.ok(recoveryChecks.empty&&recoveryChecks.closed);
+ assert.match(recoveryChecks.mismatch,/No se pudo verificar la cuenta/);
+ await page.locator('[data-view="account"]').click();
  // Deliver the simulated recovery event only after the form requested the link.
  await page.locator('#authEmail').fill('test@example.com');
  await page.locator('#authPassword').fill('abandoned-test-value');

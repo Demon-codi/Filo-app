@@ -84,7 +84,10 @@ async function openAccount(){
 $("#accountClose").onclick=()=>$("#accountDialog").close();
 // Dismissal can come from the close button, Escape or the system back gesture.
 $("#accountDialog").addEventListener("close",()=>$("#authForm").reset());
+let recoveryRequest=null;
 $("#recoveryDialog").addEventListener("close",()=>{
+ if($("#recoveryDialog").open)return;
+ recoveryRequest=null;
  $("#recoveryForm").reset();
  $("#recoveryStatus").textContent="";
 });
@@ -680,27 +683,50 @@ $("#rateForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySel
 $("#forgotPassword").onclick=async()=>{
  $("#authPassword").value="";
  const email=$("#authEmail"),btn=$("#forgotPassword"),status=$("#accountStatus");if(!email.value||!email.reportValidity())return;btn.disabled=true;try{const {error}=await authClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:"https://demon-codi.github.io/Filo-app/"});status.textContent=error?"No se pudo solicitar la recuperación. Espera unos minutos e inténtalo nuevamente.":"Si existe una cuenta con ese correo, recibirás un enlace de recuperación.";}catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}};
-if(authClient)authClient.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){setTimeout(()=>{if($("#accountDialog").open)$("#accountDialog").close();if(!$("#recoveryDialog").open)$("#recoveryDialog").showModal();},0);}});
+function beginRecovery(userId){
+ const request=recoveryRequest={userId,revision:sessionRevision};
+ // Supabase may sign out or switch accounts before this callback runs.
+ setTimeout(()=>{
+  if(!currentRecovery(request))return;
+  if($("#accountDialog").open)$("#accountDialog").close();
+  $("#recoveryForm").reset();
+  $("#recoveryStatus").textContent="";
+  if(!$("#recoveryDialog").open)$("#recoveryDialog").showModal();
+ },0);
+}
+function currentRecovery(request){
+ return request&&request===recoveryRequest&&request.revision===sessionRevision&&request.userId===sessionUserId;
+}
 $("#recoveryForm").onsubmit=async e=>{
  e.preventDefault();
  const btn=e.target.querySelector("button"),status=$("#recoveryStatus"),field=$("#newPassword");
+ const request=recoveryRequest;
+ const active=()=>currentRecovery(request)&&$("#recoveryDialog").open;
  const password=field.value;
  field.value="";
+ if(btn.disabled||!active())return;
  const problem=passwordProblem(password);
  if(problem){status.textContent=problem;return;}
  btn.disabled=true;
  try{
-  const revision=sessionRevision;
+  // Check the signed-in user before passing a new password to the SDK.
+  const user=await authClient.auth.getUser();
+  if(!active())return;
+  if(user.error||user.data?.user?.id!==request.userId){
+   status.textContent="No se pudo verificar la cuenta. Solicita otro enlace de recuperación.";
+   return;
+  }
   const {error}=await authClient.auth.updateUser({password});
-  if(revision!==sessionRevision||!$("#recoveryDialog").open)return;
+  if(!active())return;
   if(error){
    status.textContent=passwordRejection(error)||"No se pudo cambiar la contraseña. Solicita otro enlace si ha vencido.";
    return;
   }
   $("#recoveryDialog").close();
   await openAccount();
-  $("#accountStatus").textContent="Contraseña actualizada correctamente.";
- }catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}
+  if(request.revision===sessionRevision&&request.userId===sessionUserId&&$("#accountDialog").open)
+   $("#accountStatus").textContent="Contraseña actualizada correctamente.";
+ }catch{if(active())status.textContent="Error de conexión.";}finally{btn.disabled=false;}
 };
 
 let blocksRevision=0;
@@ -922,6 +948,7 @@ function clearPrivateAdminPanels(){privatePanelRevision++;moderationRevision++;p
 $("#adminDialog").addEventListener("close",()=>{if($("#adminDialog").open)return;clearPrivateAdminPanels();queueRequest++;adminRequest++;for(const id of ["applicationQueue","adminPayments","adminDetails","adminEvents"])$("#"+id)?.replaceChildren();});
 // Also invalidate requests in flight when a shared device changes accounts.
 function clearSessionView(){
+ recoveryRequest=null;
  setPushUser(null);pushStatus.textContent="";
  sessionRevision++;
  dismissDeviceNotices();
@@ -958,4 +985,5 @@ if(authClient)authClient.auth.onAuthStateChange((event,session)=>{
  const changed=event==="SIGNED_OUT"||(sessionUserId&&next&&sessionUserId!==next);
  sessionUserId=next;
  if(changed)clearSessionView();
+ if(event==="PASSWORD_RECOVERY"&&next)beginRecovery(next);
 });

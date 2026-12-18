@@ -47,6 +47,7 @@
 | [PR 39](https://github.com/Demon-codi/Filo-app/pull/39) · 45880a5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50202241343), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50202241360) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50202239441) | Reactivación de los avisos de FILO Lab tras volver a entrar |
 | [PR 40](https://github.com/Demon-codi/Filo-app/pull/40) · f05b879 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50204490696), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50204490660) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50204489482) | Cancelación en Android y agrupación de los casos físicos |
 | [PR 41](https://github.com/Demon-codi/Filo-app/pull/41) · 42a1be2 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50206253137), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50206253148) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50206250823) | Cancelación tras perder la respuesta y actualización de la PWA. Coincidieron los doce recursos publicados |
+| [PR 42](https://github.com/Demon-codi/Filo-app/pull/42) · 73a6c05 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50207442731), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50207442983) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50207440634) | Vistas previas y retirada de avisos por instalación. Coincidieron los doce recursos de la PWA v24 |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -313,6 +314,12 @@ Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromiu
 - Un mensaje con un nombre y una hora ficticios se mostraba literalmente. La PWA v24 limita título y contenido a plantillas y conserva la agrupación sin copiar texto arbitrario en las etiquetas. Al cambiar de sesión o desactivar los avisos se intenta cerrar solo los de esa instalación. El cierre no modifica la campana.
 - En Chromium completo se probaron seis eventos de dos perfiles, dos avisos independientes y un mensaje de texto no reconocido. La retirada de los seis del cliente conservó los tres del propietario. Se verificó la restauración de la base ficticia.
 - Pasaron las pruebas estáticas y de interfaz en Chromium y WebKit, incluidos el cambio de usuario con una consulta pendiente, los errores de permisos y el rechazo de registros de otra ruta. Se mantiene el aviso de WebKit al emular la desconexión. La [comprobación física](dispositivos.md#privacidad-durante-el-próximo-envío-autorizado) se agrupa con el siguiente ensayo de entrega y baja. No se usaron proveedores de avisos externos.
+
+### Recuperación de cuenta en dispositivos compartidos · 18 de diciembre de 2026
+
+- **Incidencia reproducida.** Al cerrar sesión justo después de recibir el evento de recuperación, una apertura diferida podía mostrar el formulario antiguo. La corrección `bc6771f` comprueba la cuenta y la sesión al abrirlo y antes de pedir el cambio al SDK. La salida o el cambio de usuario invalidan la solicitud.
+- **Pruebas de interfaz.** En Chromium y WebKit, el cierre de sesión y el cambio de perfil antes de la apertura impidieron que apareciera el formulario anterior. La identidad distinta y el cierre durante la consulta no enviaron ninguna actualización. Se conservan los controles de longitud y el tratamiento de errores de contraseña.
+- **Integración local.** Con `d9fa7c9` se comprobó en ambos motores la petición desde la interfaz, la recepción por SMTP interno, el rechazo de un segundo uso del enlace, la retirada del fragmento de la dirección, el cambio de contraseña y la entrada en la misma cuenta con la nueva contraseña. El adaptador utiliza el destino local y la sesión devuelta por Auth. Sigue pendiente la entrega en un buzón externo y el retorno desde el correo a la [aplicación instalada](dispositivos.md#recuperación-desde-el-correo). La protección del servidor frente a contraseñas filtradas continúa pendiente.
 
 ### Siguiente sesión
 

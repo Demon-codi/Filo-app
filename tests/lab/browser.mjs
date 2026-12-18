@@ -11,14 +11,14 @@ assert.ok(app.includes('createClient("'+origin+'","lab")'));
 const files=new Set(['index.html','app.js','styles.css','fonts/manrope-latin.woff2','fonts/dm-sans-latin.woff2']);
 const sdkUrl=read('index.html').toString().match(/src="(https:\/\/cdn\.jsdelivr\.net[^"]+supabase\.js)"/)[1];
 
-export async function checkBrowser({sdk,relay,password,storage,checkPush,routes}){
+export async function checkBrowser({sdk,relay,recover,password,storage,checkPush,routes}){
   const engine=process.env.FILO_BROWSER||'chromium';
   const browser=await ({chromium,webkit}[engine]).launch();
   const errors=[];
   const changes=[];
   let bookingWrites=0,bookingChecks=0;
   let dropCancellation=false,cancelWrites=0,cancelChecks=0;
-  let cancelledId,customerId;
+  let cancelledId,customerId,recoveryFragment;
   try{
     // No network pass-through, including production and the CDN.
     async function intercept(route){
@@ -36,6 +36,14 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush,routes}
       }
       const match=file.match(/^(auth|rest|storage)\/v1\/(.+)$/);
       if(!match||(!storage&&match[1]==='storage'))return route.abort();
+      if(file==='auth/v1/recover'){
+        assert.equal(req.method(),'POST');
+        assert.ok(req.postDataJSON().email==='owner2@filo.example');
+        assert.equal(url.searchParams.get('redirect_to'),'https://demon-codi.github.io/Filo-app/');
+        // The isolated mail adapter only uses the local Auth service and fixed lab recipient.
+        recoveryFragment=recover();
+        return route.fulfill({status:200,contentType:'application/json',body:'{}'});
+      }
       const headers={};
       for(const [key,value] of Object.entries(req.headers())){
         if(['accept','prefer','content-type','authorization','x-supabase-api-version'].includes(key))
@@ -88,6 +96,36 @@ export async function checkBrowser({sdk,relay,password,storage,checkPush,routes}
       await page.locator('#shopList .shop-card').nth(1).waitFor();
       return page;
     }
+    const recovery=await openPhone();
+    await recovery.click('[data-view="account"]');
+    await recovery.fill('#authEmail','owner2@filo.example');
+    await recovery.click('#forgotPassword');
+    await recovery.getByText(/Si existe una cuenta con ese correo/).waitFor();
+    assert.ok(recoveryFragment,'Expected local recovery mail');
+    // Reopen the app with the exact fragment returned by local Auth. Never navigate
+    // to the deployed site or print a link, credentials or the session.
+    await recovery.evaluate(hash=>history.replaceState(null,'',location.pathname+hash),recoveryFragment);
+    recoveryFragment=null;
+    await recovery.reload({waitUntil:'domcontentloaded'});
+    await recovery.locator('#recoveryDialog[open]').waitFor();
+    assert.ok(await recovery.evaluate(()=>!location.hash));
+    const replacement='reset'+password;
+    await recovery.fill('#newPassword',replacement);
+    await recovery.click('#recoveryForm button');
+    await recovery.getByText('Contraseña actualizada correctamente.').waitFor();
+    assert.ok(await recovery.inputValue('#newPassword')==='');
+    await recovery.click('#logoutBtn');
+    await recovery.locator('#authForm').waitFor();
+    await recovery.fill('#authEmail','owner2@filo.example');
+    await recovery.fill('#authPassword',replacement);
+    await recovery.click('#authForm button[value="login"]');
+    await recovery.locator('#logoutBtn').waitFor();
+    assert.ok(await recovery.evaluate(async()=>(await authClient.auth.getUser()).data.user?.email==='owner2@filo.example'));
+    await recovery.click('#logoutBtn');
+    await recovery.locator('#authForm').waitFor();
+    await recovery.close();
+    console.log(engine,'local SMTP recovery, SDK event, password change and new login passed');
+
     const page=await openPhone();
     const click=selector=>page.locator(selector).click();
     const account='[data-view="account"]';

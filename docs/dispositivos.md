@@ -133,6 +133,12 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 - En Android, abrir en Chrome, instalar desde el menú o el botón de FILO cuando aparezca. Comprobar permisos del sitio, de la aplicación y del sistema, además del ahorro de batería.
 - Tras denegar el permiso, verificar la recuperación desde Ajustes. Probar también una desconexión justo al confirmar. Antes de reintentar, consultar Mis citas y cotejar con la agenda. Nunca confirmar basándose solo en el mensaje local.
 
+### Recuperación desde el correo
+
+Agrupar esta comprobación con la de cuenta. Usar un buzón y una cuenta de pruebas autorizados en un entorno aislado. Pedir el enlace, abrirlo desde el correo y anotar si vuelve al navegador o a la aplicación instalada. Verificar que se muestra el formulario y que desaparece el fragmento de la dirección. No registrar la dirección, la clave ni capturas del mensaje.
+
+Completar el cambio, salir y entrar con la nueva contraseña. El enlace usado debe quedar invalidado. Solo comprobar el otro contexto si tiene una sesión independiente. Los ensayos automáticos ya cubren el cambio de usuario durante la verificación y la reapertura tardía del formulario.
+
 ### Teléfono compartido y red inestable
 
 En una sesión de pruebas con autocompletado desactivado, escribir valores ficticios en **Mi cuenta**. Cerrar con la cruz y luego probar con el gesto Atrás donde esté disponible. Al reabrir la pantalla, verificar que ambos campos estén vacíos. Comprobar también que la contraseña desaparezca al solicitar recuperación y al abandonar el formulario de contraseña nueva. Esta prueba requiere un entorno aislado con correo de prueba. El modo de perfiles de FILO Lab oculta los campos de acceso.
