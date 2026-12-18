@@ -41,13 +41,15 @@ export async function checkPwaUpgrade(browser){
     files.set('/control/sw.js',{type:'text/javascript',body:
       'self.onactivate=e=>e.waitUntil(self.clients.claim());self.onfetch=e=>e.respondWith(new Response("control",{headers:{"Content-Type":"text/html"}}));'});
   }
-  let legacy=true;
+  let legacy=true,oldWorker=true;
+  let bundleRequests=0;
   const server=createServer((req,res)=>{
+    if(req.url===scope+script||req.url.startsWith(scope+'styles.css?'))bundleRequests++;
     const item=files.get(req.url.split('?')[0]);
     if(!item)return res.writeHead(404).end();
     let {type,body}=item;
     // A synthetic prior release keeps the test usable in a shallow checkout.
-    if(legacy&&(type==='text/html'||req.url===scope+'sw.js'))
+    if((legacy&&type==='text/html')||(oldWorker&&req.url===scope+'sw.js'))
       body=body.toString().replace(current,previous).replace(script,'app.js?v=old');
     res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache',
       'Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'"}).end(body);
@@ -70,10 +72,47 @@ export async function checkPwaUpgrade(browser){
       await cache.put('other',new Response('preserve'));
     });
     legacy=false;
+    // The next index can arrive before its worker and scripts. Keep the installed
+    // offline document usable even if the connection drops at this point.
+    const priorIntact=await page.evaluate(async({previous,script})=>{
+      const response=await fetch('./index.html',{cache:'no-store'});
+      if(!response.ok||!(await response.text()).includes(script))return false;
+      const installed=await caches.open(previous);
+      const keys=await installed.keys();
+      const index=keys.find(r=>r.url.endsWith('/index.html'));
+      const bundle=keys.find(r=>r.url.endsWith('/app.js?v=old'));
+      if(!index||!bundle)return false;
+      const document=await installed.match(index);
+      return !!document&&(await document.text()).includes('app.js?v=old')&&!!await installed.match(bundle);
+    },{previous,script});
+    assert.ok(priorIntact,'New HTML replaced the offline page before its bundle was installed');
+    oldWorker=false;
     await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update();});
     await page.waitForFunction(async({current,previous})=>navigator.serviceWorker.controller?.state==='activated'
       &&await caches.has(current)&&!await caches.has(previous),{current,previous});
+    // The old tab still shows the prior release until it navigates.
+    await page.locator('[data-view="account"]').click();
+    await page.locator('#installHelp summary').click();
+    await page.getByText(/Hay versiones distintas/).waitFor();
     await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('[data-view="account"]').click();
+    const help=page.locator('#installHelp summary');
+    await help.click();
+    await page.getByText(/Abierta en el navegador/).waitFor();
+    assert.ok(await page.locator('#installSteps').isVisible());
+    await page.getByText(/Interfaz guardada para abrir FILO/).waitFor();
+    const downloads=bundleRequests;
+    const ok=await page.evaluate(async paths=>Promise.all(paths.map(async path=>(await fetch(path)).ok)),
+      assets.filter(p=>p.startsWith('./app.js?')||p.startsWith('./styles.css?')));
+    assert.deepEqual(ok,[true,true]);
+    assert.equal(bundleRequests,downloads,'Installed JS and CSS should be reused');
+    await help.click();
+    // Simulate iOS standalone mode, without claiming a physical installation.
+    await page.evaluate(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
+    await help.click();
+    await page.getByText(/Abierta desde el icono/).waitFor();
+    assert.ok(await page.locator('#installSteps').isHidden());
+    await page.locator('#accountClose').click();
     const cached=await page.evaluate(async name=>{
       const entries=await (await caches.open(name)).keys();
       return entries.map(r=>r.url).sort();
@@ -105,6 +144,14 @@ export async function checkPwaUpgrade(browser){
     assert.equal(await page.evaluate(()=>typeof todayVE),'function');
     assert.equal(await page.evaluate(()=>localStorage.getItem('test-preference')),'keep');
     assert.equal(await page.evaluate(async()=>await (await (await caches.open('unrelated-app')).match('other')).text()),'preserve');
+    // If the OS evicts a file, readiness must not be inferred from registration alone.
+    await page.evaluate(async name=>{
+      const cache=await caches.open(name);
+      await cache.delete(new URL('icons/filo-180.png',location.href).href);
+    },current);
+    await page.locator('[data-view="account"]').click();
+    await help.click();
+    await page.getByText(/No se pudo verificar la copia/).waitFor();
     assert.deepEqual(errors,[]);
     console.log('PWA upgrade, server-down launch, local assets and storage preservation passed');
   }finally{

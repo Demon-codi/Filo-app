@@ -1,5 +1,40 @@
 import assert from 'node:assert/strict';
 
+// Simulate a CDN that serves a mix of releases, including a 200 HTML error
+// instead of JS. The previous controller must keep serving its own cache.
+export async function checkWorkerInstall(worker,html) {
+  const scope='https://filo.example/Filo-app/';
+  for(const fault of ['root','index','script','style','redirect',null]){
+    let install,activated=false;
+    const cache={
+      async addAll() {},
+      async add() { throw Error('optional SDK unavailable'); },
+      async match(url){
+        const root=url===scope;
+        const script=url.includes('app.js?'),style=url.includes('styles.css?');
+        let mime=script?'text/javascript':style?'text/css':'text/html';
+        let body=html;
+        if(fault==='root'&&root)body=html.replace('app.js?v=', 'old.js?v=');
+        if(fault==='index'&&url.endsWith('/index.html'))body=html.replace('styles.css?v=', 'old.css?v=');
+        if((fault==='script'&&script)||(fault==='style'&&style))mime='text/html';
+        const response=new Response(body,{headers:{'Content-Type':mime+'; charset=utf-8'}});
+        if(fault==='redirect'&&root)Object.defineProperty(response,'redirected',{value:true});
+        return response;
+      }
+    };
+    worker.runInNewContext({
+      self:{registration:{scope},addEventListener(name,fn){if(name==='install')install=fn;},
+        skipWaiting(){activated=true;}},
+      URL,Request,caches:{open:async()=>cache}
+    });
+    let pending;
+    install({waitUntil(task){pending=task;}});
+    if(fault)await assert.rejects(pending,/offline/);
+    else await pending;
+    assert.equal(activated,!fault);
+  }
+}
+
 // Exercise the real fetch handler with an in-memory cache and no network.
 export async function checkWorkerCache(worker) {
   const scope = 'https://filo.example/Filo-app/';
@@ -23,7 +58,7 @@ export async function checkWorkerCache(worker) {
         if (name === 'fetch') onFetch = listener;
       }
     },
-    caches: {open: async () => cache},
+    caches: {open: async () => cache, match: key => cache.match(key)},
     fetch: async () => network(),
     URL, Response, AbortController, setTimeout, clearTimeout
   });
@@ -45,7 +80,7 @@ export async function checkWorkerCache(worker) {
   network = () => new Response('public shell');
   for (const path of ['./', 'index.html']) {
     assert.equal(await navigate(path), 'public shell');
-    assert.deepEqual(writes.splice(0), [[index, 'public shell']]);
+    assert.deepEqual(writes, [], 'Online responses must not replace the installed release');
   }
 
   network = () => new Response('one-time response');

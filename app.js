@@ -55,6 +55,45 @@ document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
 $("#installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").hidden=true});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+// Ask only the worker controlling this page. Other versions may be installing.
+const installHelp=$("#installHelp");
+let checkPort,checkTimeout;
+function checkOfflineCopy(){
+ clearTimeout(checkTimeout);
+ checkPort?.close();
+ if(!installHelp?.open)return;
+ const installed=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ const script=$('script[src^="app.js?v="]').getAttribute("src");
+ const style=$('link[href^="styles.css?v="]').getAttribute("href");
+ const version=new URL(script,document.baseURI).searchParams.get("v");
+ $("#installMode").textContent=(installed?"Abierta desde el icono":"Abierta en el navegador")+" · Versión "+version;
+ $("#installSteps").hidden=installed;
+ const status=$("#offlineReady");
+ const retry="No se pudo verificar la copia sin conexión. Vuelve a abrir FILO con Internet.";
+ status.textContent=retry;
+ try{
+  const worker=navigator.serviceWorker?.controller;
+  if(!worker)return;
+  const {port1,port2}=new MessageChannel();
+  checkPort=port1;
+  port1.onmessage=({data})=>{
+   if(port1!==checkPort)return;
+   clearTimeout(checkTimeout);
+   port1.close();
+   if(data?.script!==script||data?.style!==style){
+    status.textContent="Hay versiones distintas. Vuelve a abrir FILO con Internet para completar la actualización.";
+    return;
+   }
+   status.textContent=data.ready===true?"Interfaz guardada para abrir FILO sin conexión.":retry;
+  };
+  worker.postMessage("filo-offline-check",[port2]);
+  status.textContent="Comprobando la copia sin conexión…";
+  checkTimeout=setTimeout(()=>{port1.close();status.textContent=retry;},3000);
+ }catch{checkPort?.close();}
+}
+installHelp?.addEventListener("toggle",checkOfflineCopy);
+navigator.serviceWorker?.addEventListener?.("controllerchange",checkOfflineCopy);
+
 
 
 const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");

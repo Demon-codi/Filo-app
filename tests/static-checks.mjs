@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {checkWorkerCache,checkWorkerNotifications} from './worker-cache.mjs';
+import {checkWorkerInstall,checkWorkerCache,checkWorkerNotifications} from './worker-cache.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const app=read('app.js'),html=read('index.html'),worker=read('sw.js');
 new vm.Script(app,{filename:'app.js'});
@@ -40,6 +40,7 @@ await import('./lab/push/client-check.mjs');
 await import('./lab/push/watch-check.mjs');
 await import('./lab/push/pair-check.mjs');
 await import('./lab/push/replay-check.mjs');
+await checkWorkerInstall(workerScript,html);
 await checkWorkerCache(workerScript);
 await checkWorkerNotifications(workerScript);
 console.log('FILO static, offline cache and notification checks passed');
