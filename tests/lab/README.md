@@ -57,6 +57,10 @@ FILO_BROWSER=webkit node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js
 
 Playwright sirve la interfaz desde memoria y sustituye la configuración del cliente por un origen reservado para pruebas. Bloquea el trabajador de servicio y toda salida a Internet de la página. El SDK y la interfaz se comunican con los contenedores por entrada y salida estándar de Docker, sin publicar puertos. Las respuestas de sesión no se escriben en los registros.
 
+Al iniciar el recorrido, el navegador solicita la recuperación para una cuenta ficticia. El adaptador comprueba el destino configurado en la solicitud y la procesa con Auth y el correo internos. El buzón extrae el código de la plantilla local y comprueba la respuesta de verificación sin seguir redirecciones externas. Un segundo uso del mismo enlace debe recibir un rechazo explícito.
+
+La prueba coloca en el origen simulado el fragmento devuelto por Auth. Comprueba que el SDK lo retira de la barra de direcciones, que se abre el formulario de FILO, que se puede cambiar la contraseña y que al salir e iniciar sesión de nuevo se accede a la misma cuenta. El intercambio es en memoria. No habilitar trazas ni imprimir el correo o el enlace. El ensayo de un cliente de correo real y el retorno a la PWA instalada requieren dispositivos y buzones autorizados.
+
 El cliente reserva, el propietario filtra la agenda y cancela, el cliente vuelve a entrar y marca el aviso como leído. El administrador descarta el segundo factor y el panel permanece cerrado. El desafío correcto del segundo factor se verifica por separado en el recorrido HTTP del laboratorio. Este modo necesita la interfaz del repositorio completo.
 
 En modo navegador, la prueba corta la respuesta HTTP 201 de PostgREST tras guardar una reserva ficticia. La interfaz debe recuperar la confirmación con una consulta y una sola escritura. El propietario cancela esa misma cita y el cliente lee el aviso interno.

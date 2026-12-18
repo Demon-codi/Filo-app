@@ -91,7 +91,8 @@ try {
         CREATE POLICY lab_gallery_internal ON storage.objects FOR ALL TO service_role
         USING (bucket_id='filo-shop-images');`);
   }
-  test(read('signup.mjs'));
+  const mailbox=read('mailbox.mjs');
+  test(mailbox+read('signup.mjs'));
   if (process.argv.includes('--catalog')) {
     const {checkCatalog}=await import('./catalog.mjs');
     checkCatalog(compose);
@@ -156,7 +157,10 @@ try {
         END IF; END $$;`);
       }
       const {readDeviceRoutes}=await import('./push/account-switch.mjs');
-      await checkBrowser({sdk,relay,password:secrets.LAB_PASS,storage:!!storage,checkPush,
+      // Capture only in memory. The recovery fragment must never go to the test log.
+      const recover=()=>compose(['exec','-T','runner','node','--input-type=module','-'],
+        mailbox+read('local-recovery.mjs'),true);
+      await checkBrowser({sdk,relay,recover,password:secrets.LAB_PASS,storage:!!storage,checkPush,
         routes:()=>readDeviceRoutes(compose)});
     }
   }
