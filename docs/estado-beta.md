@@ -49,6 +49,7 @@
 | [PR 41](https://github.com/Demon-codi/Filo-app/pull/41) · 42a1be2 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50206253137), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50206253148) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50206250823) | Cancelación tras perder la respuesta y actualización de la PWA. Coincidieron los doce recursos publicados |
 | [PR 42](https://github.com/Demon-codi/Filo-app/pull/42) · 73a6c05 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50207442731), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50207442983) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50207440634) | Vistas previas y retirada de avisos por instalación. Coincidieron los doce recursos de la PWA v24 |
 | [PR 43](https://github.com/Demon-codi/Filo-app/pull/43) · 6f1b459 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50259200708), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50259200617) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50259197497) | Recuperación ligada a la sesión. Doce archivos publicados verificados |
+| [PR 44](https://github.com/Demon-codi/Filo-app/pull/44) · 41071b2 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50263310389), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50263310460) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50263307785) | PWA v26. Doce archivos publicados verificados y catálogo de invitado en ambos motores |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -326,14 +327,15 @@ Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromiu
 
 - Reproducido en Chromium el reemplazo prematuro del índice sin conexión. Desde `8613c95` la PWA v26 conserva la copia instalada mientras la nueva versión se prepara. Comprueba referencias de ambas páginas y tipos de contenido de JS y CSS antes de activarse. En futuras publicaciones cambiar la versión de la caché al modificar sus archivos y actualizar las referencias de JS o CSS en el índice y el worker al cambiarlos.
 - Pasaron los controles estáticos, transporte simulado y recorridos móviles en Chromium y WebKit. Se comprobó el cambio desde una versión sintética, el aviso de pestaña antigua, la reutilización de JS y CSS, la detección de un archivo ausente, la conservación de preferencias y la apertura con el servidor detenido. La recarga en modo sin red emulado pasó en Chromium. WebKit falló también con el control independiente. El modo autónomo de iOS se simuló.
-- Próxima comprobación en teléfonos con la [guía de invitado](dispositivos.md#instalación-y-apertura-sin-red-como-invitado). Usar el enlace estable y separar la instalación nueva de la actualización. No se requieren envíos push ni reservas.
+- El titular confirmó en iPhone la apertura desde el icono en v26, el aviso sin conexión en modo avión y la recuperación automática del catálogo. La prueba física de invitado cubre la pérdida de señal en ese dispositivo. No se probó una reserva en curso.
+- Siguiente paso en Android con la [guía de invitado](dispositivos.md#instalación-y-apertura-sin-red-como-invitado). Usar el enlace estable. Conservar la instalación de iPhone para comprobar la próxima actualización. No se requieren avisos ni reservas.
 
 ### Siguiente sesión
 
-La [matriz física](dispositivos.md#matriz-de-ejecución) tiene 9 de 24 casos completos en ambos sistemas. Quedan 13 abiertos en ambos y 2 solo en iPhone. Agruparlos para reducir intervenciones y preparar los datos ficticios antes de solicitar los teléfonos.
+La [matriz física](dispositivos.md#matriz-de-ejecución) tiene 9 de 24 casos completos en ambos sistemas. Quedan 12 abiertos en ambos, 2 solo en iPhone y 1 solo en Android. Agruparlos para reducir intervenciones y preparar los datos ficticios antes de solicitar los teléfonos.
 
 - Instalación de FILO Lab, acceso al perfil de prueba, instalación limpia, actualización y accesibilidad (5).
-- Pérdida de señal, reconexión y corte durante la confirmación (3).
+- Pérdida de señal en Android, reconexión antes de confirmar y corte durante la confirmación (3).
 - Cuenta, reserva simultánea y agenda (3).
 - Permisos, entrega desde el servicio alojado, privacidad en pantalla bloqueada y baja (4).
 
