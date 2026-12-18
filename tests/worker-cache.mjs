@@ -74,7 +74,7 @@ export async function checkWorkerNotifications(worker) {
   const windows = [{url: 'https://filo.example/other/', focus: () => actions.push('other')}];
   let notice;
   worker.runInNewContext({
-    URL,
+    URL, TextEncoder, crypto,
     self: {
       registration: {
         scope,
@@ -104,6 +104,27 @@ export async function checkWorkerNotifications(worker) {
   assert.equal(notice.body, payload.body);
   assert.equal(notice.tag, payload.tag);
   assert.equal(notice.data.url, scope);
+
+  // Free text, identifiers and links from a provider are never lock-screen copy.
+  const sensitive = {title:'Ada Test',body:'Corte a las 10:15',tag:'ada@example.invalid',url:'https://other.example/'};
+  await dispatch('push', {data:{json:()=>sensitive}});
+  assert.equal(notice.title,'FILO');
+  assert.equal(notice.body,'Tienes una nueva notificación.');
+  assert.equal(notice.data.url,scope);
+  assert.doesNotMatch(JSON.stringify(notice),/Ada|Corte|10:15|example.invalid|other.example/);
+  const opaque=notice.tag;
+  assert.ok(opaque);
+  await dispatch('push', {data:{json:()=>sensitive}});
+  assert.equal(notice.tag,opaque,'repeated notifications must still be grouped');
+  await dispatch('push', {data:{json:()=>({...sensitive,tag:'other'})}});
+  assert.notEqual(notice.tag,opaque);
+  for(const unsafe of [null,{title:'FILO Lab',body:'Aviso remoto de prueba'},
+    {title:'FILO',body:'Cita confirmada\nAda Test'},{body:['Cita confirmada'],tag:12}]){
+    await dispatch('push',{data:{json:()=>unsafe}});
+    assert.equal(notice.title,'FILO');
+    assert.equal(notice.body,'Tienes una nueva notificación.');
+    assert.equal(notice.tag,undefined);
+  }
 
   const notification = {...notice, close: () => actions.push('close')};
   await dispatch('notificationclick', {notification});

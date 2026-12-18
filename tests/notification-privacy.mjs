@@ -72,6 +72,11 @@ export async function checkNotificationPrivacy(page){
       const initial=await inbox();
       const ownerVisible=list.textContent.includes('owner-test');
       const reg=await navigator.serviceWorker.ready;
+      let dismissed=0,lateDismissed=0,foreignLookups=0;
+      reg.getNotifications=async()=>[
+        {close(){throw Error('already dismissed');}},
+        {close(){dismissed++;}}
+      ];
       await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:new Uint8Array(65)});
       delay=gate();
       const marking=list.querySelector('button').onclick();
@@ -88,24 +93,43 @@ export async function checkNotificationPrivacy(page){
       const extraReads=reads-before;
       const nextVisible=list.textContent.includes('admin-test')&&!list.textContent.includes('owner-test');
       const revoked=await reg.pushManager.getSubscription()===null;
+      const onSwitch=dismissed;
+      // The scope must match exactly, including for a nested deployment.
+      const scope=reg.scope;
+      reg.scope=new URL('../other/',scope).href;
+      reg.getNotifications=async()=>{foreignLookups++;return [];};
+      await dismissDeviceNotices();
+      reg.scope=scope;
+      const lookup=gate();
+      reg.getNotifications=async()=>{
+        lookup.started();
+        await lookup.pending;
+        return [{close(){lateDismissed++;}}];
+      };
+      const delayedDismissal=dismissDeviceNotices();
+      await lookup.waiting;
+      reg.getNotifications=async()=>{throw Error('permission denied');};
       // Refresh the second inbox after the delayed receipt, then return to the first.
       await document.querySelector('#notificationsRefresh').onclick();
       const other=await inbox();
       await signIn('owner@example.com');
+      lookup.release();
+      await delayedDismissal;
+      delete reg.getNotifications;
       dialog.showModal();
       await loadNotifications();
       const originalInbox=await inbox();
       const closeEvent=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
       dialog.close();
       await closeEvent;
-      return {hiddenText,ownerVisible,filters,closed,extraReads,nextVisible,revoked,initial,other,originalInbox,
+      return {onSwitch,lateDismissed,foreignLookups,hiddenText,ownerVisible,filters,closed,extraReads,nextVisible,revoked,initial,other,originalInbox,
         afterClose:list.textContent+status.textContent};
     }finally{
       authClient.from=original;
       await auth.signOut();
     }
   });
-  assert.deepEqual(result,{hiddenText:'',ownerVisible:true,
+  assert.deepEqual(result,{onSwitch:1,lateDismissed:0,foreignLookups:0,hiddenText:'',ownerVisible:true,
     initial:{badge:'Notificaciones: 1 sin leer',states:['Nuevo'],buttons:1},
     other:{badge:'Notificaciones: 2 sin leer',states:['Nuevo','Nuevo'],buttons:2},
     originalInbox:{badge:'Notificaciones: 0 sin leer',states:['Leído'],buttons:0},
