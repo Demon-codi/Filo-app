@@ -36,6 +36,12 @@ La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de
 
 La prueba de un evento nuevo para la cuenta anterior se superó en ambos sentidos con el envío voluntario de FILO Lab. Falta comprobar el despachador alojado.
 
+## iPhone · FILO pública v26 · Apertura sin red y recuperación del catálogo
+
+En la versión de la [PR 44](https://github.com/Demon-codi/Filo-app/pull/44) el titular abrió FILO desde el icono. En Cuenta se vieron «Abierta desde el icono · Versión 26» e «Interfaz guardada para abrir FILO sin conexión». La apertura en modo avión mostró la interfaz y el aviso de conexión no disponible. Al recuperar la red, el aviso desapareció y el catálogo volvió automáticamente, sin recarga manual.
+
+El recorrido fue como invitado. Se verificó el arranque independiente. No se documentó si era una instalación desde cero. Conservar la instalación para comparar versiones en la próxima publicación. La reconexión durante una reserva y la actualización siguen pendientes.
+
 ## Preparación
 
 1. Registrar el SHA que se va a probar, modelo, sistema, navegador y red. Usar hora automática y verificar la zona de Caracas. Repetir el horario de una cita con un teléfono en otra zona.
@@ -114,10 +120,10 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Caso | Resultado exigido | iPhone | Android |
 | --- | --- | --- | --- |
 | Instalación de FILO Lab | Instalar la aplicación de prueba | Pendiente de confirmación explícita | Superada según el titular |
-| Instalación limpia | Icono reconocible, arranque independiente y ruta correcta | Pendiente | Pendiente de comprobar icono, modo y ruta |
+| Instalación limpia | Icono reconocible, arranque independiente y ruta correcta | Apertura desde el icono confirmada en v26. Sin constancia de instalación desde cero | Pendiente de comprobar icono, modo y ruta |
 | Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Pendiente | Pendiente |
 | Accesibilidad | Texto ampliado, teclado, rotación y lector de pantalla permiten buscar, reservar y cerrar diálogos | Pendiente | Pendiente |
-| Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Pendiente | Pendiente |
+| Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Superada en v26. Al reconectar volvió el catálogo sin recargar | Pendiente |
 | Reconexión antes de confirmar | Al cambiar de Wi-Fi a datos se recuperan catálogo y horarios y se vuelve a elegir hora | Pendiente | Pendiente |
 | Corte durante la confirmación | En FILO Lab se conserva el turno enviado. Si se pierde la respuesta, la verificación consulta la cita sin reenviarla. Cotejar Mis citas y la agenda del propietario | Pendiente | Pendiente |
 | Acceso al perfil ficticio de FILO Lab | Entrar en Cuenta tras recuperar el acceso al laboratorio | Pendiente de este caso | Superada según el titular |
