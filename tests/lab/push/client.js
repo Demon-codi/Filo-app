@@ -14,6 +14,7 @@
   onDevice:'El navegador encontró este aviso en el teléfono. Revisa el panel de notificaciones de FILO Lab.',
   cancelled:'Se canceló el envío pendiente.',
   expired:'La suscripción venció. Pulsa Desactivar y vuelve a probar.',
+  occupied:'Este teléfono o los dos espacios de prueba ya están vinculados. Desactiva los avisos desde la sesión original o solicita otro laboratorio.',
   busy:'Espera a que termine la prueba activa antes de volver a activar los avisos.',
   exhausted:'Se agotaron las seis activaciones de avisos de este laboratorio. Puedes seguir reservando. Para probar más avisos se necesita una nueva sesión de FILO Lab.',
   invalid:'El laboratorio no reconoció la suscripción del teléfono.',
@@ -55,6 +56,7 @@
    }
    if(response.status===429){
      const failure=await response.json().catch(()=>null);
+     if(failure?.state==='occupied')return 'occupied';
      if(failure?.state!=='exhausted')return 'busy';
      exhausted=true;
      return 'exhausted';

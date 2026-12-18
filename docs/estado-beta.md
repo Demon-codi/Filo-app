@@ -43,6 +43,7 @@
 | [PR 35](https://github.com/Demon-codi/Filo-app/pull/35) · 5b69ef6 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50062897043), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50062897303) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50062895471) | Separación de Mis citas en dos teléfonos |
 | [PR 36](https://github.com/Demon-codi/Filo-app/pull/36) · 28d00f3 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50068215275), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50068215305) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50068211960) | Lectura de avisos y contadores por perfil |
 | [PR 37](https://github.com/Demon-codi/Filo-app/pull/37) · 25c4e22 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50089312689), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50089313017) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50089311573) | Entrega de avisos tras cambiar de cliente en Android |
+| [PR 38](https://github.com/Demon-codi/Filo-app/pull/38) · 3b2ec06 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50199007979), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50199008158) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50199006836) | Entrega de avisos tras cambiar de cliente en iPhone |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -289,6 +290,12 @@ El laboratorio registró dos activaciones, una cancelación de la espera, otra a
 
 Quedan cubiertos los dos sentidos del [cambio de cuenta](dispositivos.md#evento-nuevo-tras-cambiar-de-cuenta) para reservas con activación voluntaria en FILO Lab. Se deben comprobar por separado la vista previa bloqueada y el envío automático del servicio alojado.
 
+### Reactivación en FILO Lab · 17 de diciembre de 2026, hora de Venezuela
+
+Android mostró una espera indefinida al volver a entrar como A. Los dos envíos habían terminado y quedaban tres activaciones. La sesión nueva no podía liberar el registro de la anterior con **Desactivar**. Se reprodujo el rechazo HTTP 429 y se corrigió en el laboratorio de dos teléfonos. Al activar de nuevo se comprueba la titularidad del único registro ficticio inactivo mediante las políticas de acceso por fila. El registro de la otra cuenta se conserva.
+
+Pasaron las pruebas estáticas y el recorrido local con Auth, PostgREST, Chromium y WebKit. Tras las dos reservas, A volvió a entrar con otra suscripción y cerró la sesión antigua. Solo el nuevo destino de A recibió el envío simulado de su cancelación. La restauración de PostgreSQL conservó filas ficticias y políticas. Falta observar la cancelación física.
+
 ### Siguiente sesión
 
-Conservar ambos resultados y repetirlos solo si cambia la gestión de cuentas o avisos. Precisar la recepción del aviso de cancelación en Android a partir del último ensayo, sin repetir la reserva si el titular puede confirmarla. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Conservar los resultados de cambio de perfil en ambos sentidos. Con A en Android y B en iPhone, activar primero B y luego A. Cancelar únicamente la cita preparada de A y bloquear el Android. Verificar un aviso en Android, ninguno en iPhone y ausencia de datos personales en la vista previa. Registrar por separado la apertura desde la cancelación y la entrega del despachador alojado. Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.

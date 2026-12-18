@@ -91,6 +91,7 @@ export function pushQueue({publicKey,send,pair,report=()=>{}},clock={now:Date.no
     clock.clearTimeout(record.timer);
     schedule(record);
   }
+  const inProgress=record=>['watching','pending','sending'].includes(record?.state);
   function request(action,token,body){
     const id=key(token);
     const last=records.get(id);
@@ -105,7 +106,7 @@ export function pushQueue({publicKey,send,pair,report=()=>{}},clock={now:Date.no
     if(pair&&action!=='watch')return [403,{}];
     if(!remaining)return [429,{state:'exhausted'}];
     const active=[...records.values()];
-    if((!pair&&active.some(r=>r.state==='watching'))||['watching','pending','sending'].includes(last?.state)
+    if((!pair&&active.some(r=>r.state==='watching'))||inProgress(last)
       ||clock.now()<next)return [429,{state:'busy'}];
     let subscription;
     try{subscription=parseSubscription(body);}catch{return [400,{state:'invalid'}];}
@@ -113,8 +114,20 @@ export function pushQueue({publicKey,send,pair,report=()=>{}},clock={now:Date.no
     if(pair){
       const others=active.filter(r=>r!==last&&r.device);
       record.endpointHash=key(subscription.endpoint);
-      if(others.length>=2||others.some(r=>r.endpointHash===record.endpointHash))return [429,{state:'busy'}];
-      try{record.device=last?.device||pair.register(token);}
+      const duplicate=others.find(r=>r.endpointHash===record.endpointHash);
+      const occupied=[429,{state:'occupied'}];
+      try{
+        if(others.length>=2||duplicate){
+          // A new opt-in may reclaim only a single inactive stand-in owned by
+          // this profile. Never move a live watch, subscription or receipt.
+          if(last?.device||others.every(inProgress))return occupied;
+          const device=pair.ownDevice(token);
+          const previous=others.find(r=>r.device===device);
+          if(!previous||inProgress(previous)||previous.state==='cancelled'||(duplicate&&duplicate!==previous))return occupied;
+          record.device=device;
+          for(const [oldId,old] of records)if(old===previous)records.delete(oldId);
+        }else record.device=last?.device||pair.register(token);
+      }
       catch{return [503,{state:'unverified'}];}
     }
     records.set(id,record);

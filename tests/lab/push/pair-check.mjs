@@ -11,9 +11,17 @@ for(const rows of [[],[row,row],[{...row,valid:false}],[{...row,device:randomUUI
   assert.equal(pairRoutes({compose:()=>rows}).matches(device,notice),false);
 }
 const timers=new Set(),sent=[],writes=[];
-const clock={now:()=>0,setTimeout(fn){timers.add(fn);return fn;},clearTimeout(fn){timers.delete(fn);}};
+let now=0;
+const clock={now:()=>now,setTimeout(fn){timers.add(fn);return fn;},clearTimeout(fn){timers.delete(fn);}};
 const pair=pairRoutes({
   relay:request=>{
+    if(request.method==='GET'){
+      assert.equal(request.path,'push_subscriptions?select=id&limit=2');
+      const token=request.headers.authorization;
+      if(token==='failed')return {status:503,body:''};
+      const rows=['renewed','again'].includes(token)?[{id:device}]:token==='ambiguous'?[{id:device},{id:randomUUID()}]:[];
+      return {status:200,body:JSON.stringify(rows)};
+    }
     writes.push(request);
     return {status:201,body:JSON.stringify([{id:writes.length===1?device:randomUUID()}])};
   },
@@ -41,11 +49,38 @@ for(const [index,request] of writes.entries()){
 queue.booking('two',notice);
 assert.equal(queue.request('state','two')[1].state,'unverified');
 assert.equal(queue.request('watch','two',b)[0],202);
+assert.equal(queue.request('watch','renewed',a)[0],429);
+assert.equal(queue.watching('one'),true);
 queue.booking('one',notice);
 queue.booking('two',notice);
 assert.equal(queue.request('state','two')[1].state,'limited');
 assert.equal(timers.size,1);
-for(const send of timers)await send();
+for(const send of timers){timers.delete(send);await send();}
 assert.deepEqual(sent,[JSON.parse(a)]);
+// A fresh login after a completed delivery must not get stuck behind A's old session.
+assert.equal(queue.request('watch','renewed',a)[1].state,'busy');
+now=30000;
+for(const token of ['other','ambiguous']){
+  assert.deepEqual(queue.request('watch',token,a),[429,{state:'occupied'}]);
+}
+assert.deepEqual(queue.request('watch','failed',a),[503,{state:'unverified'}]);
+assert.deepEqual(queue.request('watch','renewed',b),[429,{state:'occupied'}]);
+const renewed=makeSub();
+assert.equal(queue.request('watch','renewed',renewed)[0],202);
+assert.equal(queue.request('state','one')[1].state,'idle');
+queue.cancel('one');
+assert.equal(writes.length,2);
+assert.equal(queue.watching('renewed'),true);
+assert.equal(queue.request('state','two')[1].state,'limited');
+queue.booking('renewed',notice);
+assert.equal(queue.request('state','renewed')[1].state,'pending');
+now+=30000;
+assert.deepEqual(queue.request('watch','again',renewed),[429,{state:'occupied'}]);
+for(const send of timers){timers.delete(send);await send();}
+assert.deepEqual(sent,[JSON.parse(a),JSON.parse(renewed)]);
+assert.equal(queue.request('watch','again',renewed)[0],202);
+assert.equal(queue.request('watch','two',b)[0],202);
+assert.equal(queue.request('state','again')[1].exhausted,true);
+assert.deepEqual(queue.request('watch','other',a),[429,{state:'exhausted'}]);
 queue.close();
 console.log('Paired device isolation, synthetic registration, route rejection and shared send limit passed');

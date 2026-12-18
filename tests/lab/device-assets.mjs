@@ -16,7 +16,7 @@ export function deviceAssets(sdk,sessionKey,publicKey,paired=false) {
   const remote=publicKey?`<section class="lab remote">
     <strong>${paired?'Dos teléfonos · Clientes A y B':'Prueba de aviso remoto · v2'}</strong>
     <p>Elige un perfil ficticio en Cuenta. El servidor enviará un aviso a este teléfono en 30 segundos mediante Apple o Google. La suscripción se usa en memoria y no se guarda en la base de datos.</p>
-    ${paired?'<p>Activa los avisos de A en ambos teléfonos. En uno, cierra sesión y activa B. Reserva con A y espera su aviso antes de reservar con B.</p>':''}
+    ${paired?'<p>Antes de reservar o cancelar, activa los avisos de A en un teléfono y de B en el otro. Espera el primer aviso antes de hacer otra operación.</p>':''}
     <button id="remoteStart" type="button" ${paired?'hidden ':''}disabled data-key="${publicKey}">Programar aviso en 30 s</button>
     <button id="remoteWatch" type="button" disabled>Avisarme al reservar o cancelar</button>
     <p>Esta opción espera hasta 3 minutos. Tu próxima reserva o cancelación en esta sesión activa un solo aviso 30 segundos después. Desactivar detiene la prueba.</p>
@@ -33,7 +33,7 @@ export function deviceAssets(sdk,sessionKey,publicKey,paired=false) {
       <button class="primary-button" type="button" data-demo="${paired?"second":"owner"}">Probar como ${paired?"cliente B":"propietario"}</button>`)
     .replace('<main>',`<main>${remote}<section class="lab">
       <strong>FILO Lab · Prueba privada</strong>
-      <p>En Cuenta elige un perfil de prueba. Reserva en FILO Laboratorio para una fecha próxima.${paired?'':' En FILO Business consulta esa fecha para cancelar la cita.'}</p>
+      <p>En Cuenta elige un perfil de prueba. ${paired?'Si ya tienes una reserva de prueba, consulta Mis citas para cancelarla.':'Reserva en FILO Laboratorio para una fecha próxima. En FILO Business consulta esa fecha para cancelar la cita.'}</p>
       <button type="button" id="localAlert">Probar aviso local</button>
       <p id="localResult" role="status">Solo en este dispositivo. Sin envío push.</p>
     </section>`);
