@@ -69,3 +69,7 @@ dialog{border:1px solid #333;border-radius:16px;background:#111;color:white;widt
 @media (orientation:landscape) and (max-height:540px){
  body:has(.catalog-filters input:focus) :is(.topbar,.bottom-nav){position:static}
 }
+
+.profile-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.profile-heading h2{grid-area:1/1;overflow-wrap:anywhere}
+.profile-heading .close-button{position:static;grid-area:1/2}

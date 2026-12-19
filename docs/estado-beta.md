@@ -445,3 +445,9 @@ La v40 deja las barras en el flujo de la página mientras un filtro tiene el foc
 **Prueba física superada en iPhone.** El titular confirmó la versión 40 en Cuenta. Con el teclado abierto en horizontal, la captura muestra el texto «Black» y el campo completo sin la barra de navegación encima. El titular confirmó que la pantalla vuelve a verse correctamente en vertical. No hace falta repetir este recorrido salvo regresión.
 
 Siguen pendientes la prueba con texto ampliado, VoiceOver, la reserva accesible en el laboratorio y la comprobación en Android. La conservación de una preferencia entre versiones se verificará aparte.
+
+### Nombre y cierre del perfil · PWA v41
+
+En la captura del iPhone con v40, el nombre de la barbería quedaba muy cerca de la X. En Chromium a 390 px con el nombre de la demo falló la comprobación de separación mínima de 8 px. La v41 asigna columnas independientes al título y al botón y permite dividir nombres sin espacios.
+
+La prueba automatizada cubre anchos de 320, 390 y 844 px, títulos de 26 y 52 px, un botón de al menos 44 × 44 px, ausencia de desplazamiento horizontal y cierre del perfil. El tamaño simulado no acredita la configuración de iOS. Falta comprobar en el iPhone el desplazamiento y cierre con el texto ampliado.
