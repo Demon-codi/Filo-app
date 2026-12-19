@@ -377,3 +377,7 @@ Los 11 diálogos tienen un nombre accesible vinculado al encabezado visible. La 
 ### Solicitudes de barberías en teléfonos compartidos · PWA v30
 
 Al cambiar de cuenta, FILO libera el botón de envío de la sesión anterior. Si llega tarde una respuesta, se conserva el borrador, el mensaje y el bloqueo del envío de la cuenta nueva. La prueba usa el SDK simulado y alterna dos perfiles con respuestas de éxito y error. Un envío ya recibido por el servidor puede completarse aunque se cierre la sesión.
+
+### FILO Business · PWA v31
+
+Al cambiar de local se descartan los campos sin enviar del catálogo, los horarios, los bloqueos y el archivo seleccionado. Al cambiar de barbero se limpian los horarios y bloqueos en edición. Un catálogo que falla deja los controles de agenda sin barbero y los botones para añadir horarios y bloqueos deshabilitados. En el navegador se simula una consulta de solapamiento pendiente, un segundo local sin catálogo disponible y el regreso al primero. La respuesta antigua no debe provocar una inserción. Los cambios enviados al servidor antes de cambiar de local pueden completarse.
