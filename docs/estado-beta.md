@@ -369,3 +369,7 @@ La [matriz física](dispositivos.md#matriz-de-ejecución) tiene 9 de 24 casos co
 - Permisos, entrega desde el servicio alojado, privacidad en pantalla bloqueada y baja (4).
 
 Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+
+### Accesibilidad de diálogos · PWA v29
+
+Los 11 diálogos tienen un nombre accesible vinculado al encabezado visible. La prueba de navegador comprueba las referencias y busca el diálogo de reserva abierto por el nombre de la barbería. Sigue pendiente comprobar el anuncio en VoiceOver y TalkBack, el texto ampliado, la rotación y el teclado en equipos físicos.
