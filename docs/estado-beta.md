@@ -429,3 +429,9 @@ El titular aprobó Pago Móvil con verificación manual para la suscripción de 
 El titular eligió WhatsApp Business y dejó pendiente el número comercial. Se habilita la preparación y copia del borrador en FILO Business. El botón externo se oculta sin destino autorizado. La estimación de US$5 solo se muestra con una tasa del día en Venezuela. El adjunto y el envío se realizarán manualmente en WhatsApp. No se han recibido comprobantes ni probado la entrega real.
 
 Próximo paso del canal. Seguir la [activación de WhatsApp Business](operacion.md#activación-de-whatsapp-business) cuando se autorice un número público y se resuelva el tratamiento de comprobantes. No colocar datos bancarios en el repositorio.
+
+### Recuperación de horarios · PWA v39
+
+Se acotó la espera de las consultas del catálogo, la apertura de la reserva y Mis citas. Si falla la disponibilidad, «Reintentar horarios» repite solo la consulta del barbero, servicio y fecha actuales. El botón de confirmar requiere una nueva selección de hora. Una respuesta válida sin turnos se distingue de un fallo de red.
+
+La prueba con SDK simulado deja pendientes la carga inicial del catálogo y una consulta de horarios, provoca un segundo fallo de horarios y recupera la lista al reintentar. Verifica que las respuestas antiguas no cambian la selección y que no se insertan reservas. Sigue pendiente reproducir el cambio real de red en los teléfonos.

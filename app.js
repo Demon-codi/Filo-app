@@ -17,14 +17,14 @@ async function loadCatalog(localOnly=false){
  if(!authClient)throw Error("offline");
  let data,saved;if(localOnly===true&&catalogSnapshot&&Date.now()-catalogSnapshot.at<60000){({data,saved}=catalogSnapshot);}else{
  catalogLoading=true;
- const result=await authClient.from("barbershops").select("id,name,address,description,city,services(name,active)").eq("active",true).order("name");
+ const result=await bookingRequest(authClient.from("barbershops").select("id,name,address,description,city,services(name,active)").eq("active",true).order("name"));
  if(revision!==catalogSearchRevision)return;if(result.error)throw result.error;data=result.data;
  saved=new Set();
  try{
-  const {data:u}=await authClient.auth.getUser();
+  const {data:u}=await bookingRequest(authClient.auth.getUser());
   if(revision!==catalogSearchRevision)return;
   if(u.user){
-   const {data:f,error:fe}=await authClient.from("shop_favorites").select("barbershop_id").eq("user_id",u.user.id);
+   const {data:f,error:fe}=await bookingRequest(authClient.from("shop_favorites").select("barbershop_id").eq("user_id",u.user.id));
    if(!fe)for(const item of f)saved.add(item.barbershop_id);
   }
  }catch{/* The public catalog also works without favorites. */}
@@ -32,7 +32,7 @@ async function loadCatalog(localOnly=false){
  catalogSnapshot={data,saved,at:Date.now()};
  }
  const terms=normalizeSearch($("#shopSearch")?.value).split(/\s+/).filter(Boolean);const service=normalizeSearch($("#serviceSearch")?.value);const matches=data.filter(shop=>{const names=(shop.services||[]).filter(x=>x.active).map(x=>normalizeSearch(x.name));const hay=normalizeSearch([shop.name,shop.address,shop.city,shop.description,...names].join(" "));return terms.every(t=>hay.includes(t))&&(!service||names.some(n=>n.includes(service)));});
- list.replaceChildren();$("#shopCount").textContent=matches.length+" lugares";
+ list.replaceChildren();$("#shopCount").textContent=matches.length+(matches.length===1?" lugar":" lugares");
  if(!matches.length){list.textContent=data.length?"No encontramos barberías con esos filtros.":"Todavía no hay barberías disponibles.";return;}
  for(const shop of matches){
  const card=document.createElement("article");card.className="shop-card";
@@ -243,14 +243,14 @@ async function startBooking(shop){
  const revision=sessionRevision,request=++bookingRevision;
  const current=()=>revision===sessionRevision&&request===bookingRevision;
  try{
-  const {data:u,error:ue}=await authClient.auth.getUser();
+  const {data:u,error:ue}=await bookingRequest(authClient.auth.getUser());
   if(!current())return;
   if(ue||!u.user){await openAccount();return;}
-  const quotation=currentBookingRate();
-  const [s,b]=await Promise.all([
+  const quotation=bookingRequest(currentBookingRate(),8000).catch(()=>null);
+  const [s,b]=await bookingRequest(Promise.all([
    authClient.from("services").select("id,name,price,currency,duration_minutes").eq("barbershop_id",shop.id).eq("active",true),
    authClient.from("barbers").select("id,name").eq("barbershop_id",shop.id).eq("active",true)
-  ]);
+  ]));
   if(!current())return;
   if(s.error||b.error)throw Error();
   if(!s.data.length||!b.data.length){showMessage(shop.name,"No hay servicios o barberos disponibles.");return;}
@@ -277,23 +277,37 @@ async function startBooking(shop){
   await slots;
  }catch{if(current())showMessage("Error","No se pudo abrir la reserva.");}
 }
+const retrySlots=$("#retrySlots"),slotStatus=$("#slotStatus");
 async function refreshSlots(){
- const req=++slotRequest;
- const el=$("#timeSelect");
+ if(bookingAttempt||!$("#bookingDialog").open)return;
+ const req=++slotRequest,el=$("#timeSelect");
+ retrySlots.hidden=true;
+ slotStatus.textContent="";
+ submitBooking.disabled=true;
+ el.disabled=true;
  if(!navigator.onLine){
-  el.disabled=true;
   options(el,[["","Sin conexión. Espera para elegir hora."]]);
   return;
  }
- options(el,[["","Cargando…"]]);el.disabled=true;
+ options(el,[["","Cargando…"]]);
  try{
- const {data,error}=await bookingRequest(authClient.rpc("filo_available_slots",{p_barber:$("#barberSelect").value,p_service:$("#serviceSelect").value,p_day:$("#dateInput").value}));
- if(req!==slotRequest)return;
- if(error)throw error;
- options(el,[["",data.length?"Selecciona hora":"Sin horarios disponibles"],...data.map(x=>[x.slot,formatTime(x.slot)])]);
- }catch{if(req===slotRequest)options(el,[["","Error al consultar horarios"]]);}
- finally{if(req===slotRequest)el.disabled=false;}
+  const {data,error}=await bookingRequest(authClient.rpc("filo_available_slots",{p_barber:$("#barberSelect").value,p_service:$("#serviceSelect").value,p_day:$("#dateInput").value}));
+  if(req!==slotRequest)return;
+  if(error)throw error;
+  options(el,[["",data.length?"Selecciona hora":"Sin horarios disponibles"],...data.map(x=>[x.slot,formatTime(x.slot)])]);
+  el.disabled=!data.length;
+  if(!data.length)slotStatus.textContent="Sin horarios disponibles. Prueba otra fecha o barbero.";
+ }catch{
+  if(req!==slotRequest)return;
+  options(el,[["","Error al consultar horarios"]]);
+  slotStatus.textContent="No se pudieron cargar las horas. Revisa tu conexión y vuelve a consultar.";
+  retrySlots.hidden=false;
+ }
 }
+retrySlots.onclick=()=>{if(!retrySlots.hidden)refreshSlots();};
+$("#timeSelect").addEventListener("change",event=>{
+ submitBooking.disabled=!!bookingAttempt||event.target.disabled||!event.target.value||!navigator.onLine;
+});
 for(const id of ["#serviceSelect","#barberSelect","#dateInput"])$(id).addEventListener("change",refreshSlots);
 const submitBooking=$("#bookingForm").querySelector("button[type=submit]"),verifyBooking=$("#verifyBooking");
 let bookingAttempt=null;
@@ -314,7 +328,9 @@ function activeAttempt(attempt){
  return currentAttempt(attempt)&&$("#bookingDialog").open;
 }
 $("#bookingDialog").addEventListener("close",()=>{
- if(!$("#bookingDialog").open&&bookingAttempt&&!bookingAttempt.customer)resetBookingAttempt();
+ if($("#bookingDialog").open)return;
+ slotRequest++;
+ if(bookingAttempt&&!bookingAttempt.customer)resetBookingAttempt();
 });
 function confirmBooking(){
  resetBookingAttempt();
@@ -457,8 +473,8 @@ function addCustomerCancellation(card,state,id,customer,revision){
 }
 async function loadBookings(){
  const revision=++bookingsRevision;
- try{const {data:u,error:ue}=await authClient.auth.getUser();if(revision!==bookingsRevision)return;if(ue||!u.user){await openAccount();return;}
- const {data,error}=await authClient.from("bookings").select("id,barbershop_id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100);
+ try{const {data:u,error:ue}=await bookingRequest(authClient.auth.getUser());if(revision!==bookingsRevision)return;if(ue||!u.user){await openAccount();return;}
+ const {data,error}=await bookingRequest(authClient.from("bookings").select("id,barbershop_id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100));
  if(revision!==bookingsRevision)return;if(error)throw error;
  showMessage("Mis citas","");
  const out=$("#messageBody");out.style.whiteSpace="normal";
