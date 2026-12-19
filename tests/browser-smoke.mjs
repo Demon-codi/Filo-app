@@ -1,3 +1,4 @@
+import {checkAdminOperations} from './admin-operations.mjs';
 import {checkBusinessSelection} from './business-selection.mjs';
 import {checkApplicationSession} from './application-session.mjs';
 import {checkInterruptedLookup,checkSlowBooking,checkSlowCancellation} from './booking-network.mjs';
@@ -691,6 +692,7 @@ try {
   await checkAdminSubscription(/^Vigente\b.*Pagado hasta: \d/,'suspend');
   await page.locator('#adminPayments').getByText(/VES 100 · test-renewal/).waitFor();
  }
+ await checkAdminOperations(page);
  await page.fill('#adminReason','Borrador al cerrar');
  await page.locator('#adminClose').click();
  assert.equal(await page.locator('#adminPayments').textContent(),'');
