@@ -128,3 +128,65 @@ export async function checkSlowCancellation(page,button){
   await page.click('[data-view="bookings"]');
   await button.waitFor();
 }
+
+// Simulate a stalled read without slowing down the rest of the browser suite.
+export async function checkReadRetries(page){
+  await page.evaluate(async()=>{
+    const from=authClient.from,rpc=authClient.rpc,request=bookingRequest;
+    let stalledCatalog=true;
+    const stalled=new Set();
+    window.retryCounts={writes:0,queries:0};
+    function delay(key){
+      const promise=new Promise(resolve=>{window[key]=resolve;});
+      stalled.add(promise);
+      return promise;
+    }
+    bookingRequest=(query,ms)=>request(query,stalled.has(query)?100:ms);
+    authClient.from=function(table){
+      const q=from.call(this,table);
+      if(table==='barbershops'&&stalledCatalog){
+        stalledCatalog=false;
+        q.order=()=>delay('finishCatalog');
+      }
+      if(table==='bookings')q.insert=async()=>{window.retryCounts.writes++;return {error:{}};};
+      return q;
+    };
+    authClient.rpc=function(name,...args){
+      if(name==='filo_available_slots'){
+        const n=++window.retryCounts.queries;
+        if(n===1)return delay('finishSlots');
+        if(n===2)return Promise.resolve({error:{message:'Unavailable'}});
+      }
+      return rpc.call(this,name,...args);
+    };
+    window.restoreRetryFixture=()=>{authClient.from=from;authClient.rpc=rpc;bookingRequest=request;};
+    await loadCatalog();
+  });
+  try{
+    await page.locator('#shopList').getByRole('button',{name:'Reintentar',exact:true}).click();
+    const reserve=page.locator('.shop-card .primary-button');
+    await reserve.waitFor();
+    await page.evaluate(()=>window.finishCatalog({data:[]}));
+    await reserve.click();
+    const retry=page.getByRole('button',{name:'Reintentar horarios'});
+    const submit=page.locator('#bookingForm button[type=submit]');
+    await retry.waitFor();
+    const date=await page.inputValue('#dateInput');
+    assert.ok(await submit.isDisabled());
+    await retry.click();
+    await retry.waitFor();
+    assert.ok(await page.locator('#timeSelect').isDisabled());
+    await retry.click();
+    await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+    assert.equal(await page.inputValue('#dateInput'),date);
+    assert.ok(await retry.isHidden());
+    assert.ok(await submit.isDisabled());
+    await page.selectOption('#timeSelect',{index:1});
+    const slot=await page.inputValue('#timeSelect');
+    await page.evaluate(()=>window.finishSlots({data:[]}));
+    assert.equal(await page.inputValue('#timeSelect'),slot);
+    assert.ok(await submit.isEnabled());
+    assert.deepEqual(await page.evaluate(()=>window.retryCounts),{writes:0,queries:3});
+    await page.click('#bookingClose');
+  }finally{await page.evaluate(()=>window.restoreRetryFixture());}
+}

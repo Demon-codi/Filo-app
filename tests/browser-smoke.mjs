@@ -3,7 +3,7 @@ import {checkAccountPrivacy} from './account-privacy.mjs';
 import {checkAdminOperations} from './admin-operations.mjs';
 import {checkBusinessSelection} from './business-selection.mjs';
 import {checkApplicationSession} from './application-session.mjs';
-import {checkInterruptedLookup,checkSlowBooking,checkSlowCancellation} from './booking-network.mjs';
+import {checkReadRetries,checkInterruptedLookup,checkSlowBooking,checkSlowCancellation} from './booking-network.mjs';
 import {checkPwaUpgrade} from './pwa-upgrade.mjs';
 import {checkNotificationPrivacy} from './notification-privacy.mjs';
 import {createHash} from 'node:crypto';
@@ -317,6 +317,7 @@ try {
  await page.getByText('Todavía no tienes favoritas.').waitFor();
  await page.locator('#messageClose').click();
  await page.locator('#serviceSearch').fill('');
+ await checkReadRetries(page);
  // A late quotation from one shop must never reopen a closed booking at another.
  const lateRate=await page.evaluate(async()=>{
    const rpc=authClient.rpc;
