@@ -4,7 +4,7 @@ Estado: no aprobados, no vigentes. Revisión jurídica venezolana pendiente.
 ## Términos de uso
 FILO facilita el descubrimiento de barberías y la reserva de servicios. El establecimiento presta el servicio y responde por su calidad, higiene, precios y atención. FILO responde por sus propias obligaciones y por el funcionamiento de su plataforma conforme a la legislación aplicable.
 El acceso del cliente es gratuito. Los cortes se pagan directamente en la barbería en bolívares; los precios en USD y conversiones son referencias. No se cobra comisión por reserva. El cliente puede cancelar antes del inicio de la cita. No se garantiza disponibilidad hasta que el servidor confirme la reserva.
-Las barberías reciben 30 días de prueba desde su aprobación. Después, la tarifa mensual de referencia es de US$5 por barbería. Las renovaciones se pagan en bolívares y se verifican manualmente. El importe y las condiciones de renovación deben informarse antes de contratar. El vencimiento o suspensión bloquea nuevas reservas, sin cancelar automáticamente las existentes.
+Las barberías reciben 30 días de prueba desde su aprobación. Después, la tarifa mensual de referencia es de US$5 por barbería. Las renovaciones se pagan en bolívares a la tasa oficial del Banco Central de Venezuela (BCV) vigente el día del pago. FILO verifica el pago manualmente. El importe y las condiciones de renovación deben informarse antes de contratar. El vencimiento o suspensión bloquea nuevas reservas, sin cancelar automáticamente las existentes.
 Los usuarios deben proporcionar información veraz, proteger sus credenciales y abstenerse de fraude, acoso, suplantación y contenido ilícito. Las reseñas corresponden a citas completadas; no deben incluir datos personales de terceros. Las fotografías deben contar con autorización de sus titulares.
 Las medidas de moderación, suspensión, reclamación y resolución de controversias deberán respetar los derechos legales de los usuarios. No se excluyen responsabilidades obligatorias.
 
@@ -22,7 +22,7 @@ Antes del lanzamiento deben definirse identidad del responsable, domicilio, cont
 
 ## Bloqueantes de publicación
 - Identidad jurídica, RIF si corresponde, domicilio y contacto oficial.
-- Conversión de la suscripción a bolívares, impuestos, facturación, devoluciones y condiciones comerciales.
+- Redondeo de la suscripción en bolívares, impuestos, facturación, devoluciones y condiciones comerciales.
 - Revisión legal local y política de menores.
 - Canal de reclamaciones, moderación y eliminación de cuenta.
 - Consentimientos y registro de versiones de términos cuando proceda.
@@ -33,8 +33,8 @@ No presentar estos borradores como textos vigentes ni activar aceptación obliga
 
 | Tema | Qué debe quedar resuelto antes del piloto |
 | --- | --- |
-| Suscripción | Tasa y fecha de conversión de los US$5 mensuales a bolívares, fecha de vencimiento, impuestos, comprobante, reglas de renovación y tratamiento de pagos duplicados o reclamados. |
-| Conversión | Fuente oficial aceptada, fecha de vigencia, fines de semana, redondeo y canal para resolver diferencias. Separar el cálculo de los servicios del cobro de la suscripción. |
+| Suscripción | Fecha de vencimiento, impuestos, comprobante, reglas de renovación y tratamiento de pagos duplicados o reclamados. |
+| Conversión | Documentar cómo verificar la vigencia en días no hábiles, el redondeo y el canal para resolver diferencias. Separar el cálculo de los servicios del cobro de la suscripción. |
 | Solicitudes de privacidad | Canal privado, verificación de identidad, persona autorizada, plazos, tratamiento de citas activas y categorías sujetas a conservación. Documentar la respuesta al solicitante. |
 | Fotografías y reseñas | Autorización de las personas retratadas, tratamiento de menores, denuncia, revisión, retirada de contenido y reclamación. |
 | Proveedores | Confirmar el servicio de correo, el emisor de avisos, cualquier fuente automática de tasas y los destinos de datos antes de cerrar el aviso de privacidad. |

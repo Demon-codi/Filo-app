@@ -62,3 +62,12 @@ El ensayo de [Storage y PostgreSQL del laboratorio](../tests/lab/README.md) solo
 4. Si hay una discrepancia, no aprobar la validación. Comprobar la fuente, la fecha de vigencia y si el registro ya existe antes de reintentar. La corrección de un registro real necesita autorización. La conversión es orientativa y el pago del cliente se realiza en el local.
 
 El [ensayo de recuperación en un clúster vacío](../tests/lab/README.md#recuperación-en-un-clúster-vacío) permite verificar la base y el acceso con cuentas ficticias. Para recuperar datos alojados se necesita un destino autorizado, un inventario privado de los objetos y un plan de tratamiento de sesiones, bajas y solicitudes posteriores al respaldo.
+
+## Renovación de barberías en bolívares
+
+1. Identificar el local, la referencia y la fecha efectiva del pago en Venezuela según el comprobante. La fecha de registro en FILO puede ser posterior.
+2. Verificar en el [BCV](https://www.bcv.org.ve/) la tasa oficial de bolívares por dólar vigente en esa fecha. Multiplicarla por 5 para obtener la referencia mensual. La estimación de la pantalla de reservas corresponde a los servicios del local.
+3. Comparar el resultado con el ingreso acreditado. Si falta la tasa, la fecha es dudosa o hay una diferencia de importe o redondeo, dejar pendiente la renovación hasta aclararla. No sustituir la tasa por la del vencimiento o la del registro.
+4. Registrar en FILO ADMIN los bolívares efectivamente recibidos y la referencia verificada. Revisar la confirmación antes de aceptar. El registro actual guarda el momento de la operación administrativa. La fecha efectiva y la tasa aplicada se comprueban manualmente.
+
+Ejemplo ficticio para el laboratorio. Si la tasa vigente el día del pago fue de 20 Bs./USD y al registrarlo es de 21 Bs./USD, la referencia de esa renovación es de Bs. 100.
