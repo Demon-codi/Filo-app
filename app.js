@@ -750,7 +750,26 @@ async function loadMyApplications(){
  form.hidden=data.some(x=>x.status==="pending");status.textContent=form.hidden?"Tu solicitud está en revisión.":"Puedes solicitar la incorporación de una barbería.";
  }catch{if(revision===applicationsRevision)status.textContent="No se pudieron consultar tus solicitudes.";}
 }
-$("#applyShopForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button");btn.disabled=true;try{const {error}=await authClient.from("shop_applications").insert({name:$("#applyName").value.trim(),address:$("#applyAddress").value.trim(),phone:$("#applyPhone").value.trim(),currency:$("#applyCurrency").value});if(error)throw error;e.target.reset();await loadMyApplications();}catch{$("#applyShopStatus").textContent="No se pudo confirmar el envío. Consulta tus solicitudes antes de reintentar.";}finally{btn.disabled=false;}};
+$("#applyShopForm").onsubmit=async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,btn=form.querySelector("button"),session=sessionRevision;
+ if(btn.disabled||form.hidden)return;
+ btn.disabled=true;
+ try{
+  const {error}=await authClient.from("shop_applications").insert({
+   name:$("#applyName").value.trim(),address:$("#applyAddress").value.trim(),
+   phone:$("#applyPhone").value.trim(),currency:$("#applyCurrency").value
+  });
+  if(session!==sessionRevision)return;
+  if(error)throw error;
+  form.reset();
+  await loadMyApplications();
+ }catch{
+  if(session===sessionRevision)$("#applyShopStatus").textContent="No se pudo confirmar el envío. Consulta tus solicitudes antes de reintentar.";
+ }finally{
+  if(session===sessionRevision)btn.disabled=false;
+ }
+};
 let queueRequest=0;
 async function loadQueue(){
  const req=++queueRequest,out=$("#applicationQueue");out.textContent="Consultando…";
@@ -1153,6 +1172,7 @@ function clearSessionView(){
  }).catch(()=>{});
  favoritesRevision++;bookingsRevision++;unreadRevision++;
  queueRequest++;notificationRevision++;adminRequest++;applicationsRevision++;
+ $("#applyShopForm").querySelector("button").disabled=false;
  catalogSearchRevision++;catalogSnapshot=null;catalogLoading=false;slotRequest++;selectedShop=null;resetBookingAttempt();
  clearTimeout(searchTimer);
  clearBusinessPanel();

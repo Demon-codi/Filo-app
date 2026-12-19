@@ -373,3 +373,7 @@ Siguen pendientes correo externo, protección de contraseñas, copias recuperabl
 ### Accesibilidad de diálogos · PWA v29
 
 Los 11 diálogos tienen un nombre accesible vinculado al encabezado visible. La prueba de navegador comprueba las referencias y busca el diálogo de reserva abierto por el nombre de la barbería. Sigue pendiente comprobar el anuncio en VoiceOver y TalkBack, el texto ampliado, la rotación y el teclado en equipos físicos.
+
+### Solicitudes de barberías en teléfonos compartidos · PWA v30
+
+Al cambiar de cuenta, FILO libera el botón de envío de la sesión anterior. Si llega tarde una respuesta, se conserva el borrador, el mensaje y el bloqueo del envío de la cuenta nueva. La prueba usa el SDK simulado y alterna dos perfiles con respuestas de éxito y error. Un envío ya recibido por el servidor puede completarse aunque se cierre la sesión.
