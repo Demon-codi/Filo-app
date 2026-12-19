@@ -1,22 +1,27 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-// The archive and both databases live only in the fresh db container's tmpfs.
-export function checkRestore(compose){
-  compose(['exec','-T','db','sh','-ec',`
+// Keep the archive inside the destination container's tmpfs.
+export function checkRestore(compose,cluster=false){
+  const port=cluster?'5433':'5432';
+  compose(['exec','-T','-u','postgres','db','sh','-ec',`
     umask 077
     backup="$PGDATA/filo-test.dump"
     pg_dump -U postgres --format=custom --file="$backup" postgres
-    createdb -U postgres -T template0 filo_restore
-    pg_restore --exit-on-error --single-transaction -U postgres -d filo_restore "$backup"
+    createdb -p ${port} -U postgres -T template0 filo_restore
+    pg_restore -p ${port} --exit-on-error --single-transaction -U postgres -d filo_restore "$backup"
   `]);
   // Compare the actual DDL (including constraints, triggers, owners, grants
   // and function bodies). Only strip pg_dump's per-run random psql guard.
   // The normalized files are never executed or copied out of this container.
-  compose(['exec','-T','db','sh','-ec',String.raw`
+  compose(['exec','-T','-u','postgres','db','sh','-ec',String.raw`
     umask 077
     for database in postgres filo_restore; do
-      pg_dump -U postgres --schema-only --file="$PGDATA/schema.sql" "$database"
+      if [ "$database" = postgres ]; then
+        pg_dump -U postgres --schema-only --file="$PGDATA/schema.sql" postgres
+      else
+        pg_dump -p ${port} -U postgres --schema-only --file="$PGDATA/schema.sql" filo_restore
+      fi
       sed -E '/^\\(un)?restrict [[:alnum:]]+$/d' "$PGDATA/schema.sql" > "$PGDATA/$database.ddl"
       test -s "$PGDATA/$database.ddl"
     done
@@ -26,7 +31,7 @@ export function checkRestore(compose){
     }
   `]);
   const fingerprint = name => compose([
-    'exec','-T','db','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',name
+    'exec','-T','-u','postgres','db','psql','-p',name==='postgres'?'5432':port,'-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',name
   ], String.raw`
     -- Compare the full synthetic contents without returning rows or session material.
     SELECT format(
@@ -47,7 +52,7 @@ export function checkRestore(compose){
   assert.ok(original===restored,'Restored data, RLS or policies differ');
   console.log('Isolated PostgreSQL restore matched schema, grants, rows and policies');
   const restoredCheck = file => compose([
-    'exec','-T','db','psql','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','filo_restore'
+    'exec','-T','-u','postgres','db','psql','-p',port,'-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','filo_restore'
   ],readFileSync(new URL(file,import.meta.url),'utf8'));
   restoredCheck('private-access.sql');
   restoredCheck('restore-access.sql');

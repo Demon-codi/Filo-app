@@ -1,0 +1,10 @@
+# Only added at the end of a synthetic run. Both databases use tmpfs.
+services:
+  auth:
+    environment:
+      GOTRUE_DB_DATABASE_URL: postgres://auth_admin:${RECOVERY_AUTH:?}@db:5433/filo_restore
+      GOTRUE_JWT_SECRET: ${RECOVERY_JWT:?}
+  rest:
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${RECOVERY_REST:?}@db:5433/filo_restore
+      PGRST_JWT_SECRET: ${RECOVERY_JWT:?}

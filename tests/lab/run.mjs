@@ -15,6 +15,9 @@ const sdk = process.argv[3] && readFileSync(resolve(process.argv[3]),'utf8');
 if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
     'K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi')
   throw Error('Unexpected SDK digest. No containers started.');
+const cluster=process.argv.includes('--restore-cluster');
+if(cluster&&(!sdk||process.argv.slice(4).some(x=>!['--restore-cluster','--least-privilege'].includes(x))))
+  throw Error('Use --restore-cluster with schema, SDK and optionally --least-privilege');
 const devices=process.argv.includes('--devices');
 const watchBrowser=process.argv.includes('--watch-browser');
 if(watchBrowser&&(!sdk||process.argv.includes('--browser')))throw Error('Use --watch-browser with the verified SDK and without --browser');
@@ -58,7 +61,7 @@ function test(script) {
 try {
   if(devices)console.log('Starting ephemeral device lab '+project);
   compose(['up','-d','--wait','db','runner']);
-  db("\\set auth_password '"+secrets.LAB_AUTH+"'\n\\set rest_password '"+secrets.LAB_REST+"'\n"+read('bootstrap.sql'));
+  db("\\set auth_password '"+secrets.LAB_AUTH+"'\n\\set rest_password '"+secrets.LAB_REST+"'\n"+read('roles.sql')+read('bootstrap.sql'));
   compose(['up','-d','auth']);
   const wait = read('wait.mjs');
   try { test(wait + "\nawait ready('http://auth:9999/health');"); }
@@ -184,7 +187,7 @@ try {
       const {readDeviceRoutes}=await import('./push/account-switch.mjs');
       // Capture only in memory. The recovery fragment must never go to the test log.
       const recover=()=>compose(['exec','-T','runner','node','--input-type=module','-'],
-        mailbox+read('local-recovery.mjs'),true);
+        mailbox+read('local-recovery.mjs')+'\nprocess.stdout.write(JSON.stringify(recoveredFragment));',true);
       // Only after all customer checks. This runner operates on its own fresh
       // Compose database, without a remote connection or a hosted service key.
       async function withLabAdmin(check){
@@ -197,6 +200,27 @@ try {
     }
   }
   if (process.argv.includes('--restore')) checkRestore(compose);
+  if(cluster){
+    // Retain the synthetic source for comparison. No external network or ports.
+    compose(['rm','--stop','--force','auth','rest']);
+    for(const key of ['AUTH','REST','JWT'])secrets['RECOVERY_'+key]=random();
+    files.push('-f','restore-cluster.yaml');
+    compose(['exec','-T','-u','postgres','db','sh','-ec',`
+      umask 077
+      dest="$PGDATA/recovery-cluster"
+      initdb -D "$dest" -U postgres --auth-local=peer --auth-host=reject >/dev/null
+      printf '%s\n' 'local all postgres peer' 'host filo_restore auth_admin,authenticator all scram-sha-256' > "$dest/pg_hba.conf"
+      pg_ctl -D "$dest" -o "-p 5433 -c listen_addresses=* -c shared_buffers=16MB" -l "$dest/server.log" -w start
+    `]);
+    compose(['exec','-T','-u','postgres','db','psql','-p','5433','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
+      "\\set auth_password '"+secrets.RECOVERY_AUTH+"'\n\\set rest_password '"+secrets.RECOVERY_REST+"'\n"+read('roles.sql'));
+    checkRestore(compose,true);
+    compose(['up','-d','--force-recreate','auth','rest']);
+    test(wait+"\nawait ready('http://auth:9999/health');await ready('http://rest:3000/barbershops?select=id');");
+    test('globalThis.self=globalThis;\n'+sdk+'\n'+read('sdk.mjs'));
+    test(mailbox+read('local-recovery.mjs')+'\n'+read('restore-password.mjs'));
+    console.log('Fresh PostgreSQL cluster, rebuilt roles and restored Auth and PostgREST passed');
+  }
 } finally {
   compose(['down','--volumes','--timeout','5']);
   console.log('Removed ephemeral lab ' + project);

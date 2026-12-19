@@ -1,4 +1,5 @@
-// Runs after mailbox.mjs in the isolated runner. stdout is a private JSON pipe.
+// Runs after mailbox.mjs in the isolated runner. Keep the link in memory.
+let recoveredFragment;
 try{
   const email='owner2@filo.example';
   const response=await fetch('http://auth:9999/recover',{
@@ -23,7 +24,7 @@ try{
     ||([302,303].includes(replay.status)&&/[#?&]error(_code)?=/.test(destination));
   assert.ok(refused&&!destination.includes('access_token=')&&!destination.includes('refresh_token='),
     'Expected explicit rejection for the used link');
-  process.stdout.write(JSON.stringify(link.hash));
+  recoveredFragment=link.hash;
 }finally{
   smtp.close();
 }
