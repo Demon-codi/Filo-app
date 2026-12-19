@@ -665,6 +665,83 @@ async function loadStats(){
 $("#statsRefresh").onclick=loadStats;
 $("#statsMonth").onchange=loadStats;
 
+// Public business contact only. Leave empty until publication is authorized.
+const FILO_WHATSAPP="";
+const WHATSAPP_BASE="https://wa.me/";
+function renewalMessage(shopName){
+ const name=shopName.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
+ return ["Hola, FILO. Quiero renovar mi suscripción.","Barbería: "+name,
+  "Mensualidad: US$5 por Pago Móvil","Referencia: "].join("\n");
+}
+function renewalDestination(phone,message){
+ if(!WHATSAPP_BASE||!/^[1-9]\d{7,14}$/.test(phone))return null;
+ const url=new URL(phone,WHATSAPP_BASE);
+ url.searchParams.set("text",message);
+ return url.href;
+}
+function addRenewalTools(out,shopName,current,phone=FILO_WHATSAPP){
+ const tools=document.createElement("details");
+ const title=document.createElement("summary");
+ title.textContent="Preparar renovación";
+ const estimate=document.createElement("p");
+ estimate.setAttribute("role","status");
+ const draft=document.createElement("textarea");
+ draft.readOnly=true;
+ draft.rows=5;
+ draft.setAttribute("aria-label","Mensaje de renovación");
+ const message=renewalMessage(shopName);
+ draft.value=message;
+ const destination=renewalDestination(phone,message);
+ const help=document.createElement("p");
+ help.textContent=destination?
+  "Al abrir WhatsApp compartirás el nombre de la barbería y este borrador. Completa la referencia y adjunta el comprobante allí antes de enviar. Oculta saldos y datos personales.":
+  "El WhatsApp oficial de FILO aún no está disponible. Puedes copiar el borrador. Espera las instrucciones oficiales antes de pagar o enviar un comprobante.";
+ const copy=document.createElement("button"),feedback=document.createElement("p");
+ feedback.setAttribute("role","status");
+ copy.type="button";
+ copy.textContent="Copiar mensaje";
+ copy.onclick=async()=>{
+  if(!current())return;
+  try{
+   await navigator.clipboard.writeText(message);
+   if(current())feedback.textContent="Mensaje copiado.";
+  }catch{
+   if(!current())return;
+   draft.focus();
+   draft.select();
+   feedback.textContent="Selecciona el texto y usa Copiar.";
+  }
+ };
+ tools.append(title,estimate,help,draft,copy,feedback);
+ if(destination){
+  const open=document.createElement("button");
+  open.type="button";
+  open.className="primary-button";
+  open.textContent="Abrir WhatsApp para enviar comprobante";
+  open.onclick=()=>{
+   if(current())window.open(destination,"_blank","noopener,noreferrer");
+  };
+  tools.append(open);
+ }
+ let lookup=0;
+ tools.ontoggle=async()=>{
+  const revision=++lookup;
+  if(!tools.open||!current())return;
+  estimate.textContent="Consultando la tasa de hoy…";
+  const rate=await bookingRequest(currentBookingRate(),8000).catch(()=>null);
+  if(!current()||!tools.open||revision!==lookup)return;
+  const day=todayVE();
+  const amount=Number(rate?.ves_per_usd)*5;
+  if(rate?.value_date!==day||!Number.isFinite(amount)||amount<=0){
+   estimate.textContent="Sin tasa registrada para hoy. Verifica la tasa oficial del BCV vigente el día del pago.";
+   return;
+  }
+  const ves=amount.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  estimate.textContent="Estimación para el "+day+": Bs. "+ves+". Verifica la tasa del BCV antes de pagar.";
+ };
+ out.append(tools);
+}
+
 let subscriptionRequest=0;
 async function loadSubscription(){
  const req=++subscriptionRequest,shop=$("#businessShop").value,status=$("#subscriptionStatus"),out=$("#subscriptionDetails");
@@ -682,6 +759,10 @@ async function loadSubscription(){
  if(!data.suspended&&Math.max(trial,paid)>now)lines.push(["Días restantes",Math.ceil((Math.max(trial,paid)-now)/86400000)]);
  for(const [label,value] of lines){const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b,document.createTextNode(String(value)));out.append(p);}
  const note=document.createElement("p");note.textContent="Las nuevas reservas se bloquean al vencer la suscripción. Conserva la referencia que te entrega el banco. Nunca compartas claves ni códigos de seguridad.";out.append(note);
+ if(!data.suspended){
+  const current=()=>req===subscriptionRequest&&$("#businessDialog").open&&$("#businessShop").value===shop;
+  addRenewalTools(out,$("#businessShop").selectedOptions[0].textContent,current);
+ }
  }catch{if(req===subscriptionRequest)status.textContent="No se pudo consultar la suscripción.";}
 }
 $("#subscriptionRefresh").onclick=loadSubscription;
