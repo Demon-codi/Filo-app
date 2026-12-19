@@ -253,7 +253,7 @@ try {
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#logoutBtn').waitFor();
  await page.locator('#applyShopBtn').waitFor();
- const planText='Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares a la tasa oficial del BCV vigente el día del pago.';
+ const planText='Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Usa Pago Móvil en bolívares a la tasa oficial del BCV vigente el día del pago. FILO verifica la referencia manualmente.';
  const checkPlan=async panel=>{
   const note=page.locator(panel+' [data-shop-plan]');
   await note.waitFor();
@@ -261,6 +261,7 @@ try {
  };
  assert.equal(await page.locator('[data-shop-plan]').count(),3);
  assert.equal(await page.locator('#bookingDialog [data-shop-plan]').count(),0);
+ assert.doesNotMatch(await page.textContent('#bookingDialog'),/Pago Móvil/);
  assert.equal(await page.locator('#businessBtn').isVisible(),false);
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
  await page.locator('#applyShopBtn').click();
@@ -729,7 +730,7 @@ try {
  assert.match(await history.nth(1).textContent(),/^Suspensión .*Prueba automatizada/);
  // The receipt may predate registration. The recorded amount stays in VES.
  await page.locator('#renewAmount').fill('100');
- await page.locator('#renewReference').fill('test-renewal');
+ await page.locator('#renewReference').fill('0000123456');
  const renewalButton=page.locator('#renewalForm button');
  const [question]=await Promise.all([
   page.waitForEvent('dialog').then(async dialog=>{
@@ -739,19 +740,20 @@ try {
   }),
   renewalButton.click()
  ]);
- assert.ok(question.includes('VES 100')&&question.includes('US$5')&&
+ assert.ok(question.includes('Pago Móvil')&&question.includes('referencia 0000123456')&&
+   question.includes('VES 100')&&question.includes('US$5')&&
    question.includes('tasa oficial del BCV vigente el día del pago'));
  assert.equal(await page.inputValue('#renewAmount'),'100');
- assert.equal(await page.inputValue('#renewReference'),'test-renewal');
+ assert.equal(await page.inputValue('#renewReference'),'0000123456');
  assert.equal(await page.locator('#adminPayments p').count(),0);
  for(const status of ['Renovación registrada.','Referencia ya registrada.']){
   await page.locator('#renewAmount').fill('100');
-  await page.locator('#renewReference').fill('test-renewal');
+  await page.locator('#renewReference').fill('0000123456');
   page.once('dialog',d=>d.accept());
   await renewalButton.click();
   await page.locator('#adminStatus').getByText(status,{exact:true}).waitFor();
   await checkAdminSubscription(/^Vigente\b.*Pagado hasta: \d/,'suspend');
-  await page.locator('#adminPayments').getByText(/VES 100 · test-renewal/).waitFor();
+  await page.locator('#adminPayments').getByText(/VES 100 · 0000123456/).waitFor();
  }
  await checkAdminOperations(page);
  await page.fill('#adminReason','Borrador al cerrar');
@@ -761,7 +763,7 @@ try {
  // Reopen with the verified session. External sign-out must clear the private history.
  await page.locator('[data-view="account"]').click();
  await page.locator('#adminBtn').click();
- await page.locator('#adminPayments').getByText(/test-renewal/).waitFor();
+ await page.locator('#adminPayments').getByText(/0000123456/).waitFor();
  assert.equal(await page.locator('#adminPayments p').count(),1);
  assert.equal(await page.inputValue('#adminReason'),'');
  assert.equal(await page.inputValue('#renewReference'),'');

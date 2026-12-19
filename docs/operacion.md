@@ -65,9 +65,15 @@ El [ensayo de recuperación en un clúster vacío](../tests/lab/README.md#recupe
 
 ## Renovación de barberías en bolívares
 
-1. Identificar el local, la referencia y la fecha efectiva del pago en Venezuela según el comprobante. La fecha de registro en FILO puede ser posterior.
+1. Identificar el local y comprobar en la cuenta receptora el importe, la referencia completa y la fecha efectiva del abono por Pago Móvil en Venezuela. Una captura enviada por la barbería no acredita por sí sola el ingreso. La fecha de registro en FILO puede ser posterior.
 2. Verificar en el [BCV](https://www.bcv.org.ve/) la tasa oficial de bolívares por dólar vigente en esa fecha. Multiplicarla por 5 para obtener la referencia mensual. La estimación de la pantalla de reservas corresponde a los servicios del local.
 3. Comparar el resultado con el ingreso acreditado. Si falta la tasa, la fecha es dudosa o hay una diferencia de importe o redondeo, dejar pendiente la renovación hasta aclararla. No sustituir la tasa por la del vencimiento o la del registro.
 4. Registrar en FILO ADMIN los bolívares efectivamente recibidos y la referencia verificada. Revisar la confirmación antes de aceptar. El registro actual guarda el momento de la operación administrativa. La fecha efectiva y la tasa aplicada se comprueban manualmente.
 
 Ejemplo ficticio para el laboratorio. Si la tasa vigente el día del pago fue de 20 Bs./USD y al registrarlo es de 21 Bs./USD, la referencia de esa renovación es de Bs. 100.
+
+### Pago Móvil y privacidad
+
+Antes del primer cobro, definir el canal privado para comunicar los datos del beneficiario y recibir la referencia de la barbería. No publicar esos datos en Git, en archivos de la aplicación ni en páginas abiertas. No pedir contraseñas, claves dinámicas ni códigos de autorización. En el campo de referencia conservar todos los dígitos, incluidos los ceros iniciales.
+
+Si la referencia ya figura en el historial o la respuesta se interrumpe, consultar el historial antes de reintentar. Si dos abonos parecen tener la misma referencia, detener la renovación y conciliar con el banco. No modificar la referencia para forzar el registro. FILO registra el pago que verifica el administrador y no inicia una transferencia bancaria.

@@ -419,3 +419,7 @@ El titular fijó la referencia en US$5 al mes por barbería tras 30 días gratui
 ### Conversión de suscripciones · PWA v36
 
 El titular aprobó la tasa oficial del BCV vigente el día del pago para convertir los US$5 mensuales de cada barbería. La regla se muestra al solicitar el alta, en Mi suscripción y al registrar y confirmar una renovación. La verificación sigue siendo manual. La prueba cubre cancelar la confirmación, conservar el borrador, registrar un importe ficticio en VES y rechazar una referencia repetida. Falta comprobar la fuente en una fecha real autorizada. No se modificó el cálculo de los servicios.
+
+### Pago Móvil · PWA v37
+
+El titular aprobó Pago Móvil con verificación manual para la suscripción de las barberías. FILO muestra el método en el alta, la suscripción y la renovación. En administración se cotejan el local, el importe en VES y la referencia con el abono antes de registrar la renovación. Las pruebas usan una referencia ficticia con ceros iniciales y cubren la cancelación y el duplicado. No hubo transferencias ni conexión bancaria. Falta definir el canal privado para las instrucciones y la conciliación antes de cobrar.
