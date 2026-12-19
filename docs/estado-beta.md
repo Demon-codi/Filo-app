@@ -435,3 +435,9 @@ Próximo paso del canal. Seguir la [activación de WhatsApp Business](operacion.
 Se acotó la espera de las consultas del catálogo, la apertura de la reserva y Mis citas. Si falla la disponibilidad, «Reintentar horarios» repite solo la consulta del barbero, servicio y fecha actuales. El botón de confirmar requiere una nueva selección de hora. Una respuesta válida sin turnos se distingue de un fallo de red.
 
 La prueba con SDK simulado deja pendientes la carga inicial del catálogo y una consulta de horarios, provoca un segundo fallo de horarios y recupera la lista al reintentar. Verifica que las respuestas antiguas no cambian la selección y que no se insertan reservas. Sigue pendiente reproducir el cambio real de red en los teléfonos.
+
+### Teclado y rotación en iPhone · PWA v40
+
+El titular confirmó en un iPhone físico que la v39 se abre desde el icono y que el texto del buscador se conserva al girar. Una captura en horizontal mostró la barra de navegación encima del campo. Se reprodujo la obstrucción en Chromium con una ventana de 844 × 154 píxeles CSS.
+
+La v40 deja las barras en el flujo de la página mientras un filtro tiene el foco en horizontal y hay poca altura. La regresión comprueba los bordes de los dos campos, la conservación del texto, la vuelta a vertical y la recuperación de la barra al salir. Falta repetir en el iPhone con teclado real y la v40 desde el icono. Esta comprobación no cubre VoiceOver, texto ampliado ni Android.

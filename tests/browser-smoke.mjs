@@ -1,3 +1,4 @@
+import {checkSearchRotation} from './search-rotation.mjs';
 import {checkRenewalMessage} from './renewal-message.mjs';
 import {checkAccountPrivacy} from './account-privacy.mjs';
 import {checkAdminOperations} from './admin-operations.mjs';
@@ -57,6 +58,7 @@ try {
   assert.deepEqual(await controls.evaluateAll(items=>items.filter(el=>el.offsetHeight<44||el.offsetWidth<44)
    .map(el=>el.id||el.textContent)),[]);
  }
+ await checkSearchRotation(page);
  await page.locator('#notificationsBtn').click();
  await page.getByText('Inicia sesión para consultar tus avisos.').waitFor();
  assert.ok(await page.isDisabled('#pushEnable'));
