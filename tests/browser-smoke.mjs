@@ -64,7 +64,15 @@ try {
  assert.ok(await page.isDisabled('#pushEnable'));
  assert.equal(await page.evaluate(()=>window.testPush.requests),0);
  await page.locator('#notificationsClose').click();
- await page.getByRole('button',{name:'Ver perfil'}).click();
+ const profileOpener=page.getByRole('button',{name:'Ver perfil'});
+ await profileOpener.press('Enter');
+ // A pending filter can replace the original button while the profile is open.
+ await page.evaluate(()=>loadCatalog(true));
+ const profileName=await page.locator('#shopProfileTitle').innerText();
+ assert.ok(profileName.trim());
+ const profile=page.getByRole('dialog',{name:profileName,exact:true});
+ const closeProfile=profile.getByRole('button',{name:'Cerrar',exact:true});
+ assert.ok(await closeProfile.evaluate(button=>button===document.activeElement));
  await page.locator('#shopProfileContent').getByText('Degradado · $7.00 · 40 min').waitFor();
  await page.locator('#shopProfileContent').getByText('Barbero prueba').waitFor();
  const previousViewport=page.viewportSize();
@@ -91,10 +99,12 @@ try {
    },{size,name});
    assert.ok(fits,`El nombre debe dejar libre el cierre del perfil a ${width}px`);
  }
- await page.locator('#shopProfileClose').click();
+ await closeProfile.click();
  await page.locator('#shopProfileDialog').waitFor({state:'hidden'});
  await page.setViewportSize(previousViewport);
- await page.getByRole('button',{name:'Ver perfil'}).click();
+ await page.locator('#shopList [data-profile-id]:focus').waitFor({timeout:3000});
+ assert.ok(await profileOpener.evaluate(button=>button===document.activeElement));
+ await profileOpener.click();
  await page.locator('#shopProfileBook').click();
  await page.locator('#accountDialog[open]').waitFor();
  assert.equal(await page.locator('#bookingDialog[open]').count(),0);
@@ -346,7 +356,13 @@ try {
  await page.locator('[data-view="favorites"]').click();
  await page.getByText('Todavía no tienes favoritas.').waitFor();
  await page.locator('#messageClose').click();
- await page.locator('#serviceSearch').fill('');
+ // Finish the debounced filter before simulating a catalog timeout.
+ const serviceFilter=page.locator('#serviceSearch');
+ if(await serviceFilter.inputValue()){
+   const beforeClear=await page.evaluate(()=>catalogSearchRevision);
+   await serviceFilter.fill('');
+   await page.waitForFunction(rev=>catalogSearchRevision>rev&&!catalogLoading,beforeClear);
+ }
  await checkReadRetries(page);
  // A late quotation from one shop must never reopen a closed booking at another.
  const lateRate=await page.evaluate(async()=>{
@@ -408,6 +424,13 @@ try {
  const shopName=await page.locator('#dialogShopName').innerText();
  assert.ok(shopName.trim());
  assert.ok(await page.getByRole('dialog',{name:shopName,exact:true}).isVisible());
+ const booking=page.getByRole('dialog',{name:shopName,exact:true});
+ for(const [name,id] of [['Servicio','serviceSelect'],['Barbero','barberSelect'],
+   ['Fecha','dateInput'],['Hora disponible (Venezuela)','timeSelect']]){
+   assert.equal(await booking.getByLabel(name,{exact:true}).getAttribute('id'),id);
+ }
+ assert.ok(await booking.getByRole('button',{name:'Confirmar reserva',exact:true}).isVisible());
+ assert.equal(await booking.locator('#slotStatus[role="status"]').count(),1);
  const bookingDate=page.locator('#dateInput');
  assert.match(await bookingDate.inputValue(),/^\d{4}-\d{2}-\d{2}$/);
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());

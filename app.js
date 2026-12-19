@@ -40,7 +40,7 @@ async function loadCatalog(localOnly=false){
  for(const [tag,cls,value] of [["h3","shop-title",shop.name],["p","shop-meta",shop.address],["p","muted",shop.description]]){
  const el=document.createElement(tag);el.className=cls;el.textContent=value||"";content.append(el);}
  const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
- const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.onclick=()=>openShopProfile(shop);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.textContent=saved.has(shop.id)?"♥ Guardada":"♡ Guardar";favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
+ const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.dataset.profileId=shop.id;details.onclick=()=>openShopProfile(shop,details);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.textContent=saved.has(shop.id)?"♥ Guardada":"♡ Guardar";favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
  }
  }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=()=>authClient?loadCatalog():location.reload();list.append(retry);}
  finally{if(revision===catalogSearchRevision)catalogLoading=false;}
@@ -1220,8 +1220,17 @@ $("#pushEnable").onclick=async()=>{
 };
 
 let shopProfileRevision=0;
-async function openShopProfile(shop){
+async function openShopProfile(shop,opener){
  const dialog=$("#shopProfileDialog"),out=$("#shopProfileContent"),status=$("#shopProfileStatus"),book=$("#shopProfileBook"),rev=++shopProfileRevision;
+ // A delayed catalog filter can replace the opener before native focus restoration.
+ const restoreFocus=document.activeElement===opener;
+ dialog.onclose=()=>{
+  if(!restoreFocus||dialog.open||opener.isConnected||$("dialog[open]"))return;
+  if(document.activeElement!==document.body&&!dialog.contains(document.activeElement))return;
+  const replacement=Array.from(document.querySelectorAll("#shopList [data-profile-id]"))
+   .find(button=>button.dataset.profileId===opener.dataset.profileId);
+  (replacement||$("#shopSearch"))?.focus();
+ };
  $("#shopProfileTitle").textContent=shop.name;out.replaceChildren();status.textContent="Cargando…";book.disabled=true;dialog.showModal();
  book.onclick=()=>{dialog.close();startBooking(shop);};
  const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;out.append(el);};
