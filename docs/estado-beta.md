@@ -397,3 +397,9 @@ En el laboratorio aislado, Auth y PostgREST confirmaron que otro cliente, el pro
 - El [ensayo de recuperación](../tests/lab/README.md#recuperación-en-un-clúster-vacío) reconstruyó los roles en un segundo PostgreSQL 17.12 en memoria. Coincidieron esquema, permisos, políticas y filas. Pasaron las comprobaciones de acceso con el SDK y servicios locales nuevos, con los permisos originales y con la variante de permisos mínimos.
 - Se comprobó el correo interno después de restaurar, el rechazo del segundo uso del enlace, el mínimo de contraseña y el acceso con la nueva contraseña. También pasó la regresión del modo anterior. Se utilizó la imagen compacta verificada por limitaciones de disco. No se descargaron datos del proyecto alojado.
 - Para abrir el piloto aún se necesita una política de copias y una restauración autorizada de base y archivos en un destino separado, con comprobación de bajas posteriores y sesiones. La protección nativa ante contraseñas filtradas requiere Pro o superior según la [documentación de Auth](https://supabase.com/docs/guides/auth/password-security). La prueba de longitud no cubre esa protección.
+
+### Recuperación móvil · PWA v34
+
+En Chromium local el campo de contraseña pasó de 21 a 47 píxeles CSS de alto y el botón de guardar de 40 a 44. Se añadió «Volver a Mi cuenta» para salir sin teclado físico. El enlace de recuperación inicia una sesión. El botón permite volver al panel y cerrarla explícitamente. El borrador se borra al salir. Cerrar el formulario no anula una actualización ya enviada.
+
+La prueba con SDK simulado amplía el texto al doble en 320 × 568 y 568 × 320, comprueba el ancho, los controles táctiles y la salida. Se conserva la prueba de Escape y del cambio de contraseña. Siguen pendientes el teclado real, VoiceOver, TalkBack y la entrega de correo en buzones autorizados.

@@ -126,6 +126,11 @@ $("#accountClose").onclick=()=>$("#accountDialog").close();
 // Dismissal can come from the close button, Escape or the system back gesture.
 $("#accountDialog").addEventListener("close",()=>$("#authForm").reset());
 let recoveryRequest=null;
+$("#recoveryBack").onclick=()=>{
+ if(!currentRecovery(recoveryRequest))return;
+ $("#recoveryDialog").close();
+ openAccount();
+};
 $("#recoveryDialog").addEventListener("close",()=>{
  if($("#recoveryDialog").open)return;
  recoveryRequest=null;
