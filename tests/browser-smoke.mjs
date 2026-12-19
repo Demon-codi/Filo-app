@@ -31,6 +31,12 @@ try {
  });
  await page.addInitScript({path:'tests/fixtures/device-push.js'});
  await page.goto('http://127.0.0.1:8765/');
+ const unnamed=await page.locator('dialog').evaluateAll(dialogs=>dialogs.filter(dialog=>{
+  const title=dialog.querySelector('h2');
+  return !title?.textContent.trim()||!title.id||dialog.getAttribute('aria-labelledby')!==title.id||
+    document.getElementById(title.id)!==title;
+ }).map(dialog=>dialog.id));
+ assert.deepEqual(unnamed,[],'Every dialog must reference its own heading');
  // If the external SDK is missing, do not offer an unusable credential form.
  await page.locator('[data-view="account"]').click();
  assert.equal(await page.locator('#authForm').isVisible(),false);
@@ -323,6 +329,9 @@ try {
  }
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#bookingDialog[open]').waitFor();
+ const shopName=await page.locator('#dialogShopName').innerText();
+ assert.ok(shopName.trim());
+ assert.ok(await page.getByRole('dialog',{name:shopName,exact:true}).isVisible());
  const bookingDate=page.locator('#dateInput');
  assert.match(await bookingDate.inputValue(),/^\d{4}-\d{2}-\d{2}$/);
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
