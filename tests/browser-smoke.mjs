@@ -101,8 +101,9 @@ try {
  }
  await closeProfile.click();
  await page.locator('#shopProfileDialog').waitFor({state:'hidden'});
- await page.setViewportSize(previousViewport);
  await page.locator('#shopList [data-profile-id]:focus').waitFor({timeout:3000});
+ await page.evaluate(()=>loadCatalog(true));
+ await page.setViewportSize(previousViewport);
  assert.ok(await profileOpener.evaluate(button=>button===document.activeElement));
  await profileOpener.click();
  await page.locator('#shopProfileBook').click();

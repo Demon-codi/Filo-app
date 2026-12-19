@@ -32,6 +32,7 @@ async function loadCatalog(localOnly=false){
  catalogSnapshot={data,saved,at:Date.now()};
  }
  const terms=normalizeSearch($("#shopSearch")?.value).split(/\s+/).filter(Boolean);const service=normalizeSearch($("#serviceSearch")?.value);const matches=data.filter(shop=>{const names=(shop.services||[]).filter(x=>x.active).map(x=>normalizeSearch(x.name));const hay=normalizeSearch([shop.name,shop.address,shop.city,shop.description,...names].join(" "));return terms.every(t=>hay.includes(t))&&(!service||names.some(n=>n.includes(service)));});
+ const focusedProfile=list.contains(document.activeElement)?document.activeElement.dataset.profileId:null;
  list.replaceChildren();$("#shopCount").textContent=matches.length+(matches.length===1?" lugar":" lugares");
  if(!matches.length){list.textContent=data.length?"No encontramos barberías con esos filtros.":"Todavía no hay barberías disponibles.";return;}
  for(const shop of matches){
@@ -42,6 +43,7 @@ async function loadCatalog(localOnly=false){
  const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
  const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.dataset.profileId=shop.id;details.onclick=()=>openShopProfile(shop,details);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.textContent=saved.has(shop.id)?"♥ Guardada":"♡ Guardar";favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
  }
+ if(focusedProfile)focusShopProfile(focusedProfile);
  }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=()=>authClient?loadCatalog():location.reload();list.append(retry);}
  finally{if(revision===catalogSearchRevision)catalogLoading=false;}
 }
@@ -1219,6 +1221,11 @@ $("#pushEnable").onclick=async()=>{
  }finally{pushBusy=false;updatePushButtons();}
 };
 
+function focusShopProfile(id){
+  const replacement=Array.from(document.querySelectorAll("#shopList [data-profile-id]"))
+   .find(button=>button.dataset.profileId===id);
+  (replacement||$("#shopSearch"))?.focus();
+}
 let shopProfileRevision=0;
 async function openShopProfile(shop,opener){
  const dialog=$("#shopProfileDialog"),out=$("#shopProfileContent"),status=$("#shopProfileStatus"),book=$("#shopProfileBook"),rev=++shopProfileRevision;
@@ -1227,9 +1234,7 @@ async function openShopProfile(shop,opener){
  dialog.onclose=()=>{
   if(!restoreFocus||dialog.open||opener.isConnected||$("dialog[open]"))return;
   if(document.activeElement!==document.body&&!dialog.contains(document.activeElement))return;
-  const replacement=Array.from(document.querySelectorAll("#shopList [data-profile-id]"))
-   .find(button=>button.dataset.profileId===opener.dataset.profileId);
-  (replacement||$("#shopSearch"))?.focus();
+  focusShopProfile(opener.dataset.profileId);
  };
  $("#shopProfileTitle").textContent=shop.name;out.replaceChildren();status.textContent="Cargando…";book.disabled=true;dialog.showModal();
  book.onclick=()=>{dialog.close();startBooking(shop);};
