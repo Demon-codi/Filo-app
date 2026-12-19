@@ -181,6 +181,34 @@ try {
  assert.ok(recoveryChecks.empty&&recoveryChecks.closed);
  assert.match(recoveryChecks.mismatch,/No se pudo verificar la cuenta/);
  await page.locator('[data-view="account"]').click();
+ // A mobile user must be able to leave recovery without Escape or a submission.
+ await page.fill('#authEmail','test@example.com');
+ await page.locator('#forgotPassword').click();
+ await page.getByText('Si existe una cuenta con ese correo, recibirás un enlace de recuperación.').waitFor();
+ await page.evaluate(()=>window.testOpenRecoveryLink());
+ const recoveryPanel=page.getByRole('dialog',{name:'Nueva contraseña',exact:true});
+ await recoveryPanel.waitFor();
+ const priorViewport=page.viewportSize();
+ await page.fill('#newPassword','draft-never-submitted');
+ for(const [width,height] of [[320,568],[568,320]]){
+  await page.setViewportSize({width,height});
+  const layout=await recoveryPanel.evaluate(panel=>{
+   for(const el of panel.querySelectorAll('h2,p,label,input,span,button')){
+    if(!el.style.fontSize)el.style.fontSize=parseFloat(getComputedStyle(el).fontSize)*2+'px';
+   }
+   return {fits:panel.scrollWidth<=panel.clientWidth,
+    controls:[...panel.querySelectorAll('input,button')].every(el=>el.offsetHeight>=44&&el.offsetWidth>=44)};
+  });
+  assert.deepEqual(layout,{fits:true,controls:true});
+ }
+ await recoveryPanel.getByRole('button',{name:'Volver a Mi cuenta'}).tap();
+ await page.locator('#accountDialog[open] #logoutBtn').waitFor();
+ await page.waitForFunction(()=>!document.querySelector('#newPassword').value);
+ await page.locator('#recoveryDialog').evaluate(panel=>{
+  for(const el of panel.querySelectorAll('[style]'))el.style.removeProperty('font-size');
+ });
+ await page.setViewportSize(priorViewport);
+ await page.locator('#logoutBtn').click();
  // Deliver the simulated recovery event only after the form requested the link.
  await page.locator('#authEmail').fill('test@example.com');
  await page.locator('#authPassword').fill('abandoned-test-value');
