@@ -67,6 +67,34 @@ try {
  await page.getByRole('button',{name:'Ver perfil'}).click();
  await page.locator('#shopProfileContent').getByText('Degradado · $7.00 · 40 min').waitFor();
  await page.locator('#shopProfileContent').getByText('Barbero prueba').waitFor();
+ const previousViewport=page.viewportSize();
+ for(const [width,height,size,name] of [
+   [390,844,26,'Black Barber Studio (DEMO)'],
+   [320,568,52,'BarberíaDeNombreMuyLargoSinEspacios'],
+   [844,390,52,'Barbería del centro de Maturín']
+ ]){
+   await page.setViewportSize({width,height});
+   const fits=await page.locator('#shopProfileDialog').evaluate((dialog,{size,name})=>{
+     const title=dialog.querySelector('#shopProfileTitle');
+     const original=title.textContent, font=title.style.fontSize;
+     title.textContent=name;
+     title.style.fontSize=size+'px';
+     const close=dialog.querySelector('#shopProfileClose').getBoundingClientRect();
+     const range=document.createRange();
+     range.selectNodeContents(title);
+     const clear=[...range.getClientRects()].every(rect=>
+       rect.top>=close.bottom || rect.bottom<=close.top || rect.right+8<=close.left);
+     const fits=clear && close.width>=44 && close.height>=44 && dialog.scrollWidth<=dialog.clientWidth;
+     title.textContent=original;
+     title.style.fontSize=font;
+     return fits;
+   },{size,name});
+   assert.ok(fits,`El nombre debe dejar libre el cierre del perfil a ${width}px`);
+ }
+ await page.locator('#shopProfileClose').click();
+ await page.locator('#shopProfileDialog').waitFor({state:'hidden'});
+ await page.setViewportSize(previousViewport);
+ await page.getByRole('button',{name:'Ver perfil'}).click();
  await page.locator('#shopProfileBook').click();
  await page.locator('#accountDialog[open]').waitFor();
  assert.equal(await page.locator('#bookingDialog[open]').count(),0);
