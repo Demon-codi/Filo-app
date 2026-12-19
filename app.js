@@ -465,7 +465,31 @@ async function loadBookings(){
 }
 
 let businessOpenRevision=0;
-function clearBusinessPanel(){businessOpenRevision++;agendaRequest++;catalogRequest++;hoursRequest++;statsRequest++;subscriptionRequest++;blocksRevision++;for(const id of ["businessList","ownerBarbers","ownerServices","hoursList","blocksList","statsResults","subscriptionDetails","businessShop","hoursBarber","agendaBarber"])document.getElementById(id).replaceChildren();for(const id of ["businessStatus","catalogStatus","hoursStatus","blocksStatus","statsStatus","subscriptionStatus","shopImageStatus"])document.getElementById(id).textContent="";$("#shopImageFile").value="";}
+let scheduleRevision=0;
+function resetSchedule(){
+ scheduleRevision++;hoursRequest++;blocksRevision++;
+ for(const id of ["hoursList","blocksList","hoursStatus","blocksStatus"])$("#"+id).replaceChildren();
+ for(const id of ["hoursForm","blocksForm"]){
+  const form=$("#"+id);
+  form.reset();
+  form.querySelector("button").disabled=!$("#hoursBarber").value;
+ }
+}
+function resetShopSelection(){
+ businessOpenRevision++;
+ editingItem=null;
+ $("#hoursBarber").replaceChildren();
+ resetSchedule();
+ for(const id of ["addBarber","addService"]){
+  const form=$("#"+id);
+  form.reset();
+  form.querySelector("button").disabled=false;
+ }
+ $("#shopImageFile").value="";
+ $("#shopImageStatus").textContent="";
+ $("#shopImageUpload").disabled=$("#shopImageDelete").disabled=false;
+}
+function clearBusinessPanel(){resetShopSelection();agendaRequest++;catalogRequest++;statsRequest++;subscriptionRequest++;for(const id of ["businessList","ownerBarbers","ownerServices","statsResults","subscriptionDetails","businessShop","agendaBarber"])document.getElementById(id).replaceChildren();for(const id of ["businessStatus","catalogStatus","statsStatus","subscriptionStatus"])document.getElementById(id).textContent="";}
 $("#businessClose").onclick=()=>{$("#businessDialog").close();};
 $("#businessDialog").addEventListener("close",()=>{if(!$("#businessDialog").open)clearBusinessPanel();});
 $("#businessBtn").onclick=async()=>{
@@ -490,12 +514,12 @@ async function businessAgenda(){
  const card=document.createElement("article");card.className="shop-card";const body=document.createElement("div");body.className="shop-content";
  const p=document.createElement("p");p.textContent=(x.services?.name||"Servicio")+" · "+(x.barbers?.name||"Barbero")+" · "+new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas"})+" · "+x.currency+" "+x.price+" · "+({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status);body.append(p);
  const actions=x.status==="pending"?[["confirmed","Confirmar"],["cancelled","Cancelar"]]:x.status==="confirmed"?[["cancelled","Cancelar"],...(new Date(x.appointment_at)<=new Date()?[["completed","Completar"]]:[])]:[];
- for(const [next,label] of actions){const btn=document.createElement("button");btn.className="primary-button";btn.textContent=label;btn.onclick=async()=>{if(next==="cancelled"&&!window.confirm("¿Cancelar esta cita?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:next}).eq("id",x.id).eq("barbershop_id",shop).eq("status",x.status).select("id");if(error||data.length!==1)throw Error();await businessAgenda();await loadStats();}catch{status.textContent="No se pudo actualizar la cita. Actualiza la agenda.";btn.disabled=false;}};body.append(btn);}
+ for(const [next,label] of actions){const btn=document.createElement("button");btn.className="primary-button";btn.textContent=label;btn.onclick=async()=>{if(next==="cancelled"&&!window.confirm("¿Cancelar esta cita?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("bookings").update({status:next}).eq("id",x.id).eq("barbershop_id",shop).eq("status",x.status).select("id");if(request!==agendaRequest)return;if(error||data.length!==1)throw Error();await businessAgenda();await loadStats();}catch{if(request!==agendaRequest)return;status.textContent="No se pudo actualizar la cita. Actualiza la agenda.";btn.disabled=false;}};body.append(btn);}
  card.append(body);list.append(card);
  }
  }catch{if(request===agendaRequest)status.textContent="No se pudo cargar la agenda.";}
 }
-$("#businessShop").onchange=()=>{businessAgenda();ownerCatalog();loadStats();loadSubscription();};
+$("#businessShop").onchange=()=>{resetShopSelection();businessAgenda();ownerCatalog();loadStats();loadSubscription();};
 $("#businessRefresh").onclick=businessAgenda;
 
 if($("#agendaDay"))$("#agendaDay").onchange=businessAgenda;
@@ -517,18 +541,29 @@ async function ownerCatalog(){
  const row=document.createElement("div"),label=document.createElement("p"),btn=document.createElement("button");
  label.textContent=x.name+(i===1?" · "+x.currency+" "+x.price+" · "+x.duration_minutes+" min":"")+(x.active?" · Activo":" · Inactivo");
  btn.type="button";btn.textContent=x.active?"Desactivar":"Activar";
- btn.onclick=async()=>{btn.disabled=true;try{const {data,error}=await authClient.from(table).update({active:!x.active}).eq("id",x.id).eq("barbershop_id",shop).select("id");if(error||data.length!==1)throw Error();await ownerCatalog();}catch{status.textContent="No se pudo actualizar.";btn.disabled=false;}};
+ btn.onclick=async()=>{btn.disabled=true;try{const {data,error}=await authClient.from(table).update({active:!x.active}).eq("id",x.id).eq("barbershop_id",shop).select("id");if(req!==catalogRequest)return;if(error||data.length!==1)throw Error();await ownerCatalog();}catch{if(req!==catalogRequest)return;status.textContent="No se pudo actualizar.";btn.disabled=false;}};
  const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=()=>openCatalogEdit(table,shop,x);row.append(label,edit,btn);$(target).append(row);
  }
  }
- const previous=$("#hoursBarber").value;options($("#hoursBarber"),results[0].data.map(x=>[x.id,x.name]));if(results[0].data.some(x=>x.id===previous))$("#hoursBarber").value=previous;await loadHours();await loadBlocks();
- status.textContent="Catálogo actualizado.";
+ const previous=$("#hoursBarber").value;options($("#hoursBarber"),results[0].data.map(x=>[x.id,x.name]));if(results[0].data.some(x=>x.id===previous))$("#hoursBarber").value=previous;
+ if(previous!==$("#hoursBarber").value)resetSchedule();
+ await Promise.all([loadHours(),loadBlocks()]);
+ if(req===catalogRequest)status.textContent="Catálogo actualizado.";
  }catch{if(req===catalogRequest)status.textContent="No se pudo cargar el catálogo.";}
 }
 async function addOwnerItem(e,table,fields){
  e.preventDefault();const shop=$("#businessShop").value,btn=e.currentTarget.querySelector("button"),status=$("#catalogStatus");if(!shop)return;
- const form=e.currentTarget;btn.disabled=true;
- try{const {error}=await authClient.from(table).insert({barbershop_id:shop,...fields});if(error)throw Error();form.reset();await ownerCatalog();}catch{status.textContent="No se pudo guardar. Revisa los datos.";}finally{btn.disabled=false;}
+ const form=e.currentTarget,revision=businessOpenRevision;
+ if(btn.disabled)return;
+ btn.disabled=true;
+ try{
+  const {error}=await authClient.from(table).insert({barbershop_id:shop,...fields});
+  if(revision!==businessOpenRevision)return;
+  if(error)throw Error();
+  form.reset();
+  await ownerCatalog();
+ }catch{if(revision===businessOpenRevision)status.textContent="No se pudo guardar. Revisa los datos.";}
+ finally{if(revision===businessOpenRevision)btn.disabled=false;}
 }
 $("#addBarber").onsubmit=e=>addOwnerItem(e,"barbers",{name:$("#newBarber").value.trim()});
 $("#addService").onsubmit=e=>addOwnerItem(e,"services",{name:$("#newService").value.trim(),price:Number($("#newPrice").value),currency:$("#newCurrency").value,duration_minutes:Number($("#newDuration").value)});
@@ -547,26 +582,31 @@ async function loadHours(){
  const row=document.createElement("div"),p=document.createElement("p"),btn=document.createElement("button");
  p.textContent=weekdays[x.weekday]+" · "+x.opens.slice(0,5)+" – "+x.closes.slice(0,5);
  btn.type="button";btn.textContent="Quitar horario";
- btn.onclick=async()=>{if(!window.confirm("¿Quitar este horario? Las citas existentes no se cancelarán."))return;btn.disabled=true;try{const {data,error}=await authClient.from("barber_hours").delete().eq("id",x.id).eq("barber_id",b).select("id");if(error||data.length!==1)throw Error();await loadHours();}catch{status.textContent="No se pudo quitar el horario.";btn.disabled=false;}};
+ btn.onclick=async()=>{if(!window.confirm("¿Quitar este horario? Las citas existentes no se cancelarán."))return;btn.disabled=true;try{const {data,error}=await authClient.from("barber_hours").delete().eq("id",x.id).eq("barber_id",b).select("id");if(req!==hoursRequest)return;if(error||data.length!==1)throw Error();await loadHours();}catch{if(req!==hoursRequest)return;status.textContent="No se pudo quitar el horario.";btn.disabled=false;}};
  row.append(p,btn);list.append(row);
  }
  }catch{if(req===hoursRequest)status.textContent="No se pudieron consultar los horarios.";}
 }
-$("#hoursBarber").onchange=()=>{loadHours();loadBlocks();};
+$("#hoursBarber").onchange=()=>{resetSchedule();loadHours();loadBlocks();};
 $("#hoursForm").onsubmit=async e=>{
  e.preventDefault();const b=$("#hoursBarber").value,opens=$("#hoursOpen").value,closes=$("#hoursClose").value,weekday=Number($("#hoursDay").value),status=$("#hoursStatus"),btn=e.currentTarget.querySelector("button");
+ const revision=scheduleRevision;
+ if(btn.disabled)return;
  if(!b||opens>=closes){status.textContent="Selecciona un barbero y un horario válido.";return;}
  btn.disabled=true;
  try{
  const {data,error}=await authClient.from("barber_hours").select("id").eq("barber_id",b).eq("weekday",weekday).lt("opens",closes).gt("closes",opens);
+ if(revision!==scheduleRevision)return;
  if(error)throw Error();if(data.length){status.textContent="El horario coincide con otro turno.";return;}
- const result=await authClient.from("barber_hours").insert({barber_id:b,weekday,opens,closes});if(result.error)throw Error();await loadHours();
- }catch{status.textContent="No se pudo guardar el horario.";}finally{btn.disabled=false;}
+ const result=await authClient.from("barber_hours").insert({barber_id:b,weekday,opens,closes});if(revision!==scheduleRevision)return;
+ if(result.error)throw Error();await loadHours();
+ }catch{if(revision===scheduleRevision)status.textContent="No se pudo guardar el horario.";}finally{if(revision===scheduleRevision)btn.disabled=false;}
 };
 
 let editingItem=null;
 function openCatalogEdit(table,shop,x){
  editingItem={table,shop,id:x.id};
+ $("#editCatalogForm").querySelector('[type="submit"]').disabled=false;
  $("#editName").value=x.name;
  $("#editServiceFields").hidden=table!=="services";
  for(const id of ["#editPrice","#editCurrency","#editDuration"])$(id).disabled=table!=="services";
@@ -576,11 +616,17 @@ function openCatalogEdit(table,shop,x){
 $("#editCatalogClose").onclick=()=>$("#editCatalogDialog").close();
 $("#editCatalogForm").onsubmit=async e=>{
  e.preventDefault();const item=editingItem,btn=e.currentTarget.querySelector('[type="submit"]'),status=$("#editStatus");
- if(!item)return;
+ if(!item||btn.disabled)return;
  const name=$("#editName").value.trim();if(!name){status.textContent="Escribe un nombre.";return;}
  const fields={name};if(item.table==="services")Object.assign(fields,{price:Number($("#editPrice").value),currency:$("#editCurrency").value,duration_minutes:Number($("#editDuration").value)});
  btn.disabled=true;
- try{const {data,error}=await authClient.from(item.table).update(fields).eq("id",item.id).eq("barbershop_id",item.shop).select("id");if(error||data.length!==1)throw Error();$("#editCatalogDialog").close();await ownerCatalog();}catch{status.textContent="No se pudo guardar el cambio.";}finally{btn.disabled=false;}
+ try{const {data,error}=await authClient.from(item.table).update(fields).eq("id",item.id).eq("barbershop_id",item.shop).select("id");
+  if(item!==editingItem)return;
+  if(error||data.length!==1)throw Error();
+  $("#editCatalogDialog").close();
+  await ownerCatalog();
+ }catch{if(item===editingItem)status.textContent="No se pudo guardar el cambio.";}
+ finally{if(item===editingItem)btn.disabled=false;}
 };
 
 let statsRequest=0;
@@ -892,8 +938,16 @@ $("#recoveryForm").onsubmit=async e=>{
 };
 
 let blocksRevision=0;
-async function loadBlocks(){const rev=++blocksRevision,b=$("#hoursBarber").value,out=$("#blocksList"),status=$("#blocksStatus");out.replaceChildren();status.textContent="";if(!b)return;try{const {data,error}=await authClient.from("barber_blocks").select("id,starts_at,ends_at,reason").eq("barber_id",b).gt("ends_at",new Date().toISOString()).order("starts_at").limit(100);if(rev!==blocksRevision)return;if(error)throw error;for(const x of data){const card=document.createElement("div");card.className="empty";const p=document.createElement("p");const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"short",timeStyle:"short"});p.textContent=x.reason+" · "+fmt(x.starts_at)+" — "+fmt(x.ends_at);const btn=document.createElement("button");btn.type="button";btn.className="primary-button";btn.textContent="Quitar bloqueo";btn.onclick=async()=>{if(!confirm("¿Volver a habilitar este horario?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("barber_blocks").delete().eq("id",x.id).eq("barber_id",b).select("id");if(error||data.length!==1)throw Error();await loadBlocks();}catch{status.textContent="No se pudo quitar el bloqueo.";btn.disabled=false;}};card.append(p,btn);out.append(card);}if(!data.length)out.textContent="Sin bloqueos próximos.";}catch{if(rev===blocksRevision)status.textContent="No se pudieron consultar los bloqueos.";}}
-$("#blocksForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=$("#hoursBarber").value,start=$("#blockStart").value,end=$("#blockEnd").value,status=$("#blocksStatus"),btn=form.querySelector("button");if(!b||!start||!end||end<=start||new Date(end+"-04:00")<=new Date()){status.textContent="Selecciona un barbero y un intervalo válido.";return;}btn.disabled=true;try{const {error}=await authClient.from("barber_blocks").insert({barber_id:b,starts_at:new Date(start+"-04:00").toISOString(),ends_at:new Date(end+"-04:00").toISOString(),reason:$("#blockReason").value.trim()||"No disponible"});if(error){status.textContent=error.code==="23P01"||error.message==="Bloqueo incompatible con la agenda"?"El intervalo coincide con una cita o bloqueo existente.":"No se pudo bloquear el horario.";return;}form.reset();await loadBlocks();status.textContent="Horario bloqueado.";}catch{status.textContent="No se pudo confirmar el bloqueo.";}finally{btn.disabled=false;}};
+async function loadBlocks(){const rev=++blocksRevision,b=$("#hoursBarber").value,out=$("#blocksList"),status=$("#blocksStatus");out.replaceChildren();status.textContent="";if(!b)return;try{const {data,error}=await authClient.from("barber_blocks").select("id,starts_at,ends_at,reason").eq("barber_id",b).gt("ends_at",new Date().toISOString()).order("starts_at").limit(100);if(rev!==blocksRevision)return;if(error)throw error;for(const x of data){const card=document.createElement("div");card.className="empty";const p=document.createElement("p");const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"short",timeStyle:"short"});p.textContent=x.reason+" · "+fmt(x.starts_at)+" — "+fmt(x.ends_at);const btn=document.createElement("button");btn.type="button";btn.className="primary-button";btn.textContent="Quitar bloqueo";btn.onclick=async()=>{if(!confirm("¿Volver a habilitar este horario?"))return;btn.disabled=true;try{const {data,error}=await authClient.from("barber_blocks").delete().eq("id",x.id).eq("barber_id",b).select("id");if(rev!==blocksRevision)return;if(error||data.length!==1)throw Error();await loadBlocks();}catch{if(rev!==blocksRevision)return;status.textContent="No se pudo quitar el bloqueo.";btn.disabled=false;}};card.append(p,btn);out.append(card);}if(!data.length)out.textContent="Sin bloqueos próximos.";}catch{if(rev===blocksRevision)status.textContent="No se pudieron consultar los bloqueos.";}}
+$("#blocksForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=$("#hoursBarber").value,start=$("#blockStart").value,end=$("#blockEnd").value,status=$("#blocksStatus"),btn=form.querySelector("button");const revision=scheduleRevision;
+ if(btn.disabled)return;
+ if(!b||!start||!end||end<=start||new Date(end+"-04:00")<=new Date()){status.textContent="Selecciona un barbero y un intervalo válido.";return;}btn.disabled=true;try{const {error}=await authClient.from("barber_blocks").insert({barber_id:b,starts_at:new Date(start+"-04:00").toISOString(),ends_at:new Date(end+"-04:00").toISOString(),reason:$("#blockReason").value.trim()||"No disponible"});
+ if(revision!==scheduleRevision)return;
+ if(error){status.textContent=error.code==="23P01"||error.message==="Bloqueo incompatible con la agenda"?"El intervalo coincide con una cita o bloqueo existente.":"No se pudo bloquear el horario.";return;}form.reset();await loadBlocks();
+ if(revision===scheduleRevision)status.textContent="Horario bloqueado.";
+ }catch{if(revision===scheduleRevision)status.textContent="No se pudo confirmar el bloqueo.";}
+ finally{if(revision===scheduleRevision)btn.disabled=false;}
+};
 
  // Public VAPID key will be configured only when the sending service is ready.
 const FILO_PUSH_PUBLIC_KEY="BJPgeTjHvaGn3Hy8tODFM9K9IH5xdp4R0OUlGy2ciljrYzqWEfMxofOxtJsHc79LTEZ4tDaTqYQuUBax14xnxsE";
@@ -1041,7 +1095,7 @@ async function compressShopImage(file){
  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const scale=Math.min(1,1200/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);let blob;for(const quality of [0.82,0.68,0.52]){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));if(blob&&blob.size<=512000)return blob;}if(!blob||blob.size>2097152)throw Error("No se pudo reducir la imagen a 2 MB.");return blob;}finally{URL.revokeObjectURL(url);}
 }
 if($("#shopImageUpload")){const upload=$("#shopImageUpload"),remove=$("#shopImageDelete"),status=$("#shopImageStatus");
- async function manageImage(deleting){const shop=$("#businessShop").value,slot=$("#shopImageSlot").value,file=$("#shopImageFile").files[0];if(!shop||!["logo","photo1","photo2","photo3","photo4"].includes(slot))return;if(!deleting&&!file){status.textContent="Selecciona una imagen.";return;}if(deleting&&!confirm("¿Eliminar esta imagen pública?"))return;upload.disabled=remove.disabled=true;status.textContent="Procesando…";try{const bucket=authClient.storage.from("filo-shop-images"),path=shop+"/"+slot+".jpg";if(deleting){const {error}=await bucket.remove([path]);if(error)throw error;}else{const blob=await compressShopImage(file);const {error}=await bucket.upload(path,blob,{contentType:"image/jpeg",cacheControl:"60",upsert:false});if(error)throw error;$("#shopImageFile").value="";}status.textContent=deleting?"Solicitud de eliminación completada.":"Imagen publicada.";}catch(e){status.textContent="No se pudo guardar el cambio. Si ya existe una imagen, elimínala antes de subir otra.";}finally{upload.disabled=remove.disabled=false;}}
+ async function manageImage(deleting){const revision=businessOpenRevision,shop=$("#businessShop").value,slot=$("#shopImageSlot").value,file=$("#shopImageFile").files[0];if(!shop||!["logo","photo1","photo2","photo3","photo4"].includes(slot))return;if(!deleting&&!file){status.textContent="Selecciona una imagen.";return;}if(deleting&&!confirm("¿Eliminar esta imagen pública?"))return;upload.disabled=remove.disabled=true;status.textContent="Procesando…";try{const bucket=authClient.storage.from("filo-shop-images"),path=shop+"/"+slot+".jpg";if(deleting){const {error}=await bucket.remove([path]);if(error)throw error;}else{const blob=await compressShopImage(file);if(revision!==businessOpenRevision)return;const {error}=await bucket.upload(path,blob,{contentType:"image/jpeg",cacheControl:"60",upsert:false});if(revision!==businessOpenRevision)return;if(error)throw error;$("#shopImageFile").value="";}if(revision!==businessOpenRevision)return;status.textContent=deleting?"Solicitud de eliminación completada.":"Imagen publicada.";}catch(e){if(revision===businessOpenRevision)status.textContent="No se pudo guardar el cambio. Si ya existe una imagen, elimínala antes de subir otra.";}finally{if(revision===businessOpenRevision)upload.disabled=remove.disabled=false;}}
  upload.onclick=()=>manageImage(false);remove.onclick=()=>manageImage(true);
 }
 

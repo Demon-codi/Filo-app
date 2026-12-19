@@ -1,3 +1,4 @@
+import {checkBusinessSelection} from './business-selection.mjs';
 import {checkApplicationSession} from './application-session.mjs';
 import {checkInterruptedLookup,checkSlowBooking,checkSlowCancellation} from './booking-network.mjs';
 import {checkPwaUpgrade} from './pwa-upgrade.mjs';
@@ -540,6 +541,7 @@ try {
  await page.locator('#businessDialog summary').filter({hasText:'Barberos y servicios'}).click();
  await page.locator('#ownerBarbers').getByText('Barbero prueba · Activo').waitFor();
  await page.locator('#ownerServices').getByText(/Degradado/).waitFor();
+ await checkBusinessSelection(page);
  await page.locator('#businessDialog summary').filter({hasText:'Estadísticas del negocio'}).click();
  await page.locator('#statsResults').getByText('Total de citas:',{exact:true}).waitFor();
  await page.locator('#businessDialog summary').filter({hasText:'Mi suscripción'}).click();
