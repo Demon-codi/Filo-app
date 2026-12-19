@@ -93,6 +93,31 @@ try {
   }
   const mailbox=read('mailbox.mjs');
   test(mailbox+read('signup.mjs'));
+  // Optional rehearsal only in this run's ephemeral Compose database.
+  if(process.argv.includes('--least-privilege')){
+    db(`BEGIN;
+      DO $$ BEGIN
+        IF current_database() <> 'postgres' OR (SELECT count(*) FROM auth.users) <> 5
+           OR (SELECT count(*) FROM auth.users WHERE email IN
+             ('alice@filo.example','bob@filo.example','admin@filo.example','owner@filo.example','owner2@filo.example')) <> 5
+           OR EXISTS (SELECT FROM public.barbershops) THEN
+          RAISE EXCEPTION 'Expected fresh synthetic users and empty catalog';
+        END IF;
+      END $$;
+      REVOKE MAINTAIN, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+      DO $$ BEGIN
+        IF EXISTS (
+          SELECT FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
+          CROSS JOIN pg_roles r
+          WHERE n.nspname='public' AND c.relkind IN ('r','p')
+            AND r.rolname IN ('anon','authenticated')
+            AND (has_table_privilege(r.oid,c.oid,'MAINTAIN,REFERENCES,TRIGGER,TRUNCATE')
+                 OR has_any_column_privilege(r.oid,c.oid,'REFERENCES'))
+        ) THEN RAISE EXCEPTION 'Unexpected structural privileges in test roles'; END IF;
+      END $$;
+      COMMIT;`);
+    console.log('Lab client roles have no maintenance, trigger, reference or truncate privileges');
+  }
   if (process.argv.includes('--catalog')) {
     const {checkCatalog}=await import('./catalog.mjs');
     checkCatalog(compose);

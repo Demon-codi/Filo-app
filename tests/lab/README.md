@@ -91,6 +91,18 @@ node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --restore
 
 El archivo y las dos bases se mantienen en memoria temporal. Se cotejan los contenidos sintéticos de las tablas de aplicación, Auth y los esquemas de prueba presentes. También se comparan las definiciones de las políticas y se exige RLS en todas las tablas públicas. Una divergencia interrumpe la prueba. Es un ensayo lógico con los roles del clúster local. Quedan fuera la recreación de roles globales, los archivos binarios externos y las copias de la plataforma alojada.
 
+Antes de ejecutar operaciones, se compara el esquema exportado de ambas bases con el mismo binario de PostgreSQL. Se excluyen del cotejo únicamente las líneas aleatorias de protección de psql. Las copias normalizadas se quedan en el contenedor y nunca se ejecutan. Se incluyen permisos, propietarios, funciones, disparadores y restricciones.
+
+La prueba de la copia cambia de rol entre invitado y usuario autenticado con identidades sintéticas. Comprueba el catálogo, una reserva, el rechazo de un turno ocupado, el aislamiento entre clientes y locales, las notificaciones, la cancelación y la disponibilidad posterior. Se simulan los niveles de sesión AAL1 y AAL2 para verificar la autorización administrativa de PostgreSQL. El alta y el desafío reales del autenticador se prueban por separado en Auth local. Al final se revierte la transacción y se vuelve a comparar el contenido de la copia.
+
+### Comparación con permisos mínimos
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --least-privilege --restore
+```
+
+El modo opcional comprueba que el laboratorio recién creado solo contiene las cinco cuentas ficticias y que el catálogo sigue vacío. Retira los permisos de mantenimiento, referencias y disparadores de los roles cliente en las tablas públicas de esa base. Verifica también que carecen de permisos de truncado. Después ejecuta los mismos recorridos sobre esa configuración. La prueba normal conserva los permisos del esquema de referencia para poder comparar ambos resultados. Esta opción es exclusiva del laboratorio y no constituye una migración.
+
 ## Almacenamiento de imágenes
 
 El modo opcional `--storage` necesita la configuración privada de Storage sin archivos de usuarios. Las políticas y los límites del contenedor de imágenes se aplican solo al servicio desechable del laboratorio. La huella SHA-256 se comprueba antes de arrancar. El servicio utiliza la red interna y guarda los archivos en memoria. Se recomienda disponer de espacio adicional en Docker, especialmente con el controlador VFS.

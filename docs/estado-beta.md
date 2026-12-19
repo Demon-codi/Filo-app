@@ -53,6 +53,7 @@
 | [PR 45](https://github.com/Demon-codi/Filo-app/pull/45) · 53a9342 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50265030528), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50265030596) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50265028457) | Evidencia física de iPhone en la versión 26 |
 | [PR 46](https://github.com/Demon-codi/Filo-app/pull/46) · ce357a5 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50391228057), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50391228101) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50391226222) | Verificación en dos pasos y aislamiento de borradores por barbería. Doce archivos publicados verificados |
 | [PR 47](https://github.com/Demon-codi/Filo-app/pull/47) · c8d2721 | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50392715694), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50392715819) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50392713737) | Cambio de v26 a v27 observado en iPhone |
+| [PR 48](https://github.com/Demon-codi/Filo-app/pull/48) · 166ee6b | [Calidad](https://github.com/Demon-codi/Filo-app/actions/runs/50394983141), [navegadores](https://github.com/Demon-codi/Filo-app/actions/runs/50394983158) y [despliegue](https://github.com/Demon-codi/Filo-app/actions/runs/50394981115) | PWA v28. Reservas con conexión intermitente. Doce recursos publicados verificados |
 
 ### Evidencia técnica del 14 de diciembre de 2026
 
@@ -351,6 +352,12 @@ El titular confirmó la [reapertura desde el icono en v27](dispositivos.md#iphon
 - Cada solicitud de horarios, comprobación previa al envío, escritura de reserva o cancelación del cliente y verificación tiene una espera de 15 segundos. Un vencimiento no confirma el resultado de la escritura. La recuperación consulta la cita y admite nuevas lecturas sin repetir la operación. Consultar [Operación técnica](operacion.md#componentes-y-límites) si se cerró la aplicación.
 - Chromium y WebKit con SDK simulado comprobaron la reconexión antes de enviar, la reapertura durante la escritura, el vencimiento de escrituras y lecturas y las respuestas tardías. La emulación sin red de WebKit sigue dando el mismo aviso en el control independiente. Se mantienen pendientes los casos físicos de conexión durante la reserva.
 - El ensayo `fbde907` retiene una respuesta tras guardar una cita en PostgREST local. En Chromium y WebKit se observó una escritura y una lectura de verificación por cita, tanto al perder la respuesta como al vencer la espera. Ambos motores recuperaron la cancelación sin repetir la escritura. La restauración del primer laboratorio coincidió con las filas y políticas ficticias.
+
+### Ensayo funcional de restauración · 18 de diciembre de 2026
+
+- Dos bases desechables superaron el [ensayo de restauración](../tests/lab/README.md#ensayo-de-restauración). Una conservó los permisos originales y la otra usó la [configuración de permisos mínimos](../tests/lab/README.md#comparación-con-permisos-mínimos). En ambas pasaron los recorridos HTTP y del SDK local, incluida la recuperación de contraseña por correo interno.
+- Se cotejaron estructura, permisos, políticas y filas. En cada copia se verificaron el aislamiento de perfiles, las reservas y sus avisos, el rechazo del turno duplicado, la cancelación, la liberación del horario y los requisitos de segundo factor mediante identidades simuladas. Las filas coincidieron tras revertir las operaciones.
+- Continúa pendiente autorizar y comprobar por separado la recuperación alojada, incluidos los archivos y roles globales. Revisar el alcance de cualquier cambio de permisos con el responsable antes de aplicarlo fuera del laboratorio.
 
 ### Siguiente sesión
 
