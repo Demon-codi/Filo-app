@@ -385,3 +385,9 @@ Al cambiar de local se descartan los campos sin enviar del catálogo, los horari
 ### FILO ADMIN · PWA v32
 
 Al cerrar el panel o terminar la sesión, FILO descarta los campos y el mensaje de la tasa BCV y libera los controles de suscripción. Cada envío mantiene su propio bloqueo. Una respuesta tardía no debe borrar el borrador ni habilitar los botones de un envío posterior. La prueba de navegador usa tasas y renovaciones simuladas, comprueba el rechazo con AAL1 y cubre el cierre por Escape, la reapertura, los duplicados y el éxito. El cierre no revoca una operación recibida por el servidor. Comprobar el historial antes de repetir un pago pendiente.
+
+### Privacidad en teléfonos compartidos · PWA v33
+
+FILO descarta consultas antiguas antes de guardar un favorito, denunciar una reseña o pedir confirmación sobre la eliminación de la cuenta. Para retirar una solicitud exige que coincidan la cuenta y la fecha de la solicitud consultada. Si otra pestaña la sustituyó, se conserva la nueva y se pide volver a consultar. La prueba usa el SDK simulado con dos cuentas ficticias. La retirada afecta únicamente a la solicitud. El cierre de sesión no anula escrituras que ya recibió el servidor.
+
+En el laboratorio aislado, Auth y PostgREST confirmaron que otro cliente, el propietario y el administrador sin segundo factor no veían la solicitud. El administrador con AAL2 pudo consultarla. Tras retirarla, el cliente conservó su perfil. El SDK real comprobó que retirar dos veces la primera solicitud deja intacta la segunda. Se usó la imagen compacta local verificada de PostgreSQL 17.12 con el esquema privado del laboratorio.

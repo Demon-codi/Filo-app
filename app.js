@@ -100,6 +100,7 @@ const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.sup
 let accountRevision=0, sessionRevision=0;
 async function accountState(user){
  const revision=++accountRevision;
+ privacyButton.disabled=false;
  $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;$("#adminMfaSetup").hidden=true;$("#applyShopBtn").hidden=true;
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
@@ -108,6 +109,7 @@ async function accountState(user){
 }
 async function openAccount(){
  const revision=++accountRevision;
+ privacyButton.disabled=false;
  $("#accountDialog").showModal();
  if($("#logoutBtn").disabled)return;
  if(!authClient){
@@ -162,6 +164,7 @@ $("#logoutBtn").onclick=async()=>{
  const button=$("#logoutBtn");
  // Invalidate an in-flight getUser before revoking this session.
  accountRevision++;
+ privacyButton.disabled=false;
  button.disabled=true;
  try{
   let pushWarning=false;
@@ -691,12 +694,12 @@ async function requireAdmin(){
  if(!current()||error||data?.currentLevel!=="aal2")throw Error("Verificación requerida");
 }
 let adminPanelRevision=0,adminDraftShop=null;
-function adminAccountCheck(){
+function accountPanelCheck(){
  const session=sessionRevision,account=accountRevision;
  return ()=>session===sessionRevision&&account===accountRevision&&$("#accountDialog").open&&!$("#logoutBtn").disabled;
 }
 $("#adminBtn").onclick=async()=>{
- const current=adminAccountCheck(),btn=$("#adminBtn");
+ const current=accountPanelCheck(),btn=$("#adminBtn");
  if(btn.disabled||btn.hidden||!current())return;
  btn.disabled=true;
  try{
@@ -1150,8 +1153,33 @@ async function loadShopReviews(shop,area){
 }
 
 async function toggleFavorite(shop,button){
- const revision=sessionRevision;
- button.disabled=true;try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){await openAccount();return;}const table=()=>authClient.from("shop_favorites");const {data,error}=await table().select("barbershop_id").eq("user_id",u.user.id).eq("barbershop_id",shop).maybeSingle();if(error)throw error;if(data){const {error}=await table().delete().eq("user_id",u.user.id).eq("barbershop_id",shop);if(error)throw error;if(revision!==sessionRevision)return;button.textContent="♡ Guardar";catalogSnapshot?.saved.delete(shop);}else{const {error}=await table().insert({barbershop_id:shop});if(error&&error.code!=="23505")throw error;if(revision!==sessionRevision)return;button.textContent="♥ Guardada";catalogSnapshot?.saved.add(shop);}}catch{alert("No se pudo actualizar el favorito.");}finally{button.disabled=false;}
+ const revision=sessionRevision,user=sessionUserId;
+ const current=()=>revision===sessionRevision&&user===sessionUserId;
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const {data:u,error:ue}=await authClient.auth.getUser();
+  if(!current())return;
+  if(ue||!u.user||u.user.id!==user){await openAccount();return;}
+  const table=()=>authClient.from("shop_favorites");
+  const {data,error}=await table().select("barbershop_id").eq("user_id",user).eq("barbershop_id",shop).maybeSingle();
+  if(!current())return;
+  if(error)throw error;
+  if(data){
+   const {error}=await table().delete().eq("user_id",user).eq("barbershop_id",shop);
+   if(!current())return;
+   if(error)throw error;
+   button.textContent="♡ Guardar";
+   catalogSnapshot?.saved.delete(shop);
+  }else{
+   const {error}=await table().insert({barbershop_id:shop});
+   if(!current())return;
+   if(error&&error.code!=="23505")throw error;
+   button.textContent="♥ Guardada";
+   catalogSnapshot?.saved.add(shop);
+  }
+ }catch{if(current())alert("No se pudo actualizar el favorito.");}
+ finally{button.disabled=false;}
 }
 let favoritesRevision=0;
 async function loadFavorites(){
@@ -1186,11 +1214,45 @@ window.addEventListener("online",connectionChanged);
 updateConnectionNotice();
 
 const privacyButton=document.createElement("button");privacyButton.type="button";privacyButton.textContent="Privacidad y eliminación de cuenta";$("#logoutBtn").before(privacyButton);
-privacyButton.onclick=async()=>{try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){alert("Inicia sesión primero.");return;}const {data,error}=await authClient.from("account_deletion_requests").select("requested_at").eq("user_id",u.user.id).maybeSingle();if(error)throw error;if(data){if(!confirm("Existe una solicitud pendiente. ¿Quieres retirarla?"))return;const {error:e}=await authClient.from("account_deletion_requests").delete().eq("user_id",u.user.id);if(e)throw e;alert("Solicitud retirada.");}else{if(!confirm("¿Solicitar la eliminación de tu cuenta? No se eliminará inmediatamente. Tus citas y obligaciones pendientes deberán revisarse."))return;const {error:e}=await authClient.from("account_deletion_requests").insert({user_id:u.user.id});if(e)throw e;alert("Solicitud registrada. Pendiente de revisión.");}}catch{alert("No se pudo completar la operación. Intenta nuevamente.");}};
+privacyButton.onclick=async()=>{
+ const current=accountPanelCheck(),user=sessionUserId;
+ if(privacyButton.disabled||!current())return;
+ if(!user){alert("Inicia sesión primero.");return;}
+ privacyButton.disabled=true;
+ try{
+  const {data:u,error:ue}=await authClient.auth.getUser();
+  if(!current())return;
+  if(ue||u?.user?.id!==user){alert("Inicia sesión primero.");return;}
+  const requests=()=>authClient.from("account_deletion_requests");
+  const {data,error}=await requests().select("requested_at").eq("user_id",user).maybeSingle();
+  if(!current())return;
+  if(error)throw error;
+  if(data){
+   if(!confirm("Existe una solicitud pendiente. ¿Quieres retirarla?")||!current())return;
+   // Only withdraw the request that was shown, even if another tab replaced it.
+   const result=await requests().delete().eq("user_id",user).eq("requested_at",data.requested_at).select("user_id");
+   if(!current())return;
+   if(result.error)throw result.error;
+   alert(result.data?.length===1?"Solicitud retirada.":"La solicitud cambió. Vuelve a consultar su estado.");
+  }else{
+   if(!confirm("¿Solicitar la eliminación de tu cuenta? No se eliminará inmediatamente. Tus citas y obligaciones pendientes deberán revisarse.")||!current())return;
+   const result=await requests().insert({user_id:user});
+   if(!current())return;
+   if(result.error)throw result.error;
+   alert("Solicitud registrada. Pendiente de revisión.");
+  }
+ }catch{if(current())alert("No se pudo confirmar la operación. Vuelve a consultar el estado de la solicitud.");}
+ finally{if(current())privacyButton.disabled=false;}
+};
 const privacyQueueButton=document.createElement("button");privacyQueueButton.type="button";privacyQueueButton.textContent="Consultar solicitudes de eliminación";const privacyQueue=document.createElement("div");$("#adminRefresh").after(privacyQueueButton,privacyQueue);
 privacyQueueButton.onclick=async()=>{const rev=++privatePanelRevision;privacyQueueButton.disabled=true;privacyQueue.textContent="Cargando…";try{await requireAdmin();const {data,error}=await authClient.from("account_deletion_requests").select("user_id,requested_at").order("requested_at").limit(100);if(rev!==privatePanelRevision||!$("#adminDialog").open)return;if(error)throw error;privacyQueue.replaceChildren();if(!data.length)privacyQueue.textContent="No hay solicitudes pendientes.";for(const item of data){const p=document.createElement("p");p.textContent=item.user_id+" · "+new Date(item.requested_at).toLocaleString("es-VE");privacyQueue.append(p);}}catch{if(rev===privatePanelRevision)privacyQueue.textContent="No se pudo consultar."; }finally{if(rev===privatePanelRevision)privacyQueueButton.disabled=false;}};
 
-async function reportReview(id,button){const reasons=["abuse","spam","privacy","fraud","other"];const choice=prompt("Motivo de denuncia: 1. Abuso  2. Spam  3. Privacidad  4. Fraude  5. Otro");if(choice===null)return;const reason=reasons[Number(choice)-1];if(!reason){alert("Motivo inválido.");return;}button.disabled=true;try{const {data:u,error:ue}=await authClient.auth.getUser();if(ue||!u.user){alert("Inicia sesión para denunciar.");return;}const {error}=await authClient.from("review_reports").insert({review_id:id,reason});if(error){alert(error.code==="23505"?"Ya denunciaste esta reseña.":"No se pudo registrar la denuncia.");return;}alert("Denuncia registrada para revisión.");}catch{alert("Error de conexión.");}finally{button.disabled=false;}}
+async function reportReview(id,button){const revision=sessionRevision,user=sessionUserId;
+ const current=()=>revision===sessionRevision&&user===sessionUserId;
+ const reasons=["abuse","spam","privacy","fraud","other"];const choice=prompt("Motivo de denuncia: 1. Abuso  2. Spam  3. Privacidad  4. Fraude  5. Otro");if(choice===null)return;const reason=reasons[Number(choice)-1];if(!reason){alert("Motivo inválido.");return;}button.disabled=true;try{const {data:u,error:ue}=await authClient.auth.getUser();if(!current())return;
+ if(ue||!u.user||u.user.id!==user){alert("Inicia sesión para denunciar.");return;}const {error}=await authClient.from("review_reports").insert({review_id:id,reason});
+ if(!current())return;
+ if(error){alert(error.code==="23505"?"Ya denunciaste esta reseña.":"No se pudo registrar la denuncia.");return;}alert("Denuncia registrada para revisión.");}catch{if(current())alert("Error de conexión.");}finally{button.disabled=false;}}
 const moderationButton=document.createElement("button");moderationButton.type="button";moderationButton.textContent="Moderación de reseñas";const moderationArea=document.createElement("div");$("#adminRefresh").after(moderationButton,moderationArea);
 moderationButton.onclick=async()=>{const rev=++moderationRevision;moderationButton.disabled=true;moderationArea.textContent="Cargando…";try{await requireAdmin();const {data,error}=await authClient.from("review_reports").select("review_id,reason,created_at").order("created_at",{ascending:false}).limit(100);if(rev!==moderationRevision||!$("#adminDialog").open)return;if(error)throw error;moderationArea.replaceChildren();if(!data.length)moderationArea.textContent="Sin denuncias.";for(const id of [...new Set(data.map(x=>x.review_id))]){const {data:review,error:e}=await authClient.from("shop_reviews").select("id,rating,comment,hidden").eq("id",id).single();if(rev!==moderationRevision||!$("#adminDialog").open)return;if(e)continue;const p=document.createElement("p");p.textContent=review.rating+" / 5 · "+review.comment+" · Motivos: "+data.filter(x=>x.review_id===id).map(x=>x.reason).join(", ");moderationArea.append(p);const b=document.createElement("button");b.type="button";b.textContent=review.hidden?"Restaurar":"Ocultar";b.onclick=async()=>{if(rev!==moderationRevision||!$("#adminDialog").open)return;const reason=prompt("Motivo de la decisión (obligatorio)");if(!reason?.trim()||reason.trim().length>500)return;b.disabled=true;try{await requireAdmin();const {error}=await authClient.rpc("filo_moderate_review",{p_review:id,p_hidden:!review.hidden,p_reason:reason.trim()});if(error)throw error;if(rev===moderationRevision&&$("#adminDialog").open)await moderationButton.onclick();}catch{alert("No se pudo moderar.");}finally{b.disabled=false;}};moderationArea.append(b);}}catch{if(rev===moderationRevision)moderationArea.textContent="No se pudo consultar la moderación.";}finally{if(rev===moderationRevision)moderationButton.disabled=false;}};
 
@@ -1222,7 +1284,7 @@ async function verifyAdminFactor(current){
 }
 const mfaButton=$("#adminMfaSetup");
 mfaButton.onclick=async()=>{
- const current=adminAccountCheck(),session=sessionRevision,m=authClient.auth.mfa;
+ const current=accountPanelCheck(),session=sessionRevision,m=authClient.auth.mfa;
  if(mfaButton.disabled||mfaButton.hidden||!current())return;
  mfaButton.disabled=true;
  let pending=null;

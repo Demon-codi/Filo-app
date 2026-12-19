@@ -25,6 +25,29 @@ for(const [name,role] of [['alice','customer'],['owner','owner'],['admin','admin
   const {data:{user}} = await client.auth.getUser();
   const profile = await client.from('profiles').select('role').eq('id',user.id).single();
   assert.equal(profile.data?.role,role);
+  if(role==='customer'){
+    const requests=()=>client.from('account_deletion_requests');
+    const create=async()=>{
+      const result=await requests().insert({user_id:user.id});
+      assert.ok(!result.error,'SDK create synthetic request');
+      const row=await requests().select('requested_at').eq('user_id',user.id).maybeSingle();
+      assert.ok(!row.error&&row.data?.requested_at,'SDK read own request');
+      return row.data.requested_at;
+    };
+    const withdraw=async timestamp=>{
+      const result=await requests().delete().eq('user_id',user.id)
+        .eq('requested_at',timestamp).select('user_id');
+      assert.ok(!result.error,'SDK withdraw own request');
+      return result.data;
+    };
+    const first=await create();
+    assert.deepEqual(await withdraw(first),[{user_id:user.id}]);
+    const second=await create();
+    assert.notEqual(second,first);
+    assert.deepEqual(await withdraw(first),[]);
+    assert.deepEqual(await withdraw(second),[{user_id:user.id}]);
+    console.log('SDK preserved replacement request after stale withdrawal');
+  }
   if(role==='admin'){
     const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
     assert.equal(assurance.data?.currentLevel,'aal1');

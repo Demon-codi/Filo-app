@@ -195,3 +195,20 @@ assert.ok(independent.length>0);
 assert.ok(!independent.some(row=>row.slot===initial[0].slot));
 await action('reactivate');
 console.log('Two-shop agenda, statistics inputs, subscription isolation and independent availability passed');
+
+// Only synthetic requests in the isolated database. No account is deleted.
+{
+  const table='account_deletion_requests';
+  const target=table+'?user_id=eq.'+alice.user.id;
+  const readRequest=session=>rest(session,target+'&select=user_id,requested_at');
+  await rest(alice,table,{user_id:alice.user.id});
+  const [request]=await readRequest(alice);
+  assert.equal(request.user_id,alice.user.id);
+  assert.ok(request.requested_at);
+  for(const session of [bob,owner,admin])assert.deepEqual(await readRequest(session),[]);
+  assert.deepEqual(await readRequest(verified),[request]);
+  await rest(alice,target+'&requested_at=eq.'+encodeURIComponent(request.requested_at),null,'DELETE');
+  assert.deepEqual(await readRequest(verified),[]);
+  assert.equal(await role(alice),'customer');
+  console.log('Deletion request visibility, admin MFA and customer withdrawal passed');
+}
