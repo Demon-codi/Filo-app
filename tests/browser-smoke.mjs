@@ -1,3 +1,4 @@
+import {checkRenewalMessage} from './renewal-message.mjs';
 import {checkAccountPrivacy} from './account-privacy.mjs';
 import {checkAdminOperations} from './admin-operations.mjs';
 import {checkBusinessSelection} from './business-selection.mjs';
@@ -591,10 +592,12 @@ try {
  await page.locator('#subscriptionStatus').getByText('Prueba gratuita',{exact:true}).waitFor();
  await page.locator('#subscriptionDetails').getByText('Días restantes:',{exact:true}).waitFor();
  await page.locator('#subscriptionDetails').getByText('Sin renovación registrada',{exact:false}).waitFor();
+ await checkRenewalMessage(page);
  for(const [state,label] of [['paid','Suscripción vigente'],['expired','Vencida'],['suspended','Suspendida']]){
  await page.evaluate(value=>window.testSubscriptionState(value),state);
  await page.locator('#subscriptionRefresh').click();
  await page.locator('#subscriptionStatus').getByText(label,{exact:true}).waitFor();
+ if(state==='suspended')assert.equal(await page.locator('#subscriptionDetails textarea').count(),0);
  }
  await page.locator('#businessClose').click();
  await page.waitForFunction(()=>document.querySelector('#ownerBarbers').children.length===0);

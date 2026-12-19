@@ -74,6 +74,15 @@ Ejemplo ficticio para el laboratorio. Si la tasa vigente el día del pago fue de
 
 ### Pago Móvil y privacidad
 
-Antes del primer cobro, definir el canal privado para comunicar los datos del beneficiario y recibir la referencia de la barbería. No publicar esos datos en Git, en archivos de la aplicación ni en páginas abiertas. No pedir contraseñas, claves dinámicas ni códigos de autorización. En el campo de referencia conservar todos los dígitos, incluidos los ceros iniciales.
+Antes del primer cobro, verificar el canal de WhatsApp Business de FILO para comunicar en privado los datos del beneficiario y recibir la referencia de la barbería. No publicar esos datos en Git, en archivos de la aplicación ni en páginas abiertas. No pedir contraseñas, claves dinámicas ni códigos de autorización. En el campo de referencia conservar todos los dígitos, incluidos los ceros iniciales.
 
 Si la referencia ya figura en el historial o la respuesta se interrumpe, consultar el historial antes de reintentar. Si dos abonos parecen tener la misma referencia, detener la renovación y conciliar con el banco. No modificar la referencia para forzar el registro. FILO registra el pago que verifica el administrador y no inicia una transferencia bancaria.
+
+### Activación de WhatsApp Business
+
+1. Hasta que el titular autorice la publicación del número oficial, mantener `FILO_WHATSAPP` vacío en `app.js`. En «Mi suscripción» solo se permite preparar y copiar el texto. Nunca elegir un destinatario por defecto ni usar el teléfono de una barbería.
+2. Confirmar que el titular controla la cuenta comercial y que acepta que el número figure en los archivos públicos. Configurar exclusivamente sus dígitos internacionales, sin signo ni separadores. Actualizar la versión de la PWA y comprobar la instalación anterior. FILO Lab elimina el contacto y la dirección externa al preparar sus archivos.
+3. Verificar en ambos sistemas con un local ficticio y sin enviar mensajes. Debe abrirse la conversación oficial con el nombre del negocio y la referencia vacía. Volver a FILO debe conservar la suscripción. No adjuntar comprobantes reales en pruebas.
+4. Antes de aceptar documentos, concretar quién accede al buzón, el plazo de conservación, el tratamiento de copias y el canal para solicitar eliminación. Revisar la información sobre terceros con asesoría local.
+
+La estimación solo utiliza una tasa registrada con fecha de hoy en Caracas. Cerrar y volver a desplegar «Preparar renovación» actualiza la consulta. Si no hay dato de hoy se remite al BCV. El pago y la verificación bancaria siguen siendo manuales.

@@ -40,3 +40,9 @@ No presentar estos borradores como textos vigentes ni activar aceptación obliga
 | Proveedores | Confirmar el servicio de correo, el emisor de avisos, cualquier fuente automática de tasas y los destinos de datos antes de cerrar el aviso de privacidad. |
 
 Mantener los datos identificativos y comprobantes en un registro privado. En Git basta con anotar la versión revisada, la fecha y el resultado de la revisión. Estas preguntas son internas y se excluyen del texto para usuarios.
+
+## Texto propuesto para el canal de renovación
+
+Al copiar el borrador, el nombre de la barbería y el texto de renovación pasan al portapapeles del dispositivo. Al abrir el enlace de WhatsApp, el servicio recibe el número de destino y el texto preparado, incluso antes de enviar el mensaje. Revisa la conversación y añade la referencia allí. Si adjuntas el comprobante, oculta saldos, movimientos ajenos al pago y datos personales innecesarios. No envíes claves ni códigos de autorización. FILO no carga la imagen del comprobante en su aplicación web.
+
+Revisar el texto antes de activar el enlace. Documentar el tratamiento por WhatsApp y por el equipo receptor, incluida la conservación de mensajes y archivos. El número oficial sigue pendiente.

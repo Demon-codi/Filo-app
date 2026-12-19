@@ -38,6 +38,8 @@ export function deviceAssets(sdk,sessionKey,publicKey,paired=false) {
       <p id="localResult" role="status">Solo en este dispositivo. Sin envío push.</p>
     </section>`);
   let app=source('app.js')
+    .replace(/const FILO_WHATSAPP="[^"]*";/,'const FILO_WHATSAPP="";')
+    .replace('const WHATSAPP_BASE="https://wa.me/";','const WHATSAPP_BASE="";')
     .replace(/createClient\("[^"]+","[^"]+"\)/,`createClient(location.origin+"${scope.slice(0,-1)}","lab",{
       auth:{storageKey:"filo-demo-${sessionKey}",detectSessionInUrl:false},
       global:{fetch:labFetch}})`)

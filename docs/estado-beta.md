@@ -423,3 +423,9 @@ El titular aprobó la tasa oficial del BCV vigente el día del pago para convert
 ### Pago Móvil · PWA v37
 
 El titular aprobó Pago Móvil con verificación manual para la suscripción de las barberías. FILO muestra el método en el alta, la suscripción y la renovación. En administración se cotejan el local, el importe en VES y la referencia con el abono antes de registrar la renovación. Las pruebas usan una referencia ficticia con ceros iniciales y cubren la cancelación y el duplicado. No hubo transferencias ni conexión bancaria. Falta definir el canal privado para las instrucciones y la conciliación antes de cobrar.
+
+### Renovaciones por WhatsApp Business · PWA v38
+
+El titular eligió WhatsApp Business y dejó pendiente el número comercial. Se habilita la preparación y copia del borrador en FILO Business. El botón externo se oculta sin destino autorizado. La estimación de US$5 solo se muestra con una tasa del día en Venezuela. El adjunto y el envío se realizarán manualmente en WhatsApp. No se han recibido comprobantes ni probado la entrega real.
+
+Próximo paso del canal. Seguir la [activación de WhatsApp Business](operacion.md#activación-de-whatsapp-business) cuando se autorice un número público y se resuelva el tratamiento de comprobantes. No colocar datos bancarios en el repositorio.
