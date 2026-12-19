@@ -253,9 +253,20 @@ try {
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#logoutBtn').waitFor();
  await page.locator('#applyShopBtn').waitFor();
+ const planText='Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares.';
+ const checkPlan=async panel=>{
+  const note=page.locator(panel+' [data-shop-plan]');
+  await note.waitFor();
+  assert.equal(await note.innerText(),planText);
+ };
+ assert.equal(await page.locator('[data-shop-plan]').count(),3);
+ assert.equal(await page.locator('#bookingDialog [data-shop-plan]').count(),0);
  assert.equal(await page.locator('#businessBtn').isVisible(),false);
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
- await page.locator('#accountClose').click();
+ await page.locator('#applyShopBtn').click();
+ await checkPlan('#applyShopDialog');
+ assert.match(await page.innerText('#applyShopDialog'),/30 días desde la aprobación/);
+ await page.locator('#applyShopClose').click();
  await page.locator('[data-view="bookings"]').click();
  await page.getByText('Todavía no tienes citas.').waitFor();
  await page.locator('#messageClose').click();
@@ -575,6 +586,7 @@ try {
  await page.locator('#businessDialog summary').filter({hasText:'Estadísticas del negocio'}).click();
  await page.locator('#statsResults').getByText('Total de citas:',{exact:true}).waitFor();
  await page.locator('#businessDialog summary').filter({hasText:'Mi suscripción'}).click();
+ await checkPlan('#businessDialog');
  await page.locator('#subscriptionStatus').getByText('Prueba gratuita',{exact:true}).waitFor();
  await page.locator('#subscriptionDetails').getByText('Días restantes:',{exact:true}).waitFor();
  await page.locator('#subscriptionDetails').getByText('Sin renovación registrada',{exact:false}).waitFor();
@@ -651,6 +663,9 @@ try {
  await page.locator('#adminDialog[open]').waitFor();
  await page.locator('#adminStatus').getByText('Suscripción consultada',{exact:true}).waitFor();
  await page.locator('#adminPayments').getByText('Sin pagos registrados.',{exact:true}).waitFor();
+ await checkPlan('#renewalForm');
+ assert.equal(await page.inputValue('#renewCurrency'),'VES');
+ assert.equal(await page.inputValue('#renewAmount'),'');
  const adminAction=page.locator('#adminAction');
  async function checkAdminSubscription(status,action){
   await page.locator('#adminDetails').filter({hasText:status}).waitFor();

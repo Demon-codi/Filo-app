@@ -1,4 +1,8 @@
 const $=s=>document.querySelector(s);
+// Reference only. The administrator records the verified amount received in VES.
+for(const note of document.querySelectorAll("[data-shop-plan]")){
+ note.textContent="Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares.";
+}
 let deferredInstall=null;
 function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
 let catalogSearchRevision=0,catalogSnapshot=null,catalogLoading=false;
