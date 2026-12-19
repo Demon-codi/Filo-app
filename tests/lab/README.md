@@ -95,6 +95,18 @@ Antes de ejecutar operaciones, se compara el esquema exportado de ambas bases co
 
 La prueba de la copia cambia de rol entre invitado y usuario autenticado con identidades sintéticas. Comprueba el catálogo, una reserva, el rechazo de un turno ocupado, el aislamiento entre clientes y locales, las notificaciones, la cancelación y la disponibilidad posterior. Se simulan los niveles de sesión AAL1 y AAL2 para verificar la autorización administrativa de PostgreSQL. El alta y el desafío reales del autenticador se prueban por separado en Auth local. Al final se revierte la transacción y se vuelve a comparar el contenido de la copia.
 
+### Recuperación en un clúster vacío
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --restore-cluster
+```
+
+Este ensayo admite también `--least-privilege`. Usa el mismo contenedor de PostgreSQL para ahorrar espacio y crea otro clúster en memoria con `initdb`, un directorio independiente y el puerto interno 5433. No publica puertos. El origen queda disponible para la comparación. Los roles del laboratorio se reconstruyen desde `roles.sql` con contraseñas nuevas. El archivo lógico no contiene las definiciones de roles globales.
+
+Después de comparar datos, esquema y permisos y de revertir la prueba SQL, el laboratorio recrea Auth y PostgREST con otra clave de firma y los conecta a la base recuperada. El SDK comprueba los perfiles, las agendas, los factores registrados y las solicitudes ficticias. Auth entrega un enlace al buzón SMTP interno. Se exige un único uso, rechazo de una contraseña demasiado corta, cambio válido y rechazo de la contraseña anterior. Estas pruebas funcionales modifican únicamente la copia sintética después de la comparación.
+
+El ensayo no acredita la existencia de una copia alojada, la recuperación de archivos externos, la revocación de sesiones anteriores ni la entrega a buzones reales. No usar credenciales ni copias de producción. Para Storage se mantiene el ensayo separado con `--restore`.
+
 ### Comparación con permisos mínimos
 
 ```sh
