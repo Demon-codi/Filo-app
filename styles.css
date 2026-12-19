@@ -63,3 +63,9 @@ dialog{border:1px solid #333;border-radius:16px;background:#111;color:white;widt
 #recoveryDialog #passwordHelp{color:#ccc;font-size:.875rem}
 #recoveryDialog button{font-size:1rem;white-space:normal;overflow-wrap:anywhere}
 #recoveryBack{border:1px solid #555;border-radius:8px;background:var(--panel);color:var(--white);padding:12px}
+
+/* In landscape the iOS keyboard can lift the fixed navigation over the field.
+   Keep both bars in the page flow while editing either catalog filter. */
+@media (orientation:landscape) and (max-height:540px){
+ body:has(.catalog-filters input:focus) :is(.topbar,.bottom-nav){position:static}
+}
