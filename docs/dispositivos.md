@@ -127,8 +127,8 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | --- | --- | --- | --- |
 | Instalación de FILO Lab | Instalar la aplicación de prueba | Pendiente de confirmación explícita | Superada según el titular |
 | Instalación limpia | Icono reconocible, arranque independiente y ruta correcta | Apertura desde el icono confirmada en v26. Sin constancia de instalación desde cero | Pendiente de comprobar icono, modo y ruta |
-| Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Apertura desde el icono confirmada en v26, v27 y v39. Pendiente cotejar una preferencia en el dispositivo | Pendiente |
-| Accesibilidad | Texto ampliado, teclado, rotación y lector de pantalla permiten buscar, reservar y cerrar diálogos | v39 conserva el texto al girar. La barra inferior tapó el buscador en horizontal. Pendiente verificar v40, texto ampliado, VoiceOver y reserva | Pendiente |
+| Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Apertura desde el icono confirmada en v26, v27 y v39. El titular confirmó la v40 en Cuenta. Pendiente cotejar una preferencia entre versiones | Pendiente |
+| Accesibilidad | Texto ampliado, teclado, rotación y lector de pantalla permiten buscar, reservar y cerrar diálogos | v40 superó la prueba de teclado y rotación del buscador. Pendientes texto ampliado, VoiceOver y reserva con accesibilidad | Pendiente |
 | Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Superada en v26. Al reconectar volvió el catálogo sin recargar | Pendiente |
 | Reconexión antes de confirmar | Al cambiar de Wi-Fi a datos se recuperan catálogo y horarios y se vuelve a elegir hora | Pendiente | Pendiente |
 | Corte durante la confirmación | En FILO Lab se conserva el turno enviado. Si se pierde la respuesta, la verificación consulta la cita sin reenviarla. Cotejar Mis citas y la agenda del propietario | Pendiente | Pendiente |

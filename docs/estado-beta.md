@@ -440,4 +440,8 @@ La prueba con SDK simulado deja pendientes la carga inicial del catálogo y una 
 
 El titular confirmó en un iPhone físico que la v39 se abre desde el icono y que el texto del buscador se conserva al girar. Una captura en horizontal mostró la barra de navegación encima del campo. Se reprodujo la obstrucción en Chromium con una ventana de 844 × 154 píxeles CSS.
 
-La v40 deja las barras en el flujo de la página mientras un filtro tiene el foco en horizontal y hay poca altura. La regresión comprueba los bordes de los dos campos, la conservación del texto, la vuelta a vertical y la recuperación de la barra al salir. Falta repetir en el iPhone con teclado real y la v40 desde el icono. Esta comprobación no cubre VoiceOver, texto ampliado ni Android.
+La v40 deja las barras en el flujo de la página mientras un filtro tiene el foco en horizontal y hay poca altura. La regresión comprueba los bordes de los dos campos, la conservación del texto, la vuelta a vertical y la recuperación de la barra al salir. La corrección se integró en la [PR 63](https://github.com/Demon-codi/Filo-app/pull/63) con el commit `71bd8c1`.
+
+**Prueba física superada en iPhone.** El titular confirmó la versión 40 en Cuenta. Con el teclado abierto en horizontal, la captura muestra el texto «Black» y el campo completo sin la barra de navegación encima. El titular confirmó que la pantalla vuelve a verse correctamente en vertical. No hace falta repetir este recorrido salvo regresión.
+
+Siguen pendientes la prueba con texto ampliado, VoiceOver, la reserva accesible en el laboratorio y la comprobación en Android. La conservación de una preferencia entre versiones se verificará aparte.
