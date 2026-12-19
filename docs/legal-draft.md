@@ -13,7 +13,11 @@ Datos tratados: correo y credenciales gestionadas por Supabase Auth; identificad
 Finalidades: gestionar cuentas y reservas, operar la plataforma, prevenir abuso, gestionar suscripciones y enviar avisos relacionados con el servicio.
 Visibilidad: perfiles comerciales, fotografías y comentarios de reseñas son públicos; favoritos y reservas se restringen según permisos. Las barberías acceden a las reservas necesarias para su actividad. No publicar información personal en reseñas.
 Proveedores técnicos: Supabase (base de datos, autenticación, almacenamiento), GitHub Pages (alojamiento web), jsDelivr (biblioteca cliente), servicios de notificaciones del navegador. Deben revisarse sus condiciones, transferencias internacionales y tratamiento de datos.
-Las notificaciones push son opcionales y pueden desactivarse. La tasa de cambio de referencia se obtiene mediante un proveedor externo; no se envían datos de clientes para consultarla.
+Las notificaciones push son opcionales. Puedes desactivarlas en FILO y revisar los permisos del navegador. En un teléfono compartido, cierra la sesión y revisa los avisos que permanezcan en pantalla.
+
+Para estimar el precio en bolívares, la aplicación consulta la tasa registrada en FILO sin incluir los detalles de tu cita en esa consulta. Si hay una tasa reciente, verás su fecha y un importe aproximado. Si falta, podrás reservar con el precio de referencia en USD. El importe en bolívares se calcula el día del servicio y se paga directamente en la barbería.
+
+En Mi cuenta, la opción «Privacidad y eliminación de cuenta» permite solicitar la eliminación y retirar una solicitud pendiente. La solicitud pasa a revisión. Registrar la solicitud no elimina la cuenta de inmediato. Las citas y obligaciones pendientes requieren revisión.
 Antes del lanzamiento deben definirse identidad del responsable, domicilio, contacto de privacidad, plazos de conservación, procedimiento de acceso, rectificación y eliminación, tratamiento de menores, bases jurídicas y transferencias internacionales. La eliminación de cuenta requiere un flujo seguro y reglas para conservar registros legalmente necesarios.
 
 ## Bloqueantes de publicación
@@ -24,3 +28,15 @@ Antes del lanzamiento deben definirse identidad del responsable, domicilio, cont
 - Consentimientos y registro de versiones de términos cuando proceda.
 - Verificación de seguridad y funcionamiento de los mecanismos prometidos.
 No presentar estos borradores como textos vigentes ni activar aceptación obligatoria hasta resolver los puntos anteriores.
+
+## Decisiones que debe revisar el responsable con asesoría local
+
+| Tema | Qué debe quedar resuelto antes del piloto |
+| --- | --- |
+| Suscripción | Tarifa mensual después de la prueba, fecha de vencimiento, impuestos, comprobante, reglas de renovación y tratamiento de pagos duplicados o reclamados. |
+| Conversión | Fuente oficial aceptada, fecha de vigencia, fines de semana, redondeo y canal para resolver diferencias. Separar el cálculo de los servicios del cobro de la suscripción. |
+| Solicitudes de privacidad | Canal privado, verificación de identidad, persona autorizada, plazos, tratamiento de citas activas y categorías sujetas a conservación. Documentar la respuesta al solicitante. |
+| Fotografías y reseñas | Autorización de las personas retratadas, tratamiento de menores, denuncia, revisión, retirada de contenido y reclamación. |
+| Proveedores | Confirmar el servicio de correo, el emisor de avisos, cualquier fuente automática de tasas y los destinos de datos antes de cerrar el aviso de privacidad. |
+
+Mantener los datos identificativos y comprobantes en un registro privado. En Git basta con anotar la versión revisada, la fecha y el resultado de la revisión. Estas preguntas son internas y se excluyen del texto para usuarios.

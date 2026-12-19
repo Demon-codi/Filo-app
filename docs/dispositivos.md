@@ -156,6 +156,15 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 - En Android, abrir en Chrome, instalar desde el menú o el botón de FILO cuando aparezca. Comprobar permisos del sitio, de la aplicación y del sistema, además del ahorro de batería.
 - Tras denegar el permiso, verificar la recuperación desde Ajustes. Probar también una desconexión justo al confirmar. Antes de reintentar, consultar Mis citas y cotejar con la agenda. Nunca confirmar basándose solo en el mensaje local.
 
+### Accesibilidad y actualización en una sola sesión
+
+1. Abrir FILO desde el icono con Internet. En Cuenta, desplegar «Instalación y uso sin conexión». Anotar la versión y si sigue abierta desde el icono. Para la recuperación táctil se necesita v34 o posterior. No reinstalar ni borrar datos para medir una actualización.
+2. Como invitado, ampliar el texto desde los ajustes de accesibilidad. En Inicio, tocar el campo de búsqueda y escribir parte del nombre de una barbería visible. Con el teclado abierto, comprobar que se lee el texto, girar el teléfono y volver a vertical. Cerrar el teclado, abrir «Ver perfil» y comprobar que se puede volver a Inicio.
+3. Si se usa VoiceOver o TalkBack, comprobar que el lector anuncia el nombre del diálogo y permite alcanzar «Cerrar». Verificar el foco al volver al listado. Restablecer la configuración original. Registrar cualquier campo cortado o botón inaccesible indicando pantalla y orientación.
+4. Reservar únicamente en el laboratorio con perfiles ficticios. Con texto ampliado y lector activo, comprobar la selección de servicio, barbero, fecha y hora. Confirmar una sola vez. Si no hay laboratorio disponible, dejar pendiente esta parte aunque la comprobación como invitado haya pasado.
+
+Anotar por separado la versión, la orientación y el resultado del teclado, del lector y de la reserva. Una prueba de navegador automatizada no sustituye estas comprobaciones.
+
 ### Recuperación desde el correo
 
 Agrupar esta comprobación con la de cuenta. Usar un buzón y una cuenta de pruebas autorizados en un entorno aislado. Pedir el enlace, abrirlo desde el correo y anotar si vuelve al navegador o a la aplicación instalada. Verificar que se muestra el formulario y que desaparece el fragmento de la dirección. No registrar la dirección, la clave ni capturas del mensaje.
