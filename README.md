@@ -2,7 +2,7 @@
 
 Aplicación web instalable para encontrar barberías, gestionar agendas y reservar en Maturín, Monagas. El [sitio desplegado](https://demon-codi.github.io/Filo-app/) usa servicios reales. La decisión de iniciar la beta se registra en el [estado del piloto](docs/estado-beta.md).
 
-El cliente usa FILO gratis y paga el corte en bolívares directamente en la barbería. Los precios en dólares son referencias. FILO no cobra comisiones ni procesa pagos de clientes. Cada establecimiento tiene 30 días de prueba desde su aprobación y una suscripción mensual.
+El cliente usa FILO gratis y paga el corte en bolívares directamente en la barbería. Los precios en dólares son referencias. FILO no cobra comisiones ni procesa pagos de clientes. Cada establecimiento tiene 30 días de prueba desde su aprobación y después una suscripción mensual de US$5 por barbería, pagadera en bolívares.
 
 ## Desarrollo y pruebas
 

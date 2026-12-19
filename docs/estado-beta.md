@@ -77,7 +77,7 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 - [ ] **Dispositivos.** Completar la [matriz física](dispositivos.md) y registrar evidencias de instalación, actualización, conexión intermitente, permisos y baja de avisos.
 - [ ] **Servicios externos.** Probar enlaces de correo en buzones autorizados, recordatorios programados y entrega push automática de reservas y cancelaciones a los destinatarios correctos. Verificar que la fuente de cambio y la fecha coinciden con la referencia aprobada, incluida la alternativa si falta una tasa reciente.
 - [ ] **Legal.** Obtener revisión venezolana de los [borradores](legal-draft.md). Definir responsable, RIF cuando aplique, contacto, tratamiento de menores, transferencias, uso de fotografías, plazos y gestión de solicitudes de acceso, rectificación, eliminación y reclamación.
-- [ ] **Comercial.** Aprobar importe mensual, impuestos, comprobantes, devoluciones y soporte tras los 30 días. Confirmar por escrito la gratuidad del cliente y el pago en la barbería sin comisión.
+- [ ] **Comercial.** Tarifa aprobada de US$5 mensuales por barbería después de 30 días gratuitos. Queda definir tasa y fecha de conversión a bolívares, impuestos, comprobantes, devoluciones y soporte.
 - [ ] **Operación.** Designar responsable de incidencias, acordar participantes voluntarios y canal privado de soporte. Completar la [reversión](operacion.md) en un teléfono de prueba. Confirmar SHA final, CI, despliegue y ausencia de fallos críticos o altos abiertos.
 
 ### Seguimiento de rendimiento
@@ -368,7 +368,7 @@ La [matriz física](dispositivos.md#matriz-de-ejecución) tiene 9 de 24 casos co
 - Cuenta, reserva simultánea y agenda (3).
 - Permisos, entrega desde el servicio alojado, privacidad en pantalla bloqueada y baja (4).
 
-Siguen pendientes correo externo, protección de contraseñas, copias recuperables, responsable legal y tarifa mensual. No usar la web pública para pruebas de escritura.
+Siguen pendientes correo externo, protección de contraseñas, copias recuperables y responsable legal. No usar la web pública para pruebas de escritura.
 
 ### Accesibilidad de diálogos · PWA v29
 
@@ -411,3 +411,7 @@ La prueba con SDK simulado amplía el texto al doble en 320 × 568 y 568 × 320,
 - [PR 56](https://github.com/Demon-codi/Filo-app/pull/56) integrada en `07f4940`. Chromium y WebKit pasaron en main. HTML, estilos, código de la aplicación y trabajador publicados coincidieron con la revisión. La [prueba física de accesibilidad](dispositivos.md#accesibilidad-y-actualización-en-una-sola-sesión) sigue abierta.
 - El borrador de privacidad distingue la consulta a FILO de la fuente de carga de la tasa. Se documentó la [verificación de vigencia](operacion.md#comprobación-de-la-tasa-de-referencia) y la retirada de una solicitud de eliminación. Revisar las decisiones privadas de [suscripción y privacidad](legal-draft.md#decisiones-que-debe-revisar-el-responsable-con-asesoría-local) antes de publicar términos.
 - Próximo paso técnico con autorización del responsable. Definir el destino aislado y el alcance de la restauración alojada, sin descargar datos del proyecto a este repositorio. Mantener el piloto cerrado hasta resolver los bloqueantes de seguridad, servicios externos, dispositivos y operación.
+
+### Suscripción de barberías · PWA v35
+
+El titular fijó la referencia en US$5 al mes por barbería tras 30 días gratuitos desde la aprobación. Se muestra en el registro del negocio, Mi suscripción y el formulario de renovación. El administrador registra manualmente el importe recibido en bolívares. No se aplica una conversión automática a las suscripciones. El cliente usa FILO gratis, paga su servicio directamente en la barbería y no hay comisiones.
