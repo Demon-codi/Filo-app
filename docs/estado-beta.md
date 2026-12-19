@@ -77,7 +77,7 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 - [ ] **Dispositivos.** Completar la [matriz física](dispositivos.md) y registrar evidencias de instalación, actualización, conexión intermitente, permisos y baja de avisos.
 - [ ] **Servicios externos.** Probar enlaces de correo en buzones autorizados, recordatorios programados y entrega push automática de reservas y cancelaciones a los destinatarios correctos. Verificar que la fuente de cambio y la fecha coinciden con la referencia aprobada, incluida la alternativa si falta una tasa reciente.
 - [ ] **Legal.** Obtener revisión venezolana de los [borradores](legal-draft.md). Definir responsable, RIF cuando aplique, contacto, tratamiento de menores, transferencias, uso de fotografías, plazos y gestión de solicitudes de acceso, rectificación, eliminación y reclamación.
-- [ ] **Comercial.** Tarifa aprobada de US$5 mensuales por barbería después de 30 días gratuitos. Queda definir tasa y fecha de conversión a bolívares, impuestos, comprobantes, devoluciones y soporte.
+- [ ] **Comercial.** Tarifa aprobada de US$5 mensuales por barbería después de 30 días gratuitos. Se paga en bolívares a la tasa oficial del BCV vigente el día del pago. Quedan pendientes impuestos, comprobantes, redondeo, devoluciones y soporte.
 - [ ] **Operación.** Designar responsable de incidencias, acordar participantes voluntarios y canal privado de soporte. Completar la [reversión](operacion.md) en un teléfono de prueba. Confirmar SHA final, CI, despliegue y ausencia de fallos críticos o altos abiertos.
 
 ### Seguimiento de rendimiento
@@ -415,3 +415,7 @@ La prueba con SDK simulado amplía el texto al doble en 320 × 568 y 568 × 320,
 ### Suscripción de barberías · PWA v35
 
 El titular fijó la referencia en US$5 al mes por barbería tras 30 días gratuitos desde la aprobación. Se muestra en el registro del negocio, Mi suscripción y el formulario de renovación. El administrador registra manualmente el importe recibido en bolívares. No se aplica una conversión automática a las suscripciones. El cliente usa FILO gratis, paga su servicio directamente en la barbería y no hay comisiones.
+
+### Conversión de suscripciones · PWA v36
+
+El titular aprobó la tasa oficial del BCV vigente el día del pago para convertir los US$5 mensuales de cada barbería. La regla se muestra al solicitar el alta, en Mi suscripción y al registrar y confirmar una renovación. La verificación sigue siendo manual. La prueba cubre cancelar la confirmación, conservar el borrador, registrar un importe ficticio en VES y rechazar una referencia repetida. Falta comprobar la fuente en una fecha real autorizada. No se modificó el cálculo de los servicios.

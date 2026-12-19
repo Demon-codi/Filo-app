@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s);
 // Reference only. The administrator records the verified amount received in VES.
 for(const note of document.querySelectorAll("[data-shop-plan]")){
- note.textContent="Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares.";
+ note.textContent="Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares a la tasa oficial del BCV vigente el día del pago.";
 }
 let deferredInstall=null;
 function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
@@ -783,7 +783,7 @@ async function submitShopOperation(event){
  const amount=$("#renewAmount").value,currency=$("#renewCurrency").value,reference=$("#renewReference").value.trim();
  if(renewal ? !reference : !reason||!["activate","suspend","reactivate"].includes(action))return;
  const label=$("#adminAction").selectedOptions[0]?.textContent;
- if(!window.confirm(renewal?"¿Confirmas que recibiste "+currency+" "+amount+" para "+name+"?":
+ if(!window.confirm(renewal?"¿Confirmas que recibiste "+currency+" "+amount+" para "+name+" y verificaste los US$5 a la tasa oficial del BCV vigente el día del pago?":
   "¿Confirmas la operación «"+label+"» para "+name+"?"))return;
  const controls=[select,$("#adminClose"),$("#adminRefresh"),...$("#renewalForm").elements,...$("#adminActionForm").elements];
  const lock=pendingShopOperation=lockAdminControls(controls);

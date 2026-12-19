@@ -253,7 +253,7 @@ try {
  await page.locator('#authForm button[value="login"]').click();
  await page.locator('#logoutBtn').waitFor();
  await page.locator('#applyShopBtn').waitFor();
- const planText='Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares.';
+ const planText='Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares a la tasa oficial del BCV vigente el día del pago.';
  const checkPlan=async panel=>{
   const note=page.locator(panel+' [data-shop-plan]');
   await note.waitFor();
@@ -727,11 +727,28 @@ try {
  assert.equal(await history.count(),2);
  assert.match(await history.nth(0).textContent(),/^Reactivación .*Prueba automatizada/);
  assert.match(await history.nth(1).textContent(),/^Suspensión .*Prueba automatizada/);
+ // The receipt may predate registration. The recorded amount stays in VES.
+ await page.locator('#renewAmount').fill('100');
+ await page.locator('#renewReference').fill('test-renewal');
+ const renewalButton=page.locator('#renewalForm button');
+ const [question]=await Promise.all([
+  page.waitForEvent('dialog').then(async dialog=>{
+   const message=dialog.message();
+   await dialog.dismiss();
+   return message;
+  }),
+  renewalButton.click()
+ ]);
+ assert.ok(question.includes('VES 100')&&question.includes('US$5')&&
+   question.includes('tasa oficial del BCV vigente el día del pago'));
+ assert.equal(await page.inputValue('#renewAmount'),'100');
+ assert.equal(await page.inputValue('#renewReference'),'test-renewal');
+ assert.equal(await page.locator('#adminPayments p').count(),0);
  for(const status of ['Renovación registrada.','Referencia ya registrada.']){
   await page.locator('#renewAmount').fill('100');
   await page.locator('#renewReference').fill('test-renewal');
   page.once('dialog',d=>d.accept());
-  await page.locator('#renewalForm button').click();
+  await renewalButton.click();
   await page.locator('#adminStatus').getByText(status,{exact:true}).waitFor();
   await checkAdminSubscription(/^Vigente\b.*Pagado hasta: \d/,'suspend');
   await page.locator('#adminPayments').getByText(/VES 100 · test-renewal/).waitFor();
