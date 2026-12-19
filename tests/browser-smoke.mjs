@@ -1,3 +1,4 @@
+import {checkApplicationSession} from './application-session.mjs';
 import {checkInterruptedLookup,checkSlowBooking,checkSlowCancellation} from './booking-network.mjs';
 import {checkPwaUpgrade} from './pwa-upgrade.mjs';
 import {checkNotificationPrivacy} from './notification-privacy.mjs';
@@ -741,6 +742,7 @@ try {
  assert.equal(await page.locator('#adminBtn').isVisible(),false);
  assert.equal(await page.locator('#adminMfaSetup').isVisible(),false);
  await checkNotificationPrivacy(page);
+ await checkApplicationSession(page);
  assert.deepEqual(errors,[]);
  await checkPwaUpgrade(browser);
  console.log('Browser smoke checks passed: guest profile, signup, recovery, roles, bookings, push permissions and revocation, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and duplicate renewal.');
