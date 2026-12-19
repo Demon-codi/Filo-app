@@ -93,7 +93,7 @@
       subscriptionState = expected === 'suspend' ? 'suspended' : 'trial';
       events.unshift({action: args.p_action, reason: args.p_reason, created_at: date(0), actor_id: user.id});
     } else {
-      if (args.p_currency !== 'VES' || Number(args.p_amount) !== 100 || args.p_reference !== 'test-renewal')
+      if (args.p_currency !== 'VES' || Number(args.p_amount) !== 100 || args.p_reference !== '0000123456')
         throw Error('Invalid renewal');
       if (payments.some(p => p.reference === args.p_reference)) return {error: {code: '23505'}};
       payments.push({currency: args.p_currency, amount: args.p_amount, reference: args.p_reference,

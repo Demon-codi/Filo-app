@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s);
 // Reference only. The administrator records the verified amount received in VES.
 for(const note of document.querySelectorAll("[data-shop-plan]")){
- note.textContent="Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Se paga en bolívares a la tasa oficial del BCV vigente el día del pago.";
+ note.textContent="Después de la prueba, la suscripción cuesta US$5 al mes por barbería. Usa Pago Móvil en bolívares a la tasa oficial del BCV vigente el día del pago. FILO verifica la referencia manualmente.";
 }
 let deferredInstall=null;
 function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
@@ -681,7 +681,7 @@ async function loadSubscription(){
  const lines=[["Inicio de prueba",fmt(data.trial_started_at)],["Fin de prueba",fmt(data.trial_ends_at)],["Vigencia pagada",data.paid_until?fmt(data.paid_until):"Sin renovación registrada"]];
  if(!data.suspended&&Math.max(trial,paid)>now)lines.push(["Días restantes",Math.ceil((Math.max(trial,paid)-now)/86400000)]);
  for(const [label,value] of lines){const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b,document.createTextNode(String(value)));out.append(p);}
- const note=document.createElement("p");note.textContent="Las nuevas reservas se bloquean al vencer la suscripción. Los pagos se verifican manualmente.";out.append(note);
+ const note=document.createElement("p");note.textContent="Las nuevas reservas se bloquean al vencer la suscripción. Conserva la referencia que te entrega el banco. Nunca compartas claves ni códigos de seguridad.";out.append(note);
  }catch{if(req===subscriptionRequest)status.textContent="No se pudo consultar la suscripción.";}
 }
 $("#subscriptionRefresh").onclick=loadSubscription;
@@ -783,7 +783,7 @@ async function submitShopOperation(event){
  const amount=$("#renewAmount").value,currency=$("#renewCurrency").value,reference=$("#renewReference").value.trim();
  if(renewal ? !reference : !reason||!["activate","suspend","reactivate"].includes(action))return;
  const label=$("#adminAction").selectedOptions[0]?.textContent;
- if(!window.confirm(renewal?"¿Confirmas que recibiste "+currency+" "+amount+" para "+name+" y verificaste los US$5 a la tasa oficial del BCV vigente el día del pago?":
+ if(!window.confirm(renewal?"¿Confirmas en el banco el ingreso por Pago Móvil de "+currency+" "+amount+" para "+name+" con referencia "+reference+"? ¿Verificaste los US$5 a la tasa oficial del BCV vigente el día del pago?":
   "¿Confirmas la operación «"+label+"» para "+name+"?"))return;
  const controls=[select,$("#adminClose"),$("#adminRefresh"),...$("#renewalForm").elements,...$("#adminActionForm").elements];
  const lock=pendingShopOperation=lockAdminControls(controls);
