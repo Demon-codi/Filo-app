@@ -53,3 +53,12 @@ La copia lógica de PostgreSQL cubre los metadatos del almacenamiento. Para recu
 5. Medir tiempo de recuperación y pérdida máxima de datos. Documentar el resultado sin identificadores. No sobrescribir producción ni redirigir usuarios sin autorización.
 
 El ensayo de [Storage y PostgreSQL del laboratorio](../tests/lab/README.md) solo utiliza información ficticia y no acredita la existencia de copias alojadas.
+
+## Comprobación de la tasa de referencia
+
+1. Antes de habilitar reservas reales, confirmar la fuente autorizada y la fecha de vigencia para Venezuela. La interfaz administrativa permite consultar el sitio del BCV y registrar manualmente una tasa con segundo factor. Confirmar por separado si existe una carga programada y qué fuente utiliza.
+2. Comparar la fecha y el valor con el registro que se muestra al reservar. La aplicación solicita la última tasa con fecha no futura. El cálculo de antigüedad usa la fecha de Caracas y acepta de cero a cuatro días inclusive. Anotar fecha y resultado en el registro operativo, sin datos del cliente.
+3. En el laboratorio, usar un servicio ficticio de USD 7 y una tasa de 20 Bs./USD. Se espera una estimación de Bs. 140,00. Con una tasa de cinco días de antigüedad o una consulta que falla, debe quedar visible la referencia en USD y mantenerse disponible la reserva. No introducir tasas ficticias en la plataforma alojada.
+4. Si hay una discrepancia, no aprobar la validación. Comprobar la fuente, la fecha de vigencia y si el registro ya existe antes de reintentar. La corrección de un registro real necesita autorización. La conversión es orientativa y el pago del cliente se realiza en el local.
+
+El [ensayo de recuperación en un clúster vacío](../tests/lab/README.md#recuperación-en-un-clúster-vacío) permite verificar la base y el acceso con cuentas ficticias. Para recuperar datos alojados se necesita un destino autorizado, un inventario privado de los objetos y un plan de tratamiento de sesiones, bajas y solicitudes posteriores al respaldo.

@@ -359,7 +359,7 @@ El titular confirmó la [reapertura desde el icono en v27](dispositivos.md#iphon
 - Se cotejaron estructura, permisos, políticas y filas. En cada copia se verificaron el aislamiento de perfiles, las reservas y sus avisos, el rechazo del turno duplicado, la cancelación, la liberación del horario y los requisitos de segundo factor mediante identidades simuladas. Las filas coincidieron tras revertir las operaciones.
 - Continúa pendiente autorizar y comprobar por separado la recuperación alojada, incluidos los archivos y roles globales. Revisar el alcance de cualquier cambio de permisos con el responsable antes de aplicarlo fuera del laboratorio.
 
-### Siguiente sesión
+### Pendientes de dispositivos tras la v28
 
 La [matriz física](dispositivos.md#matriz-de-ejecución) tiene 9 de 24 casos completos en ambos sistemas. Quedan 12 abiertos en ambos, 2 solo en iPhone y 1 solo en Android. Agruparlos para reducir intervenciones y preparar los datos ficticios antes de solicitar los teléfonos.
 
@@ -403,3 +403,11 @@ En el laboratorio aislado, Auth y PostgREST confirmaron que otro cliente, el pro
 En Chromium local el campo de contraseña pasó de 21 a 47 píxeles CSS de alto y el botón de guardar de 40 a 44. Se añadió «Volver a Mi cuenta» para salir sin teclado físico. El enlace de recuperación inicia una sesión. El botón permite volver al panel y cerrarla explícitamente. El borrador se borra al salir. Cerrar el formulario no anula una actualización ya enviada.
 
 La prueba con SDK simulado amplía el texto al doble en 320 × 568 y 568 × 320, comprueba el ancho, los controles táctiles y la salida. Se conserva la prueba de Escape y del cambio de contraseña. Siguen pendientes el teclado real, VoiceOver, TalkBack y la entrega de correo en buzones autorizados.
+
+
+### Preparación del piloto tras la v34
+
+- [PR 55](https://github.com/Demon-codi/Filo-app/pull/55) integrada en `d53ec91`. El ensayo de recuperación local incluye los roles y el inicio de sesión después de restaurar.
+- [PR 56](https://github.com/Demon-codi/Filo-app/pull/56) integrada en `07f4940`. Chromium y WebKit pasaron en main. HTML, estilos, código de la aplicación y trabajador publicados coincidieron con la revisión. La [prueba física de accesibilidad](dispositivos.md#accesibilidad-y-actualización-en-una-sola-sesión) sigue abierta.
+- El borrador de privacidad distingue la consulta a FILO de la fuente de carga de la tasa. Se documentó la [verificación de vigencia](operacion.md#comprobación-de-la-tasa-de-referencia) y la retirada de una solicitud de eliminación. Revisar las decisiones privadas de [suscripción y privacidad](legal-draft.md#decisiones-que-debe-revisar-el-responsable-con-asesoría-local) antes de publicar términos.
+- Próximo paso técnico con autorización del responsable. Definir el destino aislado y el alcance de la restauración alojada, sin descargar datos del proyecto a este repositorio. Mantener el piloto cerrado hasta resolver los bloqueantes de seguridad, servicios externos, dispositivos y operación.
