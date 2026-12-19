@@ -708,6 +708,7 @@ $("#adminBtn").onclick=async()=>{
   options($("#adminShop"),data.map(x=>[x.id,x.name+(x.active?"":" (inactiva)")]));
   $("#accountDialog").close();
   adminPanelRevision++;
+  clearAdminOperations();
   $("#adminDialog").showModal();
   await Promise.all([loadAdmin(),loadQueue()]);
  }catch{if(current())$("#accountStatus").textContent="No se pudo acceder a FILO ADMIN.";}
@@ -742,6 +743,20 @@ async function loadAdmin(){
 $("#adminShop").onchange=loadAdmin;
 $("#adminRefresh").onclick=loadAdmin;
 
+// Each submission owns its lock. A late response cannot unlock a newer panel.
+let pendingRate=null,pendingShopOperation=null;
+function lockAdminControls(controls){
+ const enabled=controls.filter(c=>!c.disabled);
+ enabled.forEach(c=>c.disabled=true);
+ return ()=>enabled.forEach(c=>c.disabled=false);
+}
+function clearAdminOperations(){
+ pendingRate?.();
+ pendingShopOperation?.();
+ pendingRate=pendingShopOperation=null;
+ $("#rateForm").reset();
+ $("#rateStatus").textContent="";
+}
 // A subscription change belongs to the confirmed shop, panel and session.
 // A delayed callback must not submit or update a different administrator's view.
 async function submitShopOperation(event){
@@ -759,8 +774,7 @@ async function submitShopOperation(event){
  if(!window.confirm(renewal?"¿Confirmas que recibiste "+currency+" "+amount+" para "+name+"?":
   "¿Confirmas la operación «"+label+"» para "+name+"?"))return;
  const controls=[select,$("#adminClose"),$("#adminRefresh"),...$("#renewalForm").elements,...$("#adminActionForm").elements];
- const enabled=controls.filter(c=>!c.disabled);
- enabled.forEach(c=>c.disabled=true);
+ const lock=pendingShopOperation=lockAdminControls(controls);
  const status=$("#adminStatus");
  status.textContent=renewal?"Registrando la renovación…":"Registrando la operación…";
  try{
@@ -780,7 +794,9 @@ async function submitShopOperation(event){
  }catch{
   if(current())status.textContent=renewal?"No se pudo confirmar el registro. Consulta el historial antes de reintentar.":
    "No se pudo confirmar la operación. Actualiza el historial antes de reintentar.";
- }finally{enabled.forEach(c=>c.disabled=false);}
+ }finally{
+  if(pendingShopOperation===lock){lock();pendingShopOperation=null;}
+ }
 }
 $("#renewalForm").onsubmit=submitShopOperation;
 $("#adminActionForm").onsubmit=submitShopOperation;
@@ -886,7 +902,31 @@ let unreadRevision=0;
 async function refreshUnread(){const rev=++unreadRevision,btn=$("#notificationsBtn");try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==unreadRevision)return;if(ue||!u.user){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");return;}const {count,error}=await authClient.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",u.user.id).is("read_at",null);if(rev!==unreadRevision)return;if(error)throw error;btn.textContent="🔔"+(count?" "+(count>99?"99+":count):"");btn.setAttribute("aria-label","Notificaciones: "+count+" sin leer");}catch{if(rev===unreadRevision){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");}}}
 if(authClient){authClient.auth.onAuthStateChange(()=>{setTimeout(refreshUnread,0);});setInterval(()=>{if(navigator.onLine&&!document.hidden)refreshUnread();},60000);document.addEventListener("visibilitychange",()=>{if(navigator.onLine&&!document.hidden)refreshUnread();});}
 
-$("#rateForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button"),status=$("#rateStatus"),date=$("#rateDate").value,rate=$("#rateValue").value;if(!window.confirm("¿Verificaste en el BCV la tasa "+rate+" para "+date+"?"))return;btn.disabled=true;try{await requireAdmin();const {error}=await authClient.rpc("filo_record_exchange_rate",{p_date:date,p_rate:rate});if(error){status.textContent=error.code==="23505"?"Ya existe una tasa para esa fecha.":"No se pudo registrar la tasa.";return;}status.textContent="Tasa registrada correctamente.";e.target.reset();}catch{status.textContent="No se pudo confirmar el registro.";}finally{btn.disabled=false;}};
+$("#rateForm").onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,status=$("#rateStatus");
+ const revision=sessionRevision,panel=adminPanelRevision;
+ const current=()=>revision===sessionRevision&&panel===adminPanelRevision&&$("#adminDialog").open;
+ const date=$("#rateDate").value,rate=$("#rateValue").value;
+ if(!current()||pendingRate||!form.reportValidity())return;
+ if(!window.confirm("¿Verificaste en el BCV la tasa "+rate+" para "+date+"?"))return;
+ const lock=pendingRate=lockAdminControls([...form.elements]);
+ status.textContent="Registrando la tasa…";
+ try{
+  await requireAdmin();
+  if(!current())return;
+  const {error}=await authClient.rpc("filo_record_exchange_rate",{p_date:date,p_rate:rate});
+  if(!current())return;
+  if(error?.code==="23505"){status.textContent="Ya existe una tasa para esa fecha.";return;}
+  if(error)throw error;
+  status.textContent="Tasa registrada correctamente.";
+  form.reset();
+ }catch{
+  if(current())status.textContent="No se pudo confirmar el registro. Verifica la tasa antes de reintentar.";
+ }finally{
+  if(pendingRate===lock){lock();pendingRate=null;}
+ }
+};
 
 $("#forgotPassword").onclick=async()=>{
  $("#authPassword").value="";
@@ -1212,7 +1252,7 @@ mfaButton.onclick=async()=>{
 
 let privatePanelRevision=0,moderationRevision=0;
 function clearPrivateAdminPanels(){privatePanelRevision++;moderationRevision++;privacyQueue.replaceChildren();moderationArea.replaceChildren();privacyQueueButton.disabled=false;moderationButton.disabled=false;}
-$("#adminDialog").addEventListener("close",()=>{if($("#adminDialog").open)return;adminPanelRevision++;resetAdminDrafts();clearPrivateAdminPanels();queueRequest++;adminRequest++;for(const id of ["applicationQueue","adminPayments","adminDetails","adminEvents"])$("#"+id)?.replaceChildren();});
+$("#adminDialog").addEventListener("close",()=>{if($("#adminDialog").open)return;adminPanelRevision++;clearAdminOperations();resetAdminDrafts();clearPrivateAdminPanels();queueRequest++;adminRequest++;for(const id of ["applicationQueue","adminPayments","adminDetails","adminEvents"])$("#"+id)?.replaceChildren();});
 // Also invalidate requests in flight when a shared device changes accounts.
 function clearSessionView(){
  recoveryRequest=null;
@@ -1230,6 +1270,7 @@ function clearSessionView(){
  catalogSearchRevision++;catalogSnapshot=null;catalogLoading=false;slotRequest++;selectedShop=null;resetBookingAttempt();
  clearTimeout(searchTimer);
  clearBusinessPanel();
+ clearAdminOperations();
  clearPrivateAdminPanels();
  for(const dialog of document.querySelectorAll("dialog[open]:not(#accountDialog)"))dialog.close();
  for(const form of document.forms)form.reset();

@@ -381,3 +381,7 @@ Al cambiar de cuenta, FILO libera el botón de envío de la sesión anterior. Si
 ### FILO Business · PWA v31
 
 Al cambiar de local se descartan los campos sin enviar del catálogo, los horarios, los bloqueos y el archivo seleccionado. Al cambiar de barbero se limpian los horarios y bloqueos en edición. Un catálogo que falla deja los controles de agenda sin barbero y los botones para añadir horarios y bloqueos deshabilitados. En el navegador se simula una consulta de solapamiento pendiente, un segundo local sin catálogo disponible y el regreso al primero. La respuesta antigua no debe provocar una inserción. Los cambios enviados al servidor antes de cambiar de local pueden completarse.
+
+### FILO ADMIN · PWA v32
+
+Al cerrar el panel o terminar la sesión, FILO descarta los campos y el mensaje de la tasa BCV y libera los controles de suscripción. Cada envío mantiene su propio bloqueo. Una respuesta tardía no debe borrar el borrador ni habilitar los botones de un envío posterior. La prueba de navegador usa tasas y renovaciones simuladas, comprueba el rechazo con AAL1 y cubre el cierre por Escape, la reapertura, los duplicados y el éxito. El cierre no revoca una operación recibida por el servidor. Comprobar el historial antes de repetir un pago pendiente.
