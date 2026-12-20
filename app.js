@@ -290,7 +290,24 @@ async function startBooking(shop){
    description.textContent="Última tasa registrada: Bs. "+rate.ves_per_usd+" por USD, vigente desde "+rate.value_date+". El pago en bolívares se calcula el día del corte.";
   }else description.textContent="Tasa reciente no disponible. "+base;
   await slots;
- }catch{if(current())showMessage("Error","No se pudo abrir la reserva.");}
+ }catch{
+  if(!current())return;
+  // Never offer a fresh form over a booking that may already be in flight.
+  if($("#bookingDialog").open)return;
+  showMessage("No se pudo abrir la reserva","No se envió la reserva. Revisa tu conexión e inténtalo de nuevo.");
+  const retry=document.createElement("button");
+  retry.type="button";
+  retry.className="primary-button";
+  retry.style.width="100%";
+  retry.textContent="Volver a abrir el formulario";
+  retry.onclick=()=>{
+   if(!current()||!$("#messageDialog").open||!retry.isConnected||retry.disabled)return;
+   retry.disabled=true;
+   $("#messageDialog").close();
+   startBooking(shop);
+  };
+  $("#messageBody").append(retry);
+ }
 }
 const retrySlots=$("#retrySlots"),slotStatus=$("#slotStatus");
 async function refreshSlots({announce=false}={}){

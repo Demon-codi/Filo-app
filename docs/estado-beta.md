@@ -529,3 +529,9 @@ Con la [v45](https://github.com/Demon-codi/Filo-app/pull/76) en el laboratorio l
 La v46 consulta la cita del cliente con la misma barbería, barbero, servicio, hora y estado confirmado antes de ofrecer otra hora. Si falla la lectura, mantiene la selección y permite verificar sin volver a insertar. Se conserva la restricción de exclusión en la base.
 
 En [dos laboratorios independientes](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos), Chromium recuperó la confirmación tras el conflicto y WebKit tras perder directamente la respuesta. Cada navegador registró un envío de la interfaz y una consulta del turno exacto. En ambos se comprobó una única cita para ese turno en Mis citas, la cancelación por el propietario, el aviso interno al cliente y el cierre de sesión. Chromium también superó la reapertura sin conexión y la reconexión. No se enviaron avisos push. La [prueba en teléfonos](dispositivos.md#reserva-con-respuesta-interrumpida) sigue pendiente.
+
+### Corte en FILO Lab v46 desde iPhone y recuperación del formulario · 20 de diciembre de 2026
+
+La primera apertura del formulario mostró un error. La causa no pudo determinarse. En ese momento no había reservas nuevas y aún no se había activado el corte. Tras reintentar, el laboratorio registró una respuesta descartada después del guardado y una única cita nueva confirmada. Se contrastó el mismo identificador en la API con los dos perfiles ficticios y un aviso interno por destinatario. Queda pendiente la confirmación visual en el teléfono. No se necesita otra reserva.
+
+La v47 ofrece **Volver a abrir el formulario** si falla la apertura. El botón vuelve a comprobar la sesión y carga la misma barbería. Solo la confirmación explícita envía la reserva. En Chromium y WebKit se simuló un fallo de lectura de los servicios y se comprobó la recuperación de la misma barbería sin escrituras. Esta comprobación es independiente del corte de respuesta posterior al guardado.
