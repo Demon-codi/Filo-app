@@ -119,6 +119,16 @@ assert.deepEqual(await appointments(other),[]);
 assert.ok(!(await slots()).some(x=>x.slot===initial[0].slot));
 console.log('Catalog, availability, concurrent booking, VES at shop and customer isolation passed');
 
+// A repeated request from the winning customer must not create another appointment or notice.
+const notices = session => rest(session,'notifications?select=kind&booking_id=eq.'+booking.id);
+await reserve(customer,initial[0].slot,'23P01');
+assert.deepEqual(await appointments(owner),agenda);
+assert.deepEqual(await appointments(customer),agenda);
+assert.deepEqual(await notices(customer),[{kind:'confirmed'}]);
+assert.deepEqual(await notices(owner),[{kind:'new_booking'}]);
+assert.deepEqual(await notices(other),[]);
+console.log('Same-customer replay rejected with one booking and one notice per recipient');
+
 const action = p_action => rest(verified,'rpc/filo_shop_action',{p_shop:shop,p_action,p_reason:'Laboratorio'});
 await action('suspend');
 assert.equal((await subscription()).suspended,true);
@@ -133,7 +143,6 @@ assert.equal((await appointments(owner)).length,2);
 await rest(customer,'bookings?id=eq.'+booking.id,{status:'cancelled'},'PATCH');
 assert.equal((await appointments(customer))[0].status,'cancelled');
 assert.ok((await slots()).some(x=>x.slot===initial[0].slot));
-const notices = session => rest(session,'notifications?select=kind&booking_id=eq.'+booking.id);
 for (const [recipient, kinds] of [[customer,['cancelled','confirmed']],[owner,['cancelled','new_booking']],[other,[]]]) {
   assert.deepEqual((await notices(recipient)).map(n=>n.kind).sort(), kinds);
 }

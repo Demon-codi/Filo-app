@@ -504,8 +504,12 @@ Las pruebas mantienen servicio, barbero y fecha al reconectar, exigen elegir otr
 
 ### Reconexión en iPhone · FILO Lab v44 · 20 de diciembre de 2026
 
-En la versión de la [PR 72](https://github.com/Demon-codi/Filo-app/pull/72) (`24d6a3f`), el usuario confirmó que se conservó la fecha y se pidió elegir nuevamente la hora tras recuperar Internet. El ensayo se hizo antes de la confirmación. El cambio directo entre wifi y datos, el anuncio con lector de pantalla y la pérdida de conexión durante el envío son casos distintos.
+En la versión de la [PR 72](https://github.com/Demon-codi/Filo-app/pull/72) (`24d6a3f`), el usuario confirmó que se conservó la fecha y se pidió elegir nuevamente la hora tras recuperar Internet. El usuario indicó que pulsó «Confirmar reserva» tras reconectar. El cambio directo entre wifi y datos, el anuncio con lector de pantalla y la pérdida de conexión durante el envío son casos distintos.
 
-En el laboratorio se observó una cita ficticia nueva confirmada tras reabrir el portal. La base no registra los gestos del teléfono. Queda por aclarar si se pulsó «Confirmar reserva». En una reproducción con Chromium, el SDK y la base local se seleccionó mañana, se simuló una desconexión de diez segundos y se eligió una hora al volver. Se bloquearon posibles escrituras y se observaron cero intentos y cero envíos del formulario.
+El primer recuento de citas creadas desde la reapertura del portal mostró una confirmada. Al cerrar el laboratorio había dos confirmadas en ese intervalo. Los totales no permiten comparar los turnos ni atribuir la segunda cita a una acción concreta. Para próximos ensayos, antes de cerrar el laboratorio, comparar el número de confirmaciones intencionales con el de citas y turnos distintos, sin conservar identificadores personales.
+
+En una reproducción con Chromium, el SDK y la base local se seleccionó mañana, se simuló una desconexión de diez segundos y se eligió una hora al volver. Se bloquearon posibles escrituras y se observaron cero intentos y cero envíos del formulario.
 
 La regresión de navegador usa una fecha distinta a la inicial y cuenta los intentos de inserción en la API simulada antes y después de la confirmación explícita.
+
+En una ejecución independiente del laboratorio con datos ficticios, el mismo cliente repitió la solicitud del turno ya confirmado. PostgreSQL rechazó el segundo intento con `23P01`. Se comprobó que quedó una sola cita y un aviso interno para el cliente y otro para el propietario. Este control cubre el mismo barbero y turno y no determina el origen de la segunda cita del ensayo físico.
