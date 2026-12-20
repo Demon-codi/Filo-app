@@ -1,3 +1,4 @@
+import {checkCatalogFirst} from './catalog-first.mjs';
 import {checkCustomerTabs} from './customer-tabs.mjs';
 import {checkRecoveryEmail} from './recovery-email.mjs';
 import {checkSearchRotation} from './search-rotation.mjs';
@@ -338,6 +339,7 @@ try {
    await serviceFilter.fill('');
    await page.waitForFunction(rev=>catalogSearchRevision>rev&&!catalogLoading,beforeClear);
  }
+ await checkCatalogFirst(page);
  await checkCustomerTabs(page);
  await checkReadRetries(page);
  // A late quotation from one shop must never reopen a closed booking at another.
