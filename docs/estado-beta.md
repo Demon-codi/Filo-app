@@ -444,7 +444,7 @@ La v40 deja las barras en el flujo de la página mientras un filtro tiene el foc
 
 **Prueba física superada en iPhone.** El titular confirmó la versión 40 en Cuenta. Con el teclado abierto en horizontal, la captura muestra el texto «Black» y el campo completo sin la barra de navegación encima. El titular confirmó que la pantalla vuelve a verse correctamente en vertical. No hace falta repetir este recorrido salvo regresión.
 
-Siguen pendientes VoiceOver, la reserva accesible en el laboratorio y la comprobación en Android. La conservación de una preferencia entre versiones se verificará aparte.
+Siguen pendientes la reserva con VoiceOver en el laboratorio y la comprobación en Android. La conservación de una preferencia entre versiones se verificará aparte.
 
 ### Nombre y cierre del perfil · PWA v41
 
@@ -456,4 +456,6 @@ La prueba automatizada cubre anchos de 320, 390 y 844 px, títulos de 26 y 52 px
 
 En Chromium se reprodujo la pérdida de foco al cerrar el perfil si una actualización del listado reemplazaba el botón original. Al abrir con teclado, FILO busca el nuevo botón de la misma barbería o vuelve al buscador si ya no figura. Respeta el foco de otros controles y diálogos.
 
-La prueba automatizada fuerza una actualización del catálogo simulado y comprueba el nombre del perfil, el foco inicial y de regreso, las etiquetas de reserva y el estado de los horarios. Queda por comprobar en iPhone cómo VoiceOver anuncia el perfil, su cierre y el regreso al listado. La reserva accesible se prueba en el laboratorio.
+La prueba automatizada fuerza una actualización del catálogo simulado y comprueba el nombre del perfil, el foco inicial y de regreso, las etiquetas de reserva y el estado de los horarios. El usuario confirmó en iPhone con VoiceOver la apertura, lectura y cierre del perfil en la prueba de v42 (c86613c, PR 66). No se registró el destino exacto del foco de VoiceOver al cerrar. El retorno del foco del teclado se comprobó en Chromium y WebKit.
+
+El siguiente ensayo físico usa exclusivamente FILO Lab, el perfil ficticio de cliente y la barbería FILO Laboratorio. Comprobar con texto ampliado y VoiceOver el servicio, barbero, fecha y hora, confirmar una sola vez y verificar el anuncio de confirmación. La prueba del perfil no acredita este recorrido ni TalkBack en Android.
