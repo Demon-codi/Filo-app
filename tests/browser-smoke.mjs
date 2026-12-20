@@ -1,3 +1,4 @@
+import {checkLoadReport} from './load-report.mjs';
 import {checkCatalogFirst} from './catalog-first.mjs';
 import {checkCustomerTabs} from './customer-tabs.mjs';
 import {checkRecoveryEmail} from './recovery-email.mjs';
@@ -27,10 +28,10 @@ try {
  let sdkAvailable=false;
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
- if(route.request().url()==='http://127.0.0.1:8765/'){
+ const url=new URL(route.request().url());
+ if(url.origin==='http://127.0.0.1:8765'&&url.pathname==='/'&&['','?medir=1'].includes(url.search)){
   return route.fulfill({body:testHTML,contentType:'text/html; charset=utf-8'});
  }
- const url=new URL(route.request().url());
  if(url.origin==='http://127.0.0.1:8765')return route.continue();
  if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.endsWith('/supabase.js')){
   if(!sdkAvailable)return route.abort();
@@ -39,7 +40,9 @@ try {
  return route.abort();
  });
  await page.addInitScript({path:'tests/fixtures/device-push.js'});
+ await checkLoadReport(page,enabled=>{sdkAvailable=enabled;});
  await page.goto('http://127.0.0.1:8765/');
+ assert.equal(await page.locator('#loadReport').count(),0);
  const unnamed=await page.locator('dialog').evaluateAll(dialogs=>dialogs.filter(dialog=>{
   const title=dialog.querySelector('h2');
   return !title?.textContent.trim()||!title.id||dialog.getAttribute('aria-labelledby')!==title.id||

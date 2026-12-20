@@ -75,6 +75,14 @@ Solo cuando el responsable haya activado la [pérdida controlada de respuesta](.
 3. Si aparece **Verificar mi cita**, pulsar ese botón. Si se ofrece otra hora, detenerse sin hacer otra reserva. Consultar **Mis citas** y comprobar que hay una sola cita confirmada para esa fecha y hora.
 4. El responsable comprueba que el laboratorio registró el corte y coteja el turno en la agenda del propietario. Sin constancia del corte, el ensayo no es concluyente. El cambio físico de Wi-Fi a datos se registra por separado.
 
+## Medir el catálogo con datos móviles
+
+1. Desactivar Wi-Fi y comprobar que hay datos móviles. Abrir [Medir FILO](https://demon-codi.github.io/Filo-app/?medir=1) en Safari o Chrome y mantener la pestaña visible. Basta con entrar como invitado.
+2. Anotar el tiempo de **Catálogo listo**, el de consulta y el dato de transferencia si aparece. Si indica **Sin medición** o **Medición interrumpida**, registrar ese mensaje.
+3. Pulsar **Volver a medir** una vez y anotar el segundo resultado. Compartir solo las cifras o el recorte del panel. Restablecer el Wi-Fi.
+
+La recarga puede aprovechar la caché. No equivale a abrir la aplicación instalada desde el icono. No hace falta iniciar sesión ni reservar.
+
 ## Sesión privada de FILO Lab
 
 Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos) únicamente con el titular del entorno. Abrir el enlace en Safari o Chrome y verificar el encabezado **FILO Lab · Prueba privada**. Si solicita credenciales personales dentro de FILO, detenerse. El portal puede pedir al titular que inicie sesión antes de abrir la vista. No compartir esa sesión.
