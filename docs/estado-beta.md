@@ -551,3 +551,11 @@ Medición de referencia en la publicación v48 con Chromium móvil emulado, tres
 La v49 prioriza el estilo y los scripts sobre las fuentes, conserva la comprobación de integridad del SDK y permite buscar, consultar perfiles y abrir la reserva mientras se verifican las favoritas. Las respuestas de otro catálogo o de otra cuenta se descartan. En una primera instalación, la descarga para uso sin conexión empieza cuando termina la consulta del catálogo o al cabo de tres segundos, lo que ocurra primero. Si la página ya está controlada por el service worker, sigue comprobando la actualización al iniciar.
 
 En una comparación local de Chromium con sesión ficticia y dos segundos de demora en la lectura de favoritas, el botón de reserva se habilitó 2057 ms después de solicitar el catálogo en v48 y 24 ms después en v49. La marca de favorita llegó a los 2024 ms en v49. Esta prueba aísla la dependencia entre las dos consultas y excluye la descarga inicial de la página. La regresión en `tests/catalog-first.mjs` retiene la respuesta, prueba los filtros y el foco y entrega una respuesta antigua tras una consulta fallida.
+
+### Medición opcional del catálogo · v50
+
+Como referencia, en la publicación v49, tres aperturas de invitado en Chromium móvil emulado tardaron 3515, 2264 y 1668 ms hasta la tarjeta de reserva. La mediana fue 2264 ms frente a los 2645 ms de v48. Son muestras pequeñas de otra red. Falta medir la experiencia en Maturín.
+
+El [protocolo en el teléfono](dispositivos.md#medir-el-catálogo-con-datos-móviles) usa `?medir=1`. Mide desde el inicio de la navegación hasta que el botón de reserva está habilitado en el documento. El segundo tiempo incluye la consulta y la creación de las tarjetas. La prueba excluye el tiempo de elegir un turno y confirmar una cita. El panel no envía ni persiste resultados. El navegador puede ocultar el tamaño de las respuestas de otros orígenes o servir archivos de caché. La cifra de transferencia es parcial.
+
+La prueba automatizada usa un catálogo simulado y cubre la falta del SDK, la recarga, el cierre y la ausencia del panel en el enlace habitual o con fragmento.

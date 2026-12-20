@@ -217,7 +217,60 @@ $("#logoutBtn").onclick=async()=>{
  finally{button.disabled=false;}
 };
 
+// Only the opt-in link displays timings. No telemetry or persistent history.
+function measureCatalog(start,ready){
+ const revision=catalogSearchRevision;
+ let interrupted=document.hidden;
+ const visibility=()=>{if(document.hidden)interrupted=true;};
+ document.addEventListener("visibilitychange",visibility);
+ ready.then(()=>{
+  const end=performance.now();
+  document.removeEventListener("visibilitychange",visibility);
+  const panel=document.createElement("section");
+  panel.id="loadReport";
+  panel.className="section";
+  panel.setAttribute("aria-label","Medición de carga");
+  const add=(tag,cls,text)=>{
+   const el=document.createElement(tag);
+   el.className=cls;
+   el.textContent=text;
+   panel.append(el);
+   return el;
+  };
+  const version=new URL($('script[src^="app.js?v="]').src).searchParams.get("v");
+  const nav=performance.getEntriesByType?.("navigation")?.[0];
+  const mode=nav?.type==="reload"?"RECARGA":nav?.type==="navigate"?"APERTURA":"MEDICIÓN";
+  add("p","eyebrow","FILO · V"+version+" · "+mode);
+  const seconds=ms=>(ms/1000).toFixed(2).replace(".",",")+" s";
+  if(interrupted||nav?.type==="back_forward"||revision!==catalogSearchRevision){
+   add("h2","","Medición interrumpida");
+   add("p","muted","Vuelve a medir sin cambiar de pestaña.");
+  }else if(!$("#shopList").querySelector(".shop-card .primary-button:enabled")){
+   add("h2","","Sin medición");
+   add("p","muted","No hubo una barbería disponible al abrir. Revisa la conexión y los filtros.");
+  }else{
+   add("h2","","Catálogo listo en "+seconds(end));
+   add("p","muted","De ese tiempo, "+seconds(end-start)+" correspondieron a consultar y mostrar las barberías.");
+   const entries=performance.getEntriesByType?.("resource")||[];
+   const bytes=[nav,...entries].reduce((sum,r)=>sum+(r?.transferSize||0),0);
+   add("p","muted",bytes?"Transferencia parcial · "+Math.ceil(bytes/1000)+" kB registrados por el navegador.":"Transferencia no disponible o servida desde caché.");
+  }
+  const repeat=add("button","primary-button","Volver a medir");
+  repeat.type="button";
+  repeat.style.minHeight="44px";
+  repeat.onclick=()=>location.reload();
+  const close=add("button","primary-button","Cerrar");
+  close.type="button";
+  close.style.cssText="margin-left:8px;min-height:44px;background:var(--panel);color:var(--white)";
+  close.onclick=()=>panel.remove();
+  $("main").prepend(panel);
+  window.addEventListener("pageshow",e=>{if(e.persisted)panel.remove();});
+ });
+}
+const measureLoad=location.search==="?medir=1"&&!location.hash;
+const catalogStart=measureLoad?performance.now():0;
 const initialCatalog=loadCatalog();
+if(measureLoad)measureCatalog(catalogStart,initialCatalog);
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  // Avoid competing with the first catalog request for a full offline download.
  // Still install on a slow or failed connection, and check updates immediately.
