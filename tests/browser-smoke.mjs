@@ -320,41 +320,12 @@ try {
  await activate.click();
  await page.getByText('Permiso no concedido.').waitFor();
  assert.equal(await page.evaluate(()=>window.testPush.subscriptions),0);
- await page.evaluate(()=>Object.assign(window.testPush,{permission:'granted',rejectRegistration:true}));
- await activate.click();
- await page.getByText(/No se pudo confirmar la activación/).waitFor();
- assert.equal(await page.evaluate(()=>window.testPush.revocations),1);
- await page.evaluate(()=>window.testPush.rejectRegistration=false);
- await activate.click();
- await page.getByText('Avisos activados en este dispositivo.').waitFor();
- await activate.click();
- await page.waitForFunction(()=>window.testPush.writes===2);
- assert.equal(await page.evaluate(()=>window.testPush.subscriptions),2);
- // An existing subscription must also be revoked when registration cannot be confirmed.
- await page.evaluate(()=>window.testPush.rejectRegistration=true);
- await activate.click();
- await page.getByText(/No se pudo confirmar la activación/).waitFor();
- assert.equal(await page.evaluate(()=>window.testPush.revocations),2);
- await page.evaluate(()=>window.testPush.rejectRegistration=false);
- await activate.click();
- await page.getByText('Avisos activados en este dispositivo.').waitFor();
- await page.evaluate(async()=>{
-   window.testPush.rejectRemoval=true;
-   const reg=await navigator.serviceWorker.ready;
-   window.dismissed=0;
-   reg.getNotifications=async()=>[{close(){window.dismissed++;}}];
- });
- await page.locator('#pushDisable').click();
- await page.getByText(/No se pudo confirmar la baja en el servidor/).waitFor();
- assert.equal(await page.evaluate(()=>window.testPush.revocations),3);
- assert.equal(await page.evaluate(()=>window.dismissed),1);
- await page.evaluate(async()=>{
-   window.testPush.rejectRemoval=false;
-   const reg=await navigator.serviceWorker.ready;
-   reg.getNotifications=async()=>{throw Error('Notification list unavailable');};
- });
- await activate.click();
- await page.getByText('Avisos activados en este dispositivo.').waitFor();
+ // Keep permission denied through booking and cancellation, including retries.
+ const assertNoPush=async()=>assert.deepEqual(await page.evaluate(()=>{
+   const {permission,requests,subscriptions,writes=0}=window.testPush;
+   return {permission,requests,subscriptions,writes};
+ }),{permission:'denied',requests:1,subscriptions:0,writes:0});
+ await assertNoPush();
  await page.locator('#notificationsClose').click();
  await page.locator('[data-view="favorites"]').click();
  await page.getByText('Todavía no tienes favoritas.').waitFor();
@@ -517,6 +488,7 @@ try {
  await page.locator('#timeSelect').selectOption({index:1});
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Tu cita está confirmada. Pagarás en la barbería.').waitFor();
+ await assertNoPush();
  await page.locator('#messageClose').click();
  await page.locator('[data-view="bookings"]').click();
  const cancelAppointment=page.getByRole('button',{name:'Cancelar cita'});
@@ -579,6 +551,45 @@ try {
  await page.getByRole('button',{name:'Cancelar cita'}).click();
  await page.getByText('Cancelada',{exact:true}).waitFor();
  await page.locator('#messageClose').click();
+ await assertNoPush();
+ // Only a new opt-in after the user changes permissions may subscribe.
+ await page.locator('#notificationsBtn').click();
+ await page.evaluate(()=>Object.assign(window.testPush,{permission:'granted',rejectRegistration:true}));
+ await activate.click();
+ await page.getByText(/No se pudo confirmar la activación/).waitFor();
+ assert.equal(await page.evaluate(()=>window.testPush.revocations),1);
+ await page.evaluate(()=>window.testPush.rejectRegistration=false);
+ await activate.click();
+ await page.getByText('Avisos activados en este dispositivo.').waitFor();
+ await activate.click();
+ await page.waitForFunction(()=>window.testPush.writes===2);
+ assert.equal(await page.evaluate(()=>window.testPush.subscriptions),2);
+ // An existing subscription must also be revoked when registration cannot be confirmed.
+ await page.evaluate(()=>window.testPush.rejectRegistration=true);
+ await activate.click();
+ await page.getByText(/No se pudo confirmar la activación/).waitFor();
+ assert.equal(await page.evaluate(()=>window.testPush.revocations),2);
+ await page.evaluate(()=>window.testPush.rejectRegistration=false);
+ await activate.click();
+ await page.getByText('Avisos activados en este dispositivo.').waitFor();
+ await page.evaluate(async()=>{
+   window.testPush.rejectRemoval=true;
+   const reg=await navigator.serviceWorker.ready;
+   window.dismissed=0;
+   reg.getNotifications=async()=>[{close(){window.dismissed++;}}];
+ });
+ await page.locator('#pushDisable').click();
+ await page.getByText(/No se pudo confirmar la baja en el servidor/).waitFor();
+ assert.equal(await page.evaluate(()=>window.testPush.revocations),3);
+ assert.equal(await page.evaluate(()=>window.dismissed),1);
+ await page.evaluate(async()=>{
+   window.testPush.rejectRemoval=false;
+   const reg=await navigator.serviceWorker.ready;
+   reg.getNotifications=async()=>{throw Error('Notification list unavailable');};
+ });
+ await activate.click();
+ await page.getByText('Avisos activados en este dispositivo.').waitFor();
+ await page.locator('#notificationsClose').click();
  // A pending account lookup must not request a profile after logout starts.
  await page.evaluate(()=>{
    const auth=authClient.auth, get=auth.getUser, signOut=auth.signOut, from=authClient.from;

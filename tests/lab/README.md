@@ -73,6 +73,10 @@ En modo navegador, Playwright sustituye la API de notificaciones y la suscripci�
 
 La quinta cuenta solicita una segunda barbería. Tras su aprobación se comprueban dos catálogos y precios distintos, agendas y datos de estadísticas separados, visibilidad de suscripciones y continuidad de la segunda agenda cuando se suspende la primera. El modo básico excluye Storage. Ninguna prueba automatizada envía avisos a un proveedor real.
 
+### Reservar sin aceptar avisos del sistema
+
+En `--browser` se simula la denegación del permiso de notificaciones del dispositivo. Con Auth y PostgREST locales se confirma una reserva pese a una respuesta retenida y se cancela aunque se pierda la respuesta. Tras cada operación se comprueba que la campana muestre un único aviso nuevo del tipo esperado, sin volver a pedir permiso ni crear una suscripción. PostgreSQL debe mantener vacías las suscripciones y la cola externa. El siguiente recorrido vuelve a permitir avisos mediante una acción explícita. La prueba física del diálogo de permisos en cada sistema se registra por separado.
+
 ### Avisos nuevos después de cambiar de cliente
 
 El modo `--browser` abre dos contextos independientes con la interfaz y el SDK reales. La cuenta A activa avisos en ambos. En el contexto compartido cierra sesión y la cuenta B activa una suscripción nueva. La cuenta A mantiene su sesión en el otro contexto.
