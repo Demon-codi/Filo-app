@@ -36,6 +36,11 @@ export async function checkInterruptedLookup(page){
   await page.selectOption('#timeSelect',{index:1});
 }
 
+function expectedBooking(time){
+  return {customer_id:'customer-test',barbershop_id:'test',service_id:'service-test',
+    barber_id:'barber-test',appointment_at:time,status:'confirmed'};
+}
+
 // Simulate a stalled writer, a stalled first read, then a matching row. Only
 // these two controlled requests get a short deadline. A late write result
 // must not replace the read-only reconciliation UI with a confirmation.
@@ -82,8 +87,7 @@ export async function checkSlowBooking(page){
   await page.click('#bookingClose');
   await page.locator('.shop-card .primary-button').click();
   await page.getByText('¡Reserva confirmada!').waitFor();
-  const filters={customer_id:'customer-test',barbershop_id:'test',service_id:'service-test',
-    barber_id:'barber-test',appointment_at:time,status:'confirmed'};
+  const filters=expectedBooking(time);
   assert.deepEqual(await page.evaluate(()=>window.slowBooking),{writes:1,checks:[filters,filters],aborts:2});
   await page.evaluate(()=>window.restoreSlowBooking());
   await page.click('#messageClose');
@@ -126,11 +130,45 @@ export async function checkInterruptedVerification(page,firstReadMatches){
   assert.ok(await page.locator('#verifyBooking').isDisabled());
   await page.evaluate(()=>window.releaseRead());
   await page.getByText('¡Reserva confirmada!').waitFor({timeout:5000});
-  const filters={customer_id:'customer-test',barbershop_id:'test',service_id:'service-test',
-    barber_id:'barber-test',appointment_at:time,status:'confirmed'};
+  const filters=expectedBooking(time);
   assert.deepEqual(await page.evaluate(()=>window.interrupted),
     {writes:1,reads:firstReadMatches?[filters]:[filters,filters]});
   await page.evaluate(()=>{window.restoreVerification();delete window.releaseRead;});
+  await page.click('#messageClose');
+}
+
+// A conflict can be the result of a transport retry after a successful insert.
+// A failed lookup proves neither ownership nor the absence of a booking.
+export async function checkBookingConflict(page){
+  await page.evaluate(()=>{
+    const from=authClient.from;
+    window.conflict={writes:0,reads:[]};
+    authClient.from=function(table){
+      const q=from.call(this,table);
+      if(table!=='bookings')return q;
+      const filters={};
+      q.insert=async()=>{window.conflict.writes++;return {error:{code:'23P01'}};};
+      q.eq=(key,value)=>{filters[key]=value;return q;};
+      q.maybeSingle=async()=>{
+        window.conflict.reads.push(filters);
+        if(window.conflict.reads.length===1)return {error:{message:'Unavailable'},data:null};
+        return {data:{id:'own-appointment'}};
+      };
+      return q;
+    };
+    window.restoreConflict=()=>{authClient.from=from;};
+  });
+  const time=await page.inputValue('#timeSelect');
+  const submit=page.locator('#bookingForm button[type=submit]');
+  await submit.click();
+  await page.getByText(/No pudimos verificar tu cita/).waitFor();
+  assert.ok(await submit.isHidden());
+  assert.equal(await page.inputValue('#timeSelect'),time);
+  await page.click('#verifyBooking');
+  await page.getByText('¡Reserva confirmada!').waitFor();
+  const filters=expectedBooking(time);
+  assert.deepEqual(await page.evaluate(()=>window.conflict),{writes:1,reads:[filters,filters]});
+  await page.evaluate(()=>window.restoreConflict());
   await page.click('#messageClose');
 }
 

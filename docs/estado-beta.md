@@ -521,3 +521,11 @@ Con la respuesta de la reserva perdida, otro corte de conexión podía interrump
 En la v45, mientras el diálogo sigue abierto, FILO espera la consulta en curso. Si confirma la cita, usa ese resultado. Si la consulta interrumpida no confirma la cita, vuelve a consultar al recuperar la red. Un fallo posterior sin otro corte deja disponible la verificación manual. No se reenvía la reserva.
 
 La prueba automatizada comprobó en Chromium un solo envío por caso, una lectura si llegó la confirmación tardía y dos lecturas si falló la primera. Se comparan cliente, barbería, barbero, servicio, hora y estado. Sigue pendiente la prueba física de corte durante el envío en la [matriz móvil](dispositivos.md#matriz-de-ejecución).
+
+### Conflicto con la propia cita tras perder la respuesta · v46 · 20 de diciembre de 2026
+
+Con la [v45](https://github.com/Demon-codi/Filo-app/pull/76) en el laboratorio local se cortó la respuesta después del HTTP 201 de PostgREST. En Chromium se observó un conflicto de exclusión (`23P01`) tras un solo envío desde la interfaz. La aplicación pedía elegir otra hora pese a que la cita ya estaba confirmada. El ensayo usa datos ficticios y es independiente de las dos reservas intencionales anteriores del iPhone.
+
+La v46 consulta la cita del cliente con la misma barbería, barbero, servicio, hora y estado confirmado antes de ofrecer otra hora. Si falla la lectura, mantiene la selección y permite verificar sin volver a insertar. Se conserva la restricción de exclusión en la base.
+
+En [dos laboratorios independientes](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos), Chromium recuperó la confirmación tras el conflicto y WebKit tras perder directamente la respuesta. Cada navegador registró un envío de la interfaz y una consulta del turno exacto. En ambos se comprobó una única cita para ese turno en Mis citas, la cancelación por el propietario, el aviso interno al cliente y el cierre de sesión. Chromium también superó la reapertura sin conexión y la reconexión. No se enviaron avisos push. La [prueba en teléfonos](dispositivos.md#reserva-con-respuesta-interrumpida) sigue pendiente.
