@@ -513,3 +513,11 @@ En una reproducción con Chromium, el SDK y la base local se seleccionó mañana
 La regresión de navegador usa una fecha distinta a la inicial y cuenta los intentos de inserción en la API simulada antes y después de la confirmación explícita.
 
 En una ejecución independiente del laboratorio con datos ficticios, el mismo cliente repitió la solicitud del turno ya confirmado. PostgreSQL rechazó el segundo intento con `23P01`. Se comprobó que quedó una sola cita y un aviso interno para el cliente y otro para el propietario. Este control cubre la repetición del mismo turno con el mismo barbero.
+
+### Segundo corte durante la verificación de una reserva · v45
+
+Con la respuesta de la reserva perdida, otro corte de conexión podía interrumpir la consulta de verificación. Si Internet volvía antes de que esa consulta fallara, la v44 dejaba al cliente con la opción de verificar manualmente. Se reprodujo en Chromium con el SDK simulado.
+
+En la v45, mientras el diálogo sigue abierto, FILO espera la consulta en curso. Si confirma la cita, usa ese resultado. Si la consulta interrumpida no confirma la cita, vuelve a consultar al recuperar la red. Un fallo posterior sin otro corte deja disponible la verificación manual. No se reenvía la reserva.
+
+La prueba automatizada comprobó en Chromium un solo envío por caso, una lectura si llegó la confirmación tardía y dos lecturas si falló la primera. Se comparan cliente, barbería, barbero, servicio, hora y estado. Sigue pendiente la prueba física de corte durante el envío en la [matriz móvil](dispositivos.md#matriz-de-ejecución).

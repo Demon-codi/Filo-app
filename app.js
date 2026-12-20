@@ -361,17 +361,21 @@ function confirmBooking(){
 }
 async function verifyAttempt(){
  const attempt=bookingAttempt;
- if(!attempt?.uncertain||!activeAttempt(attempt)||attempt.checking)return;
+ if(!attempt?.uncertain||!activeAttempt(attempt))return;
  const description=$("#dialogDescription");
  submitBooking.hidden=true;
  verifyBooking.hidden=false;
  verifyBooking.disabled=true;
- attempt.waitingForNetwork=!navigator.onLine;
- if(attempt.waitingForNetwork){
+ if(!navigator.onLine){
+  attempt.waitingForNetwork=true;
   description.textContent="Se perdió la conexión. Verificaremos tu cita al reconectar. No repitas la reserva.";
   return;
  }
  description.textContent="Verificando tu cita…";
+ // Keep the disconnect recorded until the in-flight read settles. A matching
+ // result still counts, otherwise retry once on the new connection.
+ if(attempt.checking)return;
+ attempt.waitingForNetwork=false;
  attempt.checking=true;
  attempt.noMatch=false;
  try{
@@ -387,9 +391,9 @@ async function verifyAttempt(){
  }catch{/* Keep the original selection for a read-only retry. */}
  attempt.checking=false;
  if(!activeAttempt(attempt))return;
+ if(attempt.waitingForNetwork||!navigator.onLine)return verifyAttempt();
  description.textContent="No pudimos verificar tu cita. Vuelve a verificar o consulta Mis citas antes de reservar de nuevo.";
- attempt.waitingForNetwork=!navigator.onLine;
- verifyBooking.disabled=attempt.waitingForNetwork;
+ verifyBooking.disabled=false;
 }
 verifyBooking.onclick=verifyAttempt;
 $("#bookingForm").addEventListener("submit",async e=>{
