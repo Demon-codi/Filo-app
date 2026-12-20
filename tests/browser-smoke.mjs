@@ -1,3 +1,4 @@
+import {checkRecoveryEmail} from './recovery-email.mjs';
 import {checkSearchRotation} from './search-rotation.mjs';
 import {checkRenewalMessage} from './renewal-message.mjs';
 import {checkAccountPrivacy} from './account-privacy.mjs';
@@ -157,6 +158,7 @@ try {
    assert.equal(await page.inputValue('#authPassword'),'',close);
    assert.equal(await page.inputValue('#authEmail'),'',close);
  }
+ await checkRecoveryEmail(page);
  await page.locator('#authEmail').fill('new@example.com');
  await page.locator('#authPassword').fill('short-pass1');
  await page.locator('#authForm button[value="signup"]').click();

@@ -481,3 +481,11 @@ La [PR 68](https://github.com/Demon-codi/Filo-app/pull/68) registró el ensayo d
 | 500 | Cliente tras restablecer JIT | 239 282 | 84,53 | 61,222 | 5/5 |
 
 La diferencia al compilar la consulta de cliente se reprodujo con 500 locales. Se mantiene la configuración alojada. Falta medir la experiencia con datos móviles en Maturín. El recorrido original `--catalog` también pasó, incluidas reservas concurrentes, separación entre perfiles, cancelación, suspensión y reactivación, renovación duplicada, permisos, MFA y recordatorios. Los proyectos temporales se retiraron al terminar.
+
+### Solicitud de recuperación en móviles · v43
+
+En v42, pulsar «¿Olvidaste tu contraseña?» con el correo vacío no daba instrucciones. En Chromium también se reprodujo que, tras cambiar el correo, una respuesta anterior podía anunciar la recuperación de la dirección equivocada.
+
+La v43 muestra una indicación y enfoca el correo si falta o tiene formato incorrecto. Al cambiar de correo, cerrar el diálogo o iniciar otra operación de acceso, una respuesta anterior pierde el control del mensaje y del botón. Si la red tarda más de 15 segundos, se recomienda revisar el buzón antes de volver a intentarlo. FILO conserva la respuesta genérica para evitar revelar si existe una cuenta. No se reenvía automáticamente el correo.
+
+El ensayo simulado cubre dos solicitudes solapadas, el límite de envío y la reapertura del diálogo. Sigue pendiente verificar la entrega en un buzón externo autorizado. La [protección nativa contra contraseñas filtradas](https://supabase.com/docs/guides/auth/password-security) sigue requiriendo Pro o superior. No se modificó la configuración de Auth.
