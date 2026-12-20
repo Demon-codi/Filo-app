@@ -520,13 +520,45 @@ function addCustomerCancellation(card,state,id,customer,revision){
   await verify();
  };
 }
+// Show the sheet before network I/O. Its status node identifies this opening,
+// even if another sheet reuses the same dialog before a late response arrives.
+async function customerList(title,read,render,failure){
+ const dialog=$("#messageDialog"),out=$("#messageBody"),status=document.createElement("span");
+ const session=sessionRevision,expected=sessionUserId;
+ showMessage(title,"");
+ status.setAttribute("role","status");
+ status.textContent="Cargando…";
+ out.replaceChildren(status);
+ const current=()=>session===sessionRevision&&dialog.open&&status.parentNode===out;
+ try{
+  // The server enforces RLS. A known session can start both reads together,
+  // but never render until getUser confirms the same identity.
+  const [identity,rows]=await Promise.all([
+   bookingRequest(authClient.auth.getUser()),
+   expected?bookingRequest(read(expected)):null
+  ]);
+  if(!current())return;
+  const id=identity.data?.user?.id;
+  if(identity.error||!id||expected&&expected!==id){
+   dialog.close();
+   await openAccount();
+   return;
+  }
+  const {data,error}=rows||await bookingRequest(read(id));
+  if(!current())return;
+  if(error||!Array.isArray(data)||sessionUserId!==id)throw Error();
+  out.replaceChildren();
+  render(data,id,out);
+ }catch{
+  if(current())status.textContent=failure;
+ }
+}
 async function loadBookings(){
  const revision=++bookingsRevision;
- try{const {data:u,error:ue}=await bookingRequest(authClient.auth.getUser());if(revision!==bookingsRevision)return;if(ue||!u.user){await openAccount();return;}
- const {data,error}=await bookingRequest(authClient.from("bookings").select("id,barbershop_id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)").eq("customer_id",u.user.id).order("appointment_at",{ascending:false}).limit(100));
- if(revision!==bookingsRevision)return;if(error)throw error;
- showMessage("Mis citas","");
- const out=$("#messageBody");out.style.whiteSpace="normal";
+ return customerList("Mis citas",id=>authClient.from("bookings")
+  .select("id,barbershop_id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)")
+  .eq("customer_id",id).order("appointment_at",{ascending:false}).limit(100),(data,id,out)=>{
+ out.style.whiteSpace="normal";
  if(!data.length){out.textContent="Todavía no tienes citas.";return;}
  for(const x of data){const card=document.createElement("span");card.style.cssText="display:grid;gap:8px;border:1px solid #393939;border-radius:12px;padding:14px;margin:0 0 12px;background:#1c1c1c";
  const title=document.createElement("strong");title.style.color="#f5f5f2";title.textContent=x.barbershops?.name||"Barbería";
@@ -535,10 +567,10 @@ async function loadBookings(){
  const date=document.createElement("span");date.textContent=new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"})+" (Venezuela)";
  const price=document.createElement("strong");price.textContent="USD "+Number(x.price).toFixed(2)+" · Pago en barbería";
  card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){
-  addCustomerCancellation(card,state,x.id,u.user.id,revision);
+  addCustomerCancellation(card,state,x.id,id,revision);
  }
  if(x.status==="completed"){const rate=document.createElement("button");rate.type="button";rate.textContent="Valorar servicio";rate.onclick=()=>{if(revision===bookingsRevision)openReview(x);};card.append(rate);}out.append(card);}
- }catch{if(revision!==bookingsRevision)return;showMessage("Error","No se pudieron consultar tus citas.");}
+ },"No se pudieron consultar tus citas.");
 }
 
 let businessOpenRevision=0;
@@ -1371,7 +1403,11 @@ async function toggleFavorite(shop,button){
 let favoritesRevision=0;
 async function loadFavorites(){
  const revision=++favoritesRevision;
- try{const {data:u,error:ue}=await authClient.auth.getUser();if(revision!==favoritesRevision)return;if(ue||!u.user){await openAccount();return;}const {data,error}=await authClient.from("shop_favorites").select("barbershop_id,barbershops(id,name,address,description,active)").eq("user_id",u.user.id).order("created_at",{ascending:false});if(revision!==favoritesRevision)return;if(error)throw error;showMessage("Mis favoritas","");const out=$("#messageBody");for(const item of data){const shop=item.barbershops;const card=document.createElement("div");card.style.cssText="display:grid;gap:8px;margin-bottom:16px";const name=document.createElement("strong");name.textContent=shop?.name||"Barbería no disponible";card.append(name);if(shop?.active){const book=document.createElement("button");book.textContent="Reservar";book.onclick=()=>{$("#messageDialog").close();startBooking(shop);};card.append(book);}const remove=document.createElement("button");remove.textContent="Quitar de favoritas";remove.onclick=async()=>{if(revision!==favoritesRevision)return;remove.disabled=true;const {error}=await authClient.from("shop_favorites").delete().eq("user_id",u.user.id).eq("barbershop_id",item.barbershop_id);if(revision!==favoritesRevision)return;if(error){remove.disabled=false;alert("No se pudo quitar.");return;}card.remove();loadCatalog();if(!out.children.length)out.textContent="Todavía no tienes favoritas.";};card.append(remove);out.append(card);}if(!data.length)out.textContent="Todavía no tienes favoritas.";}catch{if(revision!==favoritesRevision)return;showMessage("Favoritas","No se pudo cargar tu lista.");}
+ return customerList("Mis favoritas",id=>authClient.from("shop_favorites")
+  .select("barbershop_id,barbershops(id,name,address,description,active)")
+  .eq("user_id",id).order("created_at",{ascending:false}),(data,id,out)=>{
+ for(const item of data){const shop=item.barbershops;const card=document.createElement("div");card.style.cssText="display:grid;gap:8px;margin-bottom:16px";const name=document.createElement("strong");name.textContent=shop?.name||"Barbería no disponible";card.append(name);if(shop?.active){const book=document.createElement("button");book.textContent="Reservar";book.onclick=()=>{$("#messageDialog").close();startBooking(shop);};card.append(book);}const remove=document.createElement("button");remove.textContent="Quitar de favoritas";remove.onclick=async()=>{if(revision!==favoritesRevision||!card.isConnected||!$("#messageDialog").open)return;remove.disabled=true;const {error}=await authClient.from("shop_favorites").delete().eq("user_id",id).eq("barbershop_id",item.barbershop_id);if(revision!==favoritesRevision||!card.isConnected||!$("#messageDialog").open)return;if(error){remove.disabled=false;alert("No se pudo quitar.");return;}card.remove();loadCatalog();if(!out.children.length)out.textContent="Todavía no tienes favoritas.";};card.append(remove);out.append(card);}if(!data.length)out.textContent="Todavía no tienes favoritas.";
+ },"No se pudo cargar tu lista.");
 }
 
 const connectionNotice=document.createElement("p");connectionNotice.setAttribute("role","status");connectionNotice.style.cssText="padding:10px 16px;background:#352c12;color:#fff;text-align:center;margin:0";document.querySelector("main").prepend(connectionNotice);

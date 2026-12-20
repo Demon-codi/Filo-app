@@ -532,6 +532,14 @@ En [dos laboratorios independientes](../tests/lab/README.md#prueba-privada-desde
 
 ### Corte en FILO Lab v46 desde iPhone y recuperación del formulario · 20 de diciembre de 2026
 
-La primera apertura del formulario mostró un error. La causa no pudo determinarse. En ese momento no había reservas nuevas y aún no se había activado el corte. Tras reintentar, el laboratorio registró una respuesta descartada después del guardado y una única cita nueva confirmada. Se contrastó el mismo identificador en la API con los dos perfiles ficticios y un aviso interno por destinatario. Queda pendiente la confirmación visual en el teléfono. No se necesita otra reserva.
+La primera apertura del formulario mostró un error. La causa no pudo determinarse. En ese momento no había reservas nuevas y aún no se había activado el corte. Tras reintentar, el laboratorio registró una respuesta descartada después del guardado y una única cita nueva confirmada. Se contrastó el mismo identificador en la API con los dos perfiles ficticios y un aviso interno por destinatario. El usuario confirmó que la cita apareció una sola vez en Mis citas del iPhone. No se determinó si fue necesaria la verificación manual.
 
 La v47 ofrece **Volver a abrir el formulario** si falla la apertura. El botón vuelve a comprobar la sesión y carga la misma barbería. Solo la confirmación explícita envía la reserva. En Chromium y WebKit se simuló un fallo de lectura de los servicios y se comprobó la recuperación de la misma barbería sin escrituras. Esta comprobación es independiente del corte de respuesta posterior al guardado.
+
+### Tiempo de apertura de Mis citas y Favoritas · v48
+
+En la sesión privada de prueba, cada consulta arrancaba un proceso mediante Docker Compose y bloqueaba las demás. El laboratorio de dispositivos sin push ahora reutiliza un proceso aislado. La aplicación abre las dos listas al tocar la pestaña, consulta los datos y verifica en paralelo la sesión conocida. Solo muestra resultados si la misma cuenta sigue verificada y la vista continúa abierta. No guarda citas ni favoritas en la caché de la PWA.
+
+Mediciones orientativas de WebKit con perfiles ficticios. En el recorrido con Playwright y peticiones locales interceptadas, la v46 tardó 2,78 s en abrir Mis citas y 2,87 s en abrir Favoritas (una muestra). Con la v48, las medianas de tres recorridos fueron 0,39 s y 0,13 s para abrir y 1,86 s y 0,61 s para mostrar datos. Los laboratorios contenían distintos historiales. En otra medición directa, sin interceptar la red, las seis aperturas tardaron entre 58 y 99 ms y los datos entre 375 y 1583 ms. Estos tiempos no predicen el rendimiento del portal privado ni el de la red móvil en Maturín.
+
+Chromium y WebKit comprobaron el recorrido de cliente y propietario en el laboratorio local. WebKit recuperó la reserva tras el corte controlado. Los controles incluyen respuestas fuera de orden, vencimiento y cierre del canal sin reenvío. Falta medir en un teléfono la versión publicada con una cuenta autorizada.
