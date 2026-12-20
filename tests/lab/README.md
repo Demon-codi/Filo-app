@@ -142,6 +142,20 @@ La consulta SQL aproxima la lectura anidada del catálogo. Se descarta la primer
 
 Estas mediciones excluyen la red, la traducción de PostgREST y el trabajo del navegador. Antes de proponer ajustes al servicio alojado, contrastar la consulta efectiva y los tiempos en un entorno autorizado con tráfico representativo.
 
+### Consulta del catálogo mediante el SDK y PostgREST
+
+Ejecutar esta modalidad por separado, únicamente con el esquema sin datos y el SDK verificado.
+
+```sh
+node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --catalog-rest
+```
+
+El laboratorio se inicia desde cero con su red interna y se retira al finalizar, incluso si falla una comprobación. Se cargan lotes acumulativos de 50, 250 y 500 locales ficticios. Cada lote queda confirmado dentro de la base desechable para que las conexiones de PostgREST puedan verlo. Un invitado y un cliente de Auth consultan los mismos campos, filtro y orden de `loadCatalog`. Cada lectura debe devolver todos los locales sin duplicados y ocho servicios activos por local.
+
+El proceso descarta la primera de seis lecturas por caso. Muestra la mediana hasta recibir y analizar el JSON en el SDK, la mediana de ejecución registrada por PostgreSQL, los bytes del último cuerpo, el número de planes con JIT y el método de acceso a servicios. Las medianas se calculan por separado. El ensayo excluye favoritos, interfaz, red móvil y tiempo de inicio de sesión.
+
+Solo en este modo, el rol de conexión local carga `auto_explain` con registro de parámetros desactivado. Los planes se leen del contenedor temporal sin habilitar su consulta por HTTP. Con 500 locales se repite la lectura de cliente tras desactivar JIT y al restablecerlo. PostgREST se reinicia entre ajustes para renovar las conexiones. Conservar solo el resumen agregado y evitar publicar los registros de Docker. No trasladar esta configuración a la base alojada.
+
 ## Prueba privada desde dos dispositivos
 
 El modo `--devices` requiere la copia completa de la aplicación, el esquema sin filas y el SDK verificado. Ejecutarlo por separado. Tras preparar y validar los datos ficticios, el proceso sirve FILO Lab en `http://127.0.0.1:3000/filo-lab/` durante un máximo de dos horas. Ctrl+C detiene el servidor y retira el proyecto desechable. Si se interrumpe la máquina, seguir las instrucciones de limpieza del inicio de esta guía.

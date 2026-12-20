@@ -15,6 +15,8 @@ const sdk = process.argv[3] && readFileSync(resolve(process.argv[3]),'utf8');
 if (process.argv[3] && createHash('sha384').update(sdk).digest('base64') !==
     'K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi')
   throw Error('Unexpected SDK digest. No containers started.');
+const catalogRest=process.argv.includes('--catalog-rest');
+if(catalogRest&&(!sdk||process.argv.length!==5))throw Error('Use --catalog-rest alone with schema and SDK');
 const cluster=process.argv.includes('--restore-cluster');
 if(cluster&&(!sdk||process.argv.slice(4).some(x=>!['--restore-cluster','--least-privilege'].includes(x))))
   throw Error('Use --restore-cluster with schema, SDK and optionally --least-privilege');
@@ -38,12 +40,17 @@ function compose(args, input, capture=false) {
   const result = spawnSync('docker', ['compose', '--env-file', '/dev/null', ...files, '-p', project, ...args], {
     cwd: dir, env: {...process.env, ...secrets}, encoding: 'utf8', input, timeout: 300000
   });
+  if (capture==='plans') {
+    // Never print raw database logs, even when Docker fails.
+    if (result.error || result.status !== 0) throw Error('Cannot read local catalog plans');
+    return result.stdout;
+  }
   if (capture==='fingerprint') {
     if (result.error || result.status !== 0) throw Error('Restore comparison failed');
     return result.stdout.trim();
   }
   if (capture) {
-    if (result.error || result.status !== 0) throw Error('Local browser relay failed');
+    if (result.error || result.status !== 0) throw Error(catalogRest?'Local catalog request failed':'Local browser relay failed');
     return JSON.parse(result.stdout);
   }
   let output = (result.stdout + result.stderr).trim();
@@ -58,7 +65,7 @@ function db(sql) {
 function test(script) {
   compose(['exec','-T','runner','node','--input-type=module','-'], script);
 }
-try {
+async function runLab() {
   if(devices)console.log('Starting ephemeral device lab '+project);
   compose(['up','-d','--wait','db','runner']);
   db("\\set auth_password '"+secrets.LAB_AUTH+"'\n\\set rest_password '"+secrets.LAB_REST+"'\n"+read('roles.sql')+read('bootstrap.sql'));
@@ -75,6 +82,10 @@ try {
   db(read('private-access.sql'));
   console.log('Private tables have RLS and no client table or column grants');
   console.log('FILO schema loaded into the temporary database');
+  if(catalogRest){
+    const {enableLocalPlans}=await import('./catalog.mjs');
+    enableLocalPlans(db);
+  }
   compose(['up','-d','rest']);
   try { test(wait + "\nawait ready('http://rest:3000/barbershops?select=id');"); }
   catch (error) { compose(['logs','--tail=4','rest']); throw error; }
@@ -120,6 +131,12 @@ try {
       END $$;
       COMMIT;`);
     console.log('Lab client roles have no maintenance, trigger, reference or truncate privileges');
+  }
+  if(catalogRest){
+    const {checkRestCatalog}=await import('./catalog.mjs');
+    return checkRestCatalog({db,compose,
+      waitForRest:()=>test(wait+"\nawait ready('http://rest:3000/barbershops?select=id&limit=1');"),
+      script:'globalThis.self=globalThis;\n'+sdk+'\n'+read('catalog-rest.mjs')});
   }
   if (process.argv.includes('--catalog')) {
     const {checkCatalog}=await import('./catalog.mjs');
@@ -221,6 +238,9 @@ try {
     test(mailbox+read('local-recovery.mjs')+'\n'+read('restore-password.mjs'));
     console.log('Fresh PostgreSQL cluster, rebuilt roles and restored Auth and PostgREST passed');
   }
+}
+try {
+  await runLab();
 } finally {
   compose(['down','--volumes','--timeout','5']);
   console.log('Removed ephemeral lab ' + project);

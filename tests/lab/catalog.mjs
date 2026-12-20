@@ -54,3 +54,56 @@ export function checkCatalog(compose) {
     assert.equal(records.length,0);
   }
 }
+
+// Dedicated disposable run only. Keep the HTTP plan endpoint disabled.
+export function enableLocalPlans(db) {
+  db(`ALTER ROLE authenticator SET session_preload_libraries = 'auto_explain';
+      ALTER ROLE authenticator SET auto_explain.log_parameter_max_length = 0;
+      ALTER ROLE authenticator SET auto_explain.log_analyze = on;
+      ALTER ROLE authenticator SET auto_explain.log_timing = off;
+      ALTER ROLE authenticator SET auto_explain.log_min_duration = 0;`);
+}
+
+export function checkRestCatalog({db,compose,script,waitForRest}) {
+  let previous=0, planCount=0;
+  for(const shops of [50,250,500]){
+    // PostgREST uses separate connections, so each batch must be committed.
+    db(`WITH added AS (
+      INSERT INTO public.barbershops (owner_id,name,address,description)
+        SELECT (SELECT id FROM auth.users WHERE email='owner@filo.example'),
+               'Local '||i,'Maturín '||i,'Barbería de prueba'
+        FROM generate_series(${previous+1},${shops}) i RETURNING id
+    )
+    INSERT INTO public.services (barbershop_id,name,price,duration_minutes,active)
+      SELECT id,'Servicio '||i,10,30,i<=8 FROM added CROSS JOIN generate_series(1,10) i;
+    ANALYZE public.barbershops;
+    ANALYZE public.services;
+    ANALYZE public.profiles;`);
+    previous=shops;
+    const cases=[['anon','default'],['authenticated','default']];
+    if(shops===500) cases.push(['authenticated','off'],['authenticated','default']);
+    for(const [index,[role,jit]] of cases.entries()){
+      if(index>=2){
+        // New PostgREST connections must inherit the local comparison setting.
+        db(jit==='off'?'ALTER ROLE authenticator SET jit = off;':'ALTER ROLE authenticator RESET jit;');
+        compose(['restart','rest']);
+        waitForRest();
+      }
+      const result=compose(['exec','-T','runner','node','--input-type=module','-'],
+        `const shops=${shops},role='${role}';\n`+script,true);
+      const log=compose(['logs','--no-color','--no-log-prefix','db'],undefined,'plans');
+      const plans=log.split(/(?=duration: [\d.]+ ms\s+plan:)/)
+        .filter(plan=>plan.includes('barbershops') && / on services\b/.test(plan));
+      assert.equal(plans.length-planCount,6,'Expected six new PostgREST catalog plans');
+      planCount=plans.length;
+      const measured=plans.slice(-5);
+      const durations=measured.map(plan=>Number(plan.match(/^duration: ([\d.]+) ms/)[1])).sort((a,b)=>a-b);
+      const scans=measured.map(plan=>plan.match(/(Index Only Scan|Index Scan|Bitmap Heap Scan|Seq Scan)(?: using \w+)? on services\b/)?.[1]);
+      assert.ok(scans.every(Boolean),'Unrecognized service scan');
+      const jitPlans=measured.filter(plan=>plan.includes('JIT:')).length;
+      if(jit==='off')assert.equal(jitPlans,0);
+      console.log(JSON.stringify({shops,role,jit,...result,dbMedianMs:durations[2],
+        jitPlans,serviceScans:[...new Set(scans)]}));
+    }
+  }
+}
