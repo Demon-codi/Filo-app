@@ -392,6 +392,14 @@ async function verifyAttempt(){
  attempt.checking=false;
  if(!activeAttempt(attempt))return;
  if(attempt.waitingForNetwork||!navigator.onLine)return verifyAttempt();
+ // A transport retry can conflict with the customer's own committed booking.
+ // Offer another slot only after ruling out that exact confirmed appointment.
+ if(attempt.conflict&&attempt.noMatch){
+  resetBookingAttempt();
+  description.textContent="Ese turno acaba de ocuparse. Elige otro.";
+  await refreshSlots();
+  return;
+ }
  description.textContent="No pudimos verificar tu cita. Vuelve a verificar o consulta Mis citas antes de reservar de nuevo.";
  verifyBooking.disabled=false;
 }
@@ -405,7 +413,6 @@ $("#bookingForm").addEventListener("submit",async e=>{
  const attempt=bookingAttempt={revision:sessionRevision,booking};
  lockBooking(true);
  $("#dialogDescription").textContent="Comprobando tu sesión…";
- let message="No se pudo comprobar tu sesión. Revisa tu conexión e inténtalo de nuevo.";
  try{
   const {data:u,error:ue}=await bookingRequest(authClient.auth.getUser());
   // Let queued connection or dismissal events invalidate this attempt before writing.
@@ -416,12 +423,13 @@ $("#bookingForm").addEventListener("submit",async e=>{
   $("#dialogDescription").textContent="Enviando tu reserva. Espera la confirmación.";
   const {error}=await bookingRequest(authClient.from("bookings").insert({...booking,customer_id:u.user.id}));
   if(!currentAttempt(attempt))return;
-  if(!error){confirmBooking();return;}
-  if(error.code==="23P01")message="Ese turno acaba de ocuparse. Elige otro.";
-  else throw error;
- }catch{
+  if(error)throw error;
+  confirmBooking();
+  return;
+ }catch(error){
   if(!currentAttempt(attempt))return;
   if(attempt.customer){
+   attempt.conflict=error?.code==="23P01";
    attempt.uncertain=true;
    await verifyAttempt();
    return;
@@ -429,7 +437,7 @@ $("#bookingForm").addEventListener("submit",async e=>{
  }
  resetBookingAttempt();
  if(!$("#bookingDialog").open)return;
- $("#dialogDescription").textContent=message;
+ $("#dialogDescription").textContent="No se pudo comprobar tu sesión. Revisa tu conexión e inténtalo de nuevo.";
  await refreshSlots();
 });
 let bookingsRevision=0;

@@ -5,7 +5,7 @@ import {checkAccountPrivacy} from './account-privacy.mjs';
 import {checkAdminOperations} from './admin-operations.mjs';
 import {checkBusinessSelection} from './business-selection.mjs';
 import {checkApplicationSession} from './application-session.mjs';
-import {checkReadRetries,checkInterruptedLookup,checkSlowBooking,checkInterruptedVerification,checkSlowCancellation} from './booking-network.mjs';
+import {checkReadRetries,checkInterruptedLookup,checkSlowBooking,checkInterruptedVerification,checkBookingConflict,checkSlowCancellation} from './booking-network.mjs';
 import {checkPwaUpgrade} from './pwa-upgrade.mjs';
 import {checkNotificationPrivacy} from './notification-privacy.mjs';
 import {createHash} from 'node:crypto';
@@ -500,15 +500,12 @@ try {
  assert.deepEqual(await page.evaluate(()=>window.bookingReads),[expected,expected]);
  await page.evaluate(()=>window.restoreBookings());
  await page.locator('#bookingClose').click();
- await page.locator('.shop-card .primary-button').click();
- await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
- await page.locator('#timeSelect').selectOption({index:1});
- await checkSlowBooking(page);
- for(const firstReadMatches of [false,true]){
+ for(const check of [checkBookingConflict,checkSlowBooking,
+   page=>checkInterruptedVerification(page,false),page=>checkInterruptedVerification(page,true)]){
    await page.locator('.shop-card .primary-button').click();
    await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
    await page.locator('#timeSelect').selectOption({index:1});
-   await checkInterruptedVerification(page,firstReadMatches);
+   await check(page);
  }
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});

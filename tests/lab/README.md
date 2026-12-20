@@ -175,6 +175,15 @@ FILO_BROWSER=chromium node tests/lab/device-check.mjs
 FILO_BROWSER=webkit node tests/lab/device-check.mjs
 ```
 
+**Pérdida controlada de la respuesta de reserva.** En una ejecución nueva y sin activar push, usar estas dos órdenes en terminales separadas. Esperar al aviso de servidor listo antes de iniciar el navegador.
+
+```sh
+FILO_LAB_DROP_BOOKING=1 node tests/lab/run.mjs ../filo-lab-schema.sql ../filo-sdk.js --devices
+FILO_LAB_DROP_BOOKING=1 FILO_BROWSER=chromium node tests/lab/device-check.mjs
+```
+
+Tras la primera inserción de reserva que devuelve HTTP 201, el servidor cierra la conexión sin entregar esa respuesta. El corte se consume una sola vez por proceso. Iniciar otro laboratorio para WebKit. Un navegador puede repetir el POST a nivel de transporte y recibir el conflicto de exclusión de PostgreSQL. El ensayo comprueba un envío desde la interfaz, una lectura del turno exacto, una sola cita confirmada en Mis citas y la cancelación desde la agenda del propietario. El registro no debe incluir identificadores ni tokens.
+
 Para dispositivos físicos se admite la vista HTTPS autenticada del propietario de este entorno, únicamente en el puerto 3000. Comprobar antes que el puerto esté libre, el acceso sea privado y el origen corresponda al entorno activo. Definir `FILO_DEVICE_ORIGIN` solo en el proceso, con el origen HTTPS exacto de esa vista sin ruta ni barra final. Este modo escucha en las interfaces de la máquina privada. No usar una red pública, reenviar puertos ni publicar el enlace. La autenticación del portal controla el acceso a la vista. Cualquier persona que pueda abrirla puede seleccionar ambos perfiles ficticios.
 
 La interfaz y el SDK se sirven desde memoria. La aplicación usa una caché separada y solo puede conectarse al mismo origen. El adaptador admite una lista de operaciones de prueba. Transmite los mensajes al contenedor interno mediante entrada estándar, sin exponer puertos de Docker ni reenviar las cookies o credenciales del portal. Las sesiones de cliente y propietario usan Auth local y las consultas conservan los permisos por fila. No se ofrece acceso administrativo, registro, correo externo ni carga de fotos. Web Push está desactivado por defecto. Las reservas ficticias comparten base mientras dure la ejecución. Ver el [protocolo físico](../../docs/dispositivos.md).
