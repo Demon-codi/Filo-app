@@ -84,7 +84,8 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 
 - [ ] Medir la primera carga y la reapertura con red móvil real en Maturín. Registrar dispositivo, red, tamaño transferido y tiempo hasta catálogo utilizable.
 - [x] Medir la lectura del catálogo con invitado y cliente bajo las políticas de acceso en el laboratorio.
-- [ ] Contrastar los tiempos y planes de la consulta efectiva de PostgREST en un entorno autorizado antes de proponer cambios.
+- [x] Contrastar los tiempos y planes de la consulta efectiva de PostgREST en el laboratorio aislado con datos sintéticos.
+- [ ] Antes de ajustar la base alojada, confirmar que el volumen y el tráfico previstos justifican el cambio y medir su efecto en las demás consultas.
 
 ## Reanudación
 
@@ -463,3 +464,20 @@ La prueba automatizada fuerza una actualización del catálogo simulado y compru
 El usuario reportó éxito en el ensayo de reserva tras resolver el acceso al portal privado desde el iPhone. La consulta de solo lectura en el entorno ficticio encontró una reserva confirmada en FILO Laboratorio después de excluir los dos primeros minutos de preparación. La cita indicaba pago en la barbería en bolívares. No se realizó ningún cobro.
 
 El resultado del lector procede del informe del usuario. No se registró el texto literal del anuncio final ni el tamaño de letra. Para repetir el recorrido en Android con TalkBack, seguir la [guía de dispositivos](dispositivos.md#accesibilidad-y-actualización-en-una-sola-sesión) cuando el equipo esté disponible. Mantener separadas las pruebas de reconexión y actualización de la PWA instalada.
+
+### Catálogo con PostgREST · 20 de diciembre de 2026
+
+La [PR 68](https://github.com/Demon-codi/Filo-app/pull/68) registró el ensayo de iPhone en `0d28c35`. Sobre esa base se ejecutó el [ensayo con el SDK](../tests/lab/README.md#consulta-del-catálogo-mediante-el-sdk-y-postgrest) contra PostgreSQL 17.12, Auth y PostgREST locales. La red era interna y los locales ficticios pertenecían a un solo propietario. En las 48 lecturas se obtuvieron todos los locales sin duplicados y ocho servicios activos por cada uno. Cada fila resume cinco lecturas después de descartar la primera. Los planes usaron `Bitmap Heap Scan` para los servicios.
+
+| Locales | Perfil y configuración | Bytes del cuerpo | Mediana SDK (ms) | Mediana PostgreSQL (ms) | Planes con JIT |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 50 | Invitado | 23 830 | 7,55 | 1,375 | 0/5 |
+| 50 | Cliente | 23 830 | 10,56 | 1,088 | 0/5 |
+| 250 | Invitado | 119 532 | 11,94 | 5,219 | 0/5 |
+| 250 | Cliente | 119 532 | 14,29 | 5,367 | 0/5 |
+| 500 | Invitado | 239 282 | 25,30 | 14,237 | 0/5 |
+| 500 | Cliente | 239 282 | 80,97 | 60,443 | 5/5 |
+| 500 | Cliente sin JIT | 239 282 | 19,49 | 9,365 | 0/5 |
+| 500 | Cliente tras restablecer JIT | 239 282 | 84,53 | 61,222 | 5/5 |
+
+La diferencia al compilar la consulta de cliente se reprodujo con 500 locales. Se mantiene la configuración alojada. Falta medir la experiencia con datos móviles en Maturín. El recorrido original `--catalog` también pasó, incluidas reservas concurrentes, separación entre perfiles, cancelación, suspensión y reactivación, renovación duplicada, permisos, MFA y recordatorios. Los proyectos temporales se retiraron al terminar.

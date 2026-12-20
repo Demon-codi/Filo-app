@@ -5,6 +5,9 @@ import {checkWorkerInstall,checkWorkerCache,checkWorkerNotifications} from './wo
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const app=read('app.js'),html=read('index.html'),worker=read('sw.js');
 new vm.Script(app,{filename:'app.js'});
+// Keep the optional PostgREST benchmark aligned with the actual catalog request.
+const catalogRequest=read('tests/lab/catalog-rest.mjs').match(/client(\.from\("barbershops"\)[^;]+);/)?.[1];
+assert.ok(catalogRequest && app.includes('authClient'+catalogRequest),'Update the catalog benchmark with loadCatalog');
 const workerScript=new vm.Script(worker,{filename:'sw.js'});
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate HTML IDs');
