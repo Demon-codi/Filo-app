@@ -5,7 +5,7 @@ import {checkAccountPrivacy} from './account-privacy.mjs';
 import {checkAdminOperations} from './admin-operations.mjs';
 import {checkBusinessSelection} from './business-selection.mjs';
 import {checkApplicationSession} from './application-session.mjs';
-import {checkReadRetries,checkInterruptedLookup,checkSlowBooking,checkSlowCancellation} from './booking-network.mjs';
+import {checkReadRetries,checkInterruptedLookup,checkSlowBooking,checkInterruptedVerification,checkSlowCancellation} from './booking-network.mjs';
 import {checkPwaUpgrade} from './pwa-upgrade.mjs';
 import {checkNotificationPrivacy} from './notification-privacy.mjs';
 import {createHash} from 'node:crypto';
@@ -504,6 +504,12 @@ try {
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
  await checkSlowBooking(page);
+ for(const firstReadMatches of [false,true]){
+   await page.locator('.shop-card .primary-button').click();
+   await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+   await page.locator('#timeSelect').selectOption({index:1});
+   await checkInterruptedVerification(page,firstReadMatches);
+ }
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});

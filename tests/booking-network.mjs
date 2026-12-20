@@ -89,6 +89,51 @@ export async function checkSlowBooking(page){
   await page.click('#messageClose');
 }
 
+// The network can return before the lookup from the previous connection fails.
+// Reconcile the same slot once, without sending another booking.
+export async function checkInterruptedVerification(page,firstReadMatches){
+  await page.evaluate(firstReadMatches=>{
+    const from=authClient.from;
+    window.interrupted={writes:0,reads:[]};
+    authClient.from=function(table){
+      const q=from.call(this,table);
+      if(table!=='bookings')return q;
+      const filters={};
+      q.insert=async()=>{window.interrupted.writes++;throw Error('Lost response');};
+      q.eq=(key,value)=>{filters[key]=value;return q;};
+      q.maybeSingle=async()=>{
+        window.interrupted.reads.push(filters);
+        if(window.interrupted.reads.length===1){
+          await new Promise(resolve=>{window.releaseRead=resolve;});
+          if(!firstReadMatches)return {error:{message:'Connection lost'}};
+        }
+        return {data:{id:'matched'}};
+      };
+      return q;
+    };
+    window.restoreVerification=()=>{authClient.from=from;};
+  },firstReadMatches);
+  const time=await page.inputValue('#timeSelect');
+  await page.click('#bookingForm button[type=submit]');
+  await page.waitForFunction(()=>!!window.releaseRead);
+  await page.context().setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine && !connectionNotice.hidden);
+  assert.match(await page.innerText('#dialogDescription'),/Verificaremos tu cita al reconectar/);
+  await page.context().setOffline(false);
+  await page.waitForFunction(()=>navigator.onLine && connectionNotice.hidden);
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  assert.equal(await page.evaluate(()=>window.interrupted.reads.length),1);
+  assert.ok(await page.locator('#verifyBooking').isDisabled());
+  await page.evaluate(()=>window.releaseRead());
+  await page.getByText('¡Reserva confirmada!').waitFor({timeout:5000});
+  const filters={customer_id:'customer-test',barbershop_id:'test',service_id:'service-test',
+    barber_id:'barber-test',appointment_at:time,status:'confirmed'};
+  assert.deepEqual(await page.evaluate(()=>window.interrupted),
+    {writes:1,reads:firstReadMatches?[filters]:[filters,filters]});
+  await page.evaluate(()=>{window.restoreVerification();delete window.releaseRead;});
+  await page.click('#messageClose');
+}
+
 // PATCH can hang just as POST can. The pending update and its follow-up
 // check must not prevent a manual, read-only check or apply a late result.
 export async function checkSlowCancellation(page,button){
