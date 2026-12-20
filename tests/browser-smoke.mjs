@@ -408,6 +408,12 @@ try {
  const bookingDate=page.locator('#dateInput');
  assert.match(await bookingDate.inputValue(),/^\d{4}-\d{2}-\d{2}$/);
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
+ // A reset to today's default must not pass the date preservation check.
+ const nextDay=new Date(Date.parse(await bookingDate.inputValue())+86400000).toISOString().slice(0,10);
+ await bookingDate.fill(nextDay);
+ await bookingDate.dispatchEvent('change');
+ await booking.locator('#slotStatus').filter({hasText:/Horarios actualizados/}).waitFor();
+ assert.equal(await bookingDate.inputValue(),nextDay);
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
  // A modal makes the page-wide connection banner inaccessible to screen readers.
@@ -430,9 +436,11 @@ try {
  await page.locator('#timeSelect').selectOption({index:1});
  assert.equal(await slotNotice.textContent(),'');
  assert.ok(await submitSlot.isEnabled());
+ assert.equal(await page.evaluate(()=>window.testBookingInserts),0,'Reselecting a time must not submit a booking');
  await checkInterruptedLookup(page);
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Ese turno acaba de ocuparse. Elige otro.').waitFor();
+ assert.equal(await page.evaluate(()=>window.testBookingInserts),1,'One explicit submit reached the simulated API');
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
  // Simulate a lost response without a saved booking. Only reads are safe now.

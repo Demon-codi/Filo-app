@@ -501,3 +501,11 @@ El [laboratorio](../tests/lab/README.md#reservar-sin-aceptar-avisos-del-sistema)
 En Chromium con v43 se reprodujo que, al perder la conexión, el estado accesible dentro del diálogo de reserva quedaba vacío. El aviso general de la página queda fuera del diálogo modal. La v44 asocia la hora a su estado y distingue entre desconexión, consulta en curso, error, lista vacía y horarios actualizados. La selección de una hora válida retira el aviso de actualización.
 
 Las pruebas mantienen servicio, barbero y fecha al reconectar, exigen elegir otra vez la hora e impiden confirmar con la selección anterior. También cubren una consulta fallida, reintento, respuesta tardía, día sin turnos y desconexión durante la comprobación de sesión. Sigue pendiente comprobar el cambio real de red con VoiceOver y TalkBack en la [matriz móvil](dispositivos.md#matriz-de-ejecución).
+
+### Reconexión en iPhone · FILO Lab v44 · 20 de diciembre de 2026
+
+En la versión de la [PR 72](https://github.com/Demon-codi/Filo-app/pull/72) (`24d6a3f`), el usuario confirmó que se conservó la fecha y se pidió elegir nuevamente la hora tras recuperar Internet. El ensayo se hizo antes de la confirmación. El cambio directo entre wifi y datos, el anuncio con lector de pantalla y la pérdida de conexión durante el envío son casos distintos.
+
+En el laboratorio se observó una cita ficticia nueva confirmada tras reabrir el portal. La base no registra los gestos del teléfono. Queda por aclarar si se pulsó «Confirmar reserva». En una reproducción con Chromium, el SDK y la base local se seleccionó mañana, se simuló una desconexión de diez segundos y se eligió una hora al volver. Se bloquearon posibles escrituras y se observaron cero intentos y cero envíos del formulario.
+
+La regresión de navegador usa una fecha distinta a la inicial y cuenta los intentos de inserción en la API simulada antes y después de la confirmación explícita.

@@ -11,6 +11,7 @@
   const payments = [];
   const events = [];
   let booking = null;
+  window.testBookingInserts = 0;
   let rejectNextBooking = true;
   let subscriptionState = 'trial';
   window.testSubscriptionState = value => { subscriptionState = value; };
@@ -149,6 +150,7 @@
       },
       async insert(value) {
         if (table !== 'bookings') return {error: null};
+        window.testBookingInserts++;
         if (value.payment_method !== 'at_shop') throw Error('Wrong payment method');
         if (rejectNextBooking) {
           rejectNextBooking = false;
