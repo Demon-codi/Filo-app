@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import {storageSettings} from './storage.mjs';
@@ -174,7 +174,18 @@ async function runLab() {
       db(`INSERT INTO public.barber_hours (barber_id,weekday,opens,closes)
         SELECT b.id,d,'09:00','13:00' FROM public.barbers b CROSS JOIN generate_series(0,6) d
         WHERE NOT EXISTS (SELECT FROM public.barber_hours h WHERE h.barber_id=b.id AND h.weekday=d)`);
-      await serveDevices({sdk,relay,compose,password:secrets.LAB_PASS});
+      // Paired push checks also make synchronous calls to the relay.
+      if(process.env.FILO_LAB_PUSH==='1'){
+        await serveDevices({sdk,relay,compose,password:secrets.LAB_PASS});
+      }else{
+        const {deviceRelay}=await import('./device-relay.mjs');
+        const child=spawn('docker',['compose','--env-file','/dev/null',...files,'-p',project,
+          'exec','-T','runner','node','--input-type=module','-e',localFetch,'device-stream'],
+          {cwd:dir,env:{...process.env,...secrets},stdio:['pipe','pipe','ignore']});
+        const channel=deviceRelay(child);
+        try{await serveDevices({sdk,relay:channel.relay,compose,password:secrets.LAB_PASS});}
+        finally{channel.close();}
+      }
     }else{
       const {checkBrowser}=await import('./browser.mjs');
       // Only the host runner checks aggregate delivery state, without exposing rows to the page.

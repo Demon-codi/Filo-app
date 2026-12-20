@@ -80,7 +80,7 @@ export function deviceServer({sdk,relay,password,origin,push,dropBookingResponse
         const role=body.toString();
         const account=roles.get(role);
         if(!account)return finish(403);
-        const login=relay({service:'auth',method,path:'token?grant_type=password',
+        const login=await relay({service:'auth',method,path:'token?grant_type=password',
           headers:{'content-type':'application/json'},
           body:json({email:account+'@filo.example',
             password:(account==='alice'?'renewed':account)+password})});
@@ -107,7 +107,7 @@ export function deviceServer({sdk,relay,password,origin,push,dropBookingResponse
       }
       if(req.headers['x-filo-user'])headers.authorization=req.headers['x-filo-user'];
       if(push&&token&&match[1]==='auth'&&match[2]==='logout')push.cancel(token);
-      const response=relay({service:match[1],path:match[2]+url.search,headers,method,body:body.toString('base64')});
+      const response=await relay({service:match[1],path:match[2]+url.search,headers,method,body:body.toString('base64')});
       // Private lab only. Consume the fault after PostgREST commits, never on
       // an earlier conflict, failed login, availability lookup or cancellation.
       if(dropBookingResponse&&match[1]==='rest'&&match[2]==='bookings'
