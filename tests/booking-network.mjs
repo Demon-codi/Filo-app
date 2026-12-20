@@ -220,7 +220,7 @@ export async function checkReadRetries(page){
     const from=authClient.from,rpc=authClient.rpc,request=bookingRequest;
     let stalledCatalog=true;
     const stalled=new Set();
-    window.retryCounts={writes:0,queries:0};
+    window.retryCounts={writes:0,queries:0,openings:0};
     function delay(key){
       const promise=new Promise(resolve=>{window[key]=resolve;});
       stalled.add(promise);
@@ -232,6 +232,9 @@ export async function checkReadRetries(page){
       if(table==='barbershops'&&stalledCatalog){
         stalledCatalog=false;
         q.order=()=>delay('finishCatalog');
+      }
+      if(table==='services'&&++window.retryCounts.openings===1){
+        q.then=resolve=>resolve({error:{message:'Service lookup failed'}});
       }
       if(table==='bookings')q.insert=async()=>{window.retryCounts.writes++;return {error:{}};};
       return q;
@@ -254,9 +257,16 @@ export async function checkReadRetries(page){
     await reserve.waitFor();
     await page.evaluate(()=>window.finishCatalog({data:[]}));
     await reserve.click();
+    const reopen=page.getByRole('button',{name:'Volver a abrir el formulario',exact:true});
+    await reopen.waitFor();
+    assert.match(await page.innerText('#messageBody'),/No se envió la reserva/);
+    assert.ok(await page.locator('#bookingDialog').isHidden());
+    assert.deepEqual(await page.evaluate(()=>window.retryCounts),{writes:0,queries:0,openings:1});
+    await reopen.click();
     const retry=page.getByRole('button',{name:'Reintentar horarios'});
     const submit=page.locator('#bookingForm button[type=submit]');
     await retry.waitFor();
+    assert.equal(await page.innerText('#dialogShopName'),'Barbería Ávila');
     const date=await page.inputValue('#dateInput');
     assert.ok(await submit.isDisabled());
     await retry.click();
@@ -284,7 +294,7 @@ export async function checkReadRetries(page){
     assert.ok(await submit.isDisabled());
     assert.ok(await retry.isHidden());
     assert.equal(await page.inputValue('#timeSelect'),'');
-    assert.deepEqual(await page.evaluate(()=>window.retryCounts),{writes:0,queries:4});
+    assert.deepEqual(await page.evaluate(()=>window.retryCounts),{writes:0,queries:4,openings:2});
     await page.click('#bookingClose');
   }finally{await page.evaluate(()=>window.restoreRetryFixture());}
 }
