@@ -410,13 +410,26 @@ try {
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
+ // A modal makes the page-wide connection banner inaccessible to screen readers.
+ const slotNotice=booking.locator('#slotStatus[role="status"]');
+ const submitSlot=booking.getByRole('button',{name:'Confirmar reserva',exact:true});
+ const selection=()=>booking.locator('#serviceSelect,#barberSelect,#dateInput').evaluateAll(fields=>fields.map(f=>f.value));
+ const beforeDisconnect=await selection();
  await page.context().setOffline(true);
  await page.waitForFunction(()=>document.querySelector('#timeSelect').disabled);
- assert.equal(await page.locator('#timeSelect').inputValue(),'');
+ assert.equal(await page.inputValue('#timeSelect'),'');
+ assert.ok(await submitSlot.isDisabled());
+ assert.match(await slotNotice.innerText(),/sin conexión/i);
+ assert.equal(await page.getAttribute('#timeSelect','aria-describedby'),'slotStatus');
  await page.context().setOffline(false);
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
- assert.equal(await page.locator('#timeSelect').inputValue(),'');
+ assert.deepEqual(await selection(),beforeDisconnect);
+ assert.equal(await page.inputValue('#timeSelect'),'');
+ assert.ok(await submitSlot.isDisabled());
+ assert.match(await slotNotice.innerText(),/horarios actualizados/i);
  await page.locator('#timeSelect').selectOption({index:1});
+ assert.equal(await slotNotice.textContent(),'');
+ assert.ok(await submitSlot.isEnabled());
  await checkInterruptedLookup(page);
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Ese turno acaba de ocuparse. Elige otro.').waitFor();

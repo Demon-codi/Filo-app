@@ -28,6 +28,8 @@ export async function checkInterruptedLookup(page){
   await page.evaluate(()=>window.finishLookup());
   await page.waitForFunction(()=>window.lookupWrites||(!bookingAttempt&&!document.querySelector('#timeSelect').disabled));
   assert.equal(await page.evaluate(()=>window.lookupWrites),0,'A stale slot was sent after reconnect');
+  assert.match(await page.innerText('#dialogDescription'),/No se envió la reserva/);
+  assert.match(await page.innerText('#slotStatus'),/Horarios actualizados/);
   await page.evaluate(()=>window.restoreLookup());
   await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
   assert.equal(await page.inputValue('#timeSelect'),'');
@@ -156,6 +158,7 @@ export async function checkReadRetries(page){
         const n=++window.retryCounts.queries;
         if(n===1)return delay('finishSlots');
         if(n===2)return Promise.resolve({error:{message:'Unavailable'}});
+        if(n===4)return Promise.resolve({data:[]});
       }
       return rpc.call(this,name,...args);
     };
@@ -175,18 +178,30 @@ export async function checkReadRetries(page){
     assert.ok(await submit.isDisabled());
     await retry.click();
     await retry.waitFor();
+    assert.match(await page.innerText('#slotStatus'),/No se pudieron cargar/);
     assert.ok(await page.locator('#timeSelect').isDisabled());
     await retry.click();
     await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
     assert.equal(await page.inputValue('#dateInput'),date);
     assert.ok(await retry.isHidden());
+    assert.match(await page.innerText('#slotStatus'),/Horarios actualizados/);
     assert.ok(await submit.isDisabled());
     await page.selectOption('#timeSelect',{index:1});
     const slot=await page.inputValue('#timeSelect');
     await page.evaluate(()=>window.finishSlots({data:[]}));
     assert.equal(await page.inputValue('#timeSelect'),slot);
     assert.ok(await submit.isEnabled());
-    assert.deepEqual(await page.evaluate(()=>window.retryCounts),{writes:0,queries:3});
+    assert.equal(await page.textContent('#slotStatus'),'');
+    const tomorrow=new Date(Date.parse(date)+86400000).toISOString().slice(0,10);
+    await page.locator('#dateInput').evaluate((input,value)=>{
+      input.value=value;
+      input.dispatchEvent(new Event('change'));
+    },tomorrow);
+    await page.locator('#slotStatus').filter({hasText:/Sin horarios disponibles/}).waitFor();
+    assert.ok(await submit.isDisabled());
+    assert.ok(await retry.isHidden());
+    assert.equal(await page.inputValue('#timeSelect'),'');
+    assert.deepEqual(await page.evaluate(()=>window.retryCounts),{writes:0,queries:4});
     await page.click('#bookingClose');
   }finally{await page.evaluate(()=>window.restoreRetryFixture());}
 }

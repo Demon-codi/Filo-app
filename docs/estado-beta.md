@@ -495,3 +495,9 @@ El ensayo simulado cubre dos solicitudes solapadas, el límite de envío y la re
 El recorrido de Chromium y WebKit mantiene el rechazo simulado durante la reserva, la cancelación y las verificaciones de red. Comprueba que FILO no vuelva a pedir permiso ni intente registrar un dispositivo. Después se prueba la activación voluntaria.
 
 El [laboratorio](../tests/lab/README.md#reservar-sin-aceptar-avisos-del-sistema) comprueba además los avisos internos y la ausencia de envíos en la cola de la base local. La [matriz física](dispositivos.md) mantiene pendientes los casos de permiso del sistema en iPhone y Android. Esta ampliación solo modifica pruebas y documentación.
+
+### Reconexión durante la elección de hora · v44
+
+En Chromium con v43 se reprodujo que, al perder la conexión, el estado accesible dentro del diálogo de reserva quedaba vacío. El aviso general de la página queda fuera del diálogo modal. La v44 asocia la hora a su estado y distingue entre desconexión, consulta en curso, error, lista vacía y horarios actualizados. La selección de una hora válida retira el aviso de actualización.
+
+Las pruebas mantienen servicio, barbero y fecha al reconectar, exigen elegir otra vez la hora e impiden confirmar con la selección anterior. También cubren una consulta fallida, reintento, respuesta tardía, día sin turnos y desconexión durante la comprobación de sesión. Sigue pendiente comprobar el cambio real de red con VoiceOver y TalkBack en la [matriz móvil](dispositivos.md#matriz-de-ejecución).

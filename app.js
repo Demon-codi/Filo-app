@@ -293,7 +293,7 @@ async function startBooking(shop){
  }catch{if(current())showMessage("Error","No se pudo abrir la reserva.");}
 }
 const retrySlots=$("#retrySlots"),slotStatus=$("#slotStatus");
-async function refreshSlots(){
+async function refreshSlots({announce=false}={}){
  if(bookingAttempt||!$("#bookingDialog").open)return;
  const req=++slotRequest,el=$("#timeSelect");
  retrySlots.hidden=true;
@@ -301,9 +301,12 @@ async function refreshSlots(){
  submitBooking.disabled=true;
  el.disabled=true;
  if(!navigator.onLine){
-  options(el,[["","Sin conexión. Espera para elegir hora."]]);
+  // The global connection banner is outside the active modal.
+  options(el,[["","Sin conexión"]]);
+  slotStatus.textContent="Sin conexión. Consultaremos los horarios cuando vuelva Internet.";
   return;
  }
+ if(announce)slotStatus.textContent="Consultando horarios…";
  options(el,[["","Cargando…"]]);
  try{
   const {data,error}=await bookingRequest(authClient.rpc("filo_available_slots",{p_barber:$("#barberSelect").value,p_service:$("#serviceSelect").value,p_day:$("#dateInput").value}));
@@ -312,6 +315,7 @@ async function refreshSlots(){
   options(el,[["",data.length?"Selecciona hora":"Sin horarios disponibles"],...data.map(x=>[x.slot,formatTime(x.slot)])]);
   el.disabled=!data.length;
   if(!data.length)slotStatus.textContent="Sin horarios disponibles. Prueba otra fecha o barbero.";
+  else if(announce)slotStatus.textContent="Horarios actualizados. Elige una hora para continuar.";
  }catch{
   if(req!==slotRequest)return;
   options(el,[["","Error al consultar horarios"]]);
@@ -319,11 +323,12 @@ async function refreshSlots(){
   retrySlots.hidden=false;
  }
 }
-retrySlots.onclick=()=>{if(!retrySlots.hidden)refreshSlots();};
+retrySlots.onclick=()=>{if(!retrySlots.hidden)refreshSlots({announce:true});};
 $("#timeSelect").addEventListener("change",event=>{
  submitBooking.disabled=!!bookingAttempt||event.target.disabled||!event.target.value||!navigator.onLine;
+ if(!submitBooking.disabled)slotStatus.textContent="";
 });
-for(const id of ["#serviceSelect","#barberSelect","#dateInput"])$(id).addEventListener("change",refreshSlots);
+for(const id of ["#serviceSelect","#barberSelect","#dateInput"])$(id).addEventListener("change",()=>refreshSlots({announce:true}));
 const submitBooking=$("#bookingForm").querySelector("button[type=submit]"),verifyBooking=$("#verifyBooking");
 let bookingAttempt=null;
 function lockBooking(locked){
@@ -1351,9 +1356,9 @@ function connectionChanged(event){
   // A quick reconnect may have superseded the queued offline event.
   if(bookingAttempt&&!bookingAttempt.customer){
    resetBookingAttempt();
-   $("#dialogDescription").textContent="No se envió la reserva. Vuelve a elegir una hora cuando tengas conexión.";
+   $("#dialogDescription").textContent="No se envió la reserva.";
   }
-  if(!bookingAttempt)refreshSlots();
+  if(!bookingAttempt)refreshSlots({announce:true});
   else if(!navigator.onLine||bookingAttempt.waitingForNetwork)verifyAttempt();
  }
  if(navigator.onLine&&authClient){
