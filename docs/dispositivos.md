@@ -66,6 +66,15 @@ Usar [FILO en GitHub Pages](https://demon-codi.github.io/Filo-app/) en cada tel�
 
 Para acreditar una actualización hacen falta dos versiones observadas en la misma instalación y conservar las preferencias. Si se acaba de instalar, dejarla para la próxima publicación. El indicador revisa los once recursos locales de la versión activa al desplegar la sección. No certifica el arranque físico ni la disponibilidad de los servicios externos.
 
+## Reserva con respuesta interrumpida
+
+Solo cuando el responsable haya activado la [pérdida controlada de respuesta](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos) en un laboratorio privado nuevo.
+
+1. Mantener Internet conectado. Entrar en **Cuenta → Probar como cliente** y abrir **FILO Laboratorio**.
+2. Elegir una fecha próxima y una hora disponible. Anotar ambas. Pulsar **Confirmar reserva** una sola vez. El laboratorio interrumpe la respuesta automáticamente.
+3. Si aparece **Verificar mi cita**, pulsar ese botón. Si se ofrece otra hora, detenerse sin hacer otra reserva. Consultar **Mis citas** y comprobar que hay una sola cita confirmada para esa fecha y hora.
+4. El responsable comprueba que el laboratorio registró el corte y coteja el turno en la agenda del propietario. Sin constancia del corte, el ensayo no es concluyente. El cambio físico de Wi-Fi a datos se registra por separado.
+
 ## Sesión privada de FILO Lab
 
 Usar la [vista privada del laboratorio](../tests/lab/README.md#prueba-privada-desde-dos-dispositivos) únicamente con el titular del entorno. Abrir el enlace en Safari o Chrome y verificar el encabezado **FILO Lab · Prueba privada**. Si solicita credenciales personales dentro de FILO, detenerse. El portal puede pedir al titular que inicie sesión antes de abrir la vista. No compartir esa sesión.

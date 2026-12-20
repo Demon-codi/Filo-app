@@ -57,6 +57,30 @@ try{
   server.closeAllConnections();
 }
 
+// Use a real HTTP client so an accidental retry or a second dropped response fails.
+const fault={sdk:'/* fixture */',origin,dropBookingResponse:true};
+assert.throws(()=>deviceServer({...fault,push:{}}),/separately from push/);
+const writes=[];
+const interrupted=deviceServer({...fault,relay:req=>{
+  writes.push(req.method);
+  const status=writes.length===1?409:req.method==='PATCH'?200:201;
+  return {status,headers:{},body:''};
+}});
+interrupted.listen(0,'127.0.0.1');
+try{
+  await once(interrupted,'listening');
+  const url='http://127.0.0.1:'+interrupted.address().port+'/filo-lab/rest/v1/bookings';
+  const post={method:'POST',headers:{origin,'x-filo-lab':'device'},body:'{}'};
+  assert.equal((await fetch(url,post)).status,409);
+  assert.equal((await fetch(url+'?id=eq.test',{...post,method:'PATCH',body:'{"status":"cancelled"}'})).status,200);
+  await assert.rejects(fetch(url,post),TypeError);
+  assert.equal((await fetch(url,post)).status,201);
+  assert.deepEqual(writes,['POST','PATCH','POST','POST']);
+}finally{
+  interrupted.close();
+  interrupted.closeAllConnections();
+}
+
 for(const event of ['SIGHUP','SIGINT','SIGTERM']){
   const signals=new EventEmitter();
   let closed=0;

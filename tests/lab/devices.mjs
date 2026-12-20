@@ -41,7 +41,8 @@ function permitted(method,service,path,search,body){
     || (path==='notifications'&&typeof changes.read_at==='string');
 }
 
-export function deviceServer({sdk,relay,password,origin,push}){
+export function deviceServer({sdk,relay,password,origin,push,dropBookingResponse=false}){
+  if(dropBookingResponse&&push)throw Error('Run the lost response test separately from push');
   const files=deviceAssets(sdk,randomBytes(8).toString('hex'),push?.publicKey,push?.paired);
   const roles=new Map([['customer','alice'],push?.paired?['second','bob']:['owner','owner']]);
   const server=createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
@@ -107,6 +108,14 @@ export function deviceServer({sdk,relay,password,origin,push}){
       if(req.headers['x-filo-user'])headers.authorization=req.headers['x-filo-user'];
       if(push&&token&&match[1]==='auth'&&match[2]==='logout')push.cancel(token);
       const response=relay({service:match[1],path:match[2]+url.search,headers,method,body:body.toString('base64')});
+      // Private lab only. Consume the fault after PostgREST commits, never on
+      // an earlier conflict, failed login, availability lookup or cancellation.
+      if(dropBookingResponse&&match[1]==='rest'&&match[2]==='bookings'
+        &&method==='POST'&&response.status===201){
+        dropBookingResponse=false;
+        console.log('FILO Lab: dropped one successful booking response');
+        return res.destroy();
+      }
       if(push&&token&&match[1]==='rest'&&match[2]==='bookings'&&['POST','PATCH'].includes(method)
         &&response.status>=200&&response.status<300&&push.watching(token)){
         push.booking(token,bookingNotice(relay,token,response,method));
@@ -133,7 +142,7 @@ export async function serveDevices(options){
     const pair=process.env.FILO_LAB_PAIR==='1'?(await import('./push/pair.mjs')).pairRoutes(options):null;
     push=pushQueue({...delivery(),pair,report:state=>console.info('FILO Lab push',state)});
   }
-  const server=deviceServer({...options,origin,push});
+  const server=deviceServer({...options,origin,push,dropBookingResponse:process.env.FILO_LAB_DROP_BOOKING==='1'});
   server.listen(3000,preview?'0.0.0.0':'127.0.0.1');
   await once(server,'listening');
   const closed=waitForDeviceShutdown(server);
