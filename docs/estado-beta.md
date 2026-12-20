@@ -444,7 +444,7 @@ La v40 deja las barras en el flujo de la página mientras un filtro tiene el foc
 
 **Prueba física superada en iPhone.** El titular confirmó la versión 40 en Cuenta. Con el teclado abierto en horizontal, la captura muestra el texto «Black» y el campo completo sin la barra de navegación encima. El titular confirmó que la pantalla vuelve a verse correctamente en vertical. No hace falta repetir este recorrido salvo regresión.
 
-Siguen pendientes la reserva con VoiceOver en el laboratorio y la comprobación en Android. La conservación de una preferencia entre versiones se verificará aparte.
+La comprobación de accesibilidad en Android sigue pendiente. La conservación de una preferencia entre versiones se verificará aparte.
 
 ### Nombre y cierre del perfil · PWA v41
 
@@ -458,4 +458,8 @@ En Chromium se reprodujo la pérdida de foco al cerrar el perfil si una actualiz
 
 La prueba automatizada fuerza una actualización del catálogo simulado y comprueba el nombre del perfil, el foco inicial y de regreso, las etiquetas de reserva y el estado de los horarios. El usuario confirmó en iPhone con VoiceOver la apertura, lectura y cierre del perfil en la prueba de v42 (c86613c, PR 66). No se registró el destino exacto del foco de VoiceOver al cerrar. El retorno del foco del teclado se comprobó en Chromium y WebKit.
 
-El siguiente ensayo físico usa exclusivamente FILO Lab, el perfil ficticio de cliente y la barbería FILO Laboratorio. Comprobar con texto ampliado y VoiceOver el servicio, barbero, fecha y hora, confirmar una sola vez y verificar el anuncio de confirmación. La prueba del perfil no acredita este recorrido ni TalkBack en Android.
+### Reserva en iPhone con VoiceOver · FILO Lab v42
+
+El usuario reportó éxito en el ensayo de reserva tras resolver el acceso al portal privado desde el iPhone. La consulta de solo lectura en el entorno ficticio encontró una reserva confirmada en FILO Laboratorio después de excluir los dos primeros minutos de preparación. La cita indicaba pago en la barbería en bolívares. No se realizó ningún cobro.
+
+El resultado del lector procede del informe del usuario. No se registró el texto literal del anuncio final ni el tamaño de letra. Para repetir el recorrido en Android con TalkBack, seguir la [guía de dispositivos](dispositivos.md#accesibilidad-y-actualización-en-una-sola-sesión) cuando el equipo esté disponible. Mantener separadas las pruebas de reconexión y actualización de la PWA instalada.
