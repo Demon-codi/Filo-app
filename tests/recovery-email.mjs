@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+
+export async function checkRecoveryEmail(page){
+  const email=page.locator('#authEmail'),forgot=page.locator('#forgotPassword');
+  const status=page.locator('#accountStatus');
+  await page.evaluate(()=>{
+    const auth=authClient.auth,original=auth.resetPasswordForEmail;
+    window.resetProbe={pending:[],restore(){auth.resetPasswordForEmail=original;}};
+    auth.resetPasswordForEmail=()=>new Promise(resolve=>window.resetProbe.pending.push(resolve));
+  });
+  try{
+    await forgot.click();
+    assert.match(await status.innerText(),/escribe tu correo/i);
+    assert.ok(await email.evaluate(el=>document.activeElement===el));
+    await email.fill('incompleto');
+    await forgot.click();
+    assert.match(await status.innerText(),/formato/i);
+    assert.equal(await page.evaluate(()=>window.resetProbe.pending.length),0);
+
+    await email.fill('first@example.com');
+    await forgot.click();
+    assert.ok(await forgot.isDisabled());
+    await email.fill('second@example.com');
+    assert.doesNotMatch(await status.innerText(),/solicitando/i);
+    await forgot.click();
+    await page.evaluate(()=>window.resetProbe.pending[0]({error:null}));
+    assert.match(await status.innerText(),/solicitando/i);
+    assert.ok(await forgot.isDisabled(),'El primer envío no debe desbloquear el segundo');
+    await page.evaluate(()=>window.resetProbe.pending[1]({error:{code:'over_email_send_rate_limit'}}));
+    await status.getByText(/Espera unos minutos/).waitFor();
+    assert.ok(await forgot.isEnabled());
+
+    // Closing the dialog on a shared device invalidates the pending response.
+    await forgot.click();
+    await page.locator('#accountClose').click();
+    await page.locator('[data-view="account"]').click();
+    await email.fill('second@example.com');
+    await page.evaluate(()=>window.resetProbe.pending[2]({error:null}));
+    assert.doesNotMatch(await status.innerText(),/recibirás un enlace/);
+    assert.ok(await forgot.isEnabled());
+  }finally{
+    await page.evaluate(()=>{window.resetProbe.restore();delete window.resetProbe;});
+  }
+}

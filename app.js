@@ -104,7 +104,16 @@ navigator.serviceWorker?.addEventListener?.("controllerchange",checkOfflineCopy)
 
 const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");
 let accountRevision=0, sessionRevision=0;
+let resetEmailFeedback=null;
+function clearResetFeedback(){
+ if(!resetEmailFeedback)return;
+ resetEmailFeedback=null;
+ $("#forgotPassword").disabled=false;
+ $("#accountStatus").textContent="Accede con tu correo electrónico.";
+}
+$("#authEmail").addEventListener("input",clearResetFeedback);
 async function accountState(user){
+ clearResetFeedback();
  const revision=++accountRevision;
  privacyButton.disabled=false;
  $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;$("#adminMfaSetup").hidden=true;$("#applyShopBtn").hidden=true;
@@ -130,7 +139,10 @@ async function openAccount(){
 }
 $("#accountClose").onclick=()=>$("#accountDialog").close();
 // Dismissal can come from the close button, Escape or the system back gesture.
-$("#accountDialog").addEventListener("close",()=>$("#authForm").reset());
+$("#accountDialog").addEventListener("close",()=>{
+ clearResetFeedback();
+ $("#authForm").reset();
+});
 let recoveryRequest=null;
 $("#recoveryBack").onclick=()=>{
  if(!currentRecovery(recoveryRequest))return;
@@ -157,6 +169,7 @@ function passwordRejection(error){
 $("#authForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!authClient)return;
+ clearResetFeedback();
  const buttons=e.currentTarget.querySelectorAll("button");
  buttons.forEach(b=>b.disabled=true);
  const credentials={email:$("#authEmail").value.trim(),password:$("#authPassword").value};
@@ -1040,8 +1053,28 @@ $("#rateForm").onsubmit=async event=>{
 };
 
 $("#forgotPassword").onclick=async()=>{
+ const email=$("#authEmail"),btn=$("#forgotPassword"),status=$("#accountStatus");
+ if(!authClient||btn.disabled)return;
  $("#authPassword").value="";
- const email=$("#authEmail"),btn=$("#forgotPassword"),status=$("#accountStatus");if(!email.value||!email.reportValidity())return;btn.disabled=true;try{const {error}=await authClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:"https://demon-codi.github.io/Filo-app/"});status.textContent=error?"No se pudo solicitar la recuperación. Espera unos minutos e inténtalo nuevamente.":"Si existe una cuenta con ese correo, recibirás un enlace de recuperación.";}catch{status.textContent="Error de conexión.";}finally{btn.disabled=false;}};
+ const request=resetEmailFeedback={};
+ if(!email.validity.valid){
+  status.textContent=email.validity.valueMissing?"Escribe tu correo para recuperar la contraseña.":"Revisa el formato de tu correo electrónico.";
+  email.focus();
+  return;
+ }
+ const address=email.value.trim();
+ const current=()=>request===resetEmailFeedback&&$("#accountDialog").open&&email.value.trim()===address;
+ btn.disabled=true;
+ status.textContent="Solicitando el enlace de recuperación…";
+ try{
+  const {error}=await bookingRequest(authClient.auth.resetPasswordForEmail(address,{redirectTo:"https://demon-codi.github.io/Filo-app/"}));
+  if(current())status.textContent=error?"No se pudo solicitar la recuperación. Espera unos minutos e inténtalo nuevamente.":"Si existe una cuenta con ese correo, recibirás un enlace de recuperación.";
+ }catch{
+  if(current())status.textContent="No pudimos confirmar el envío. Revisa tu correo antes de volver a intentarlo.";
+ }finally{
+  if(request===resetEmailFeedback)btn.disabled=false;
+ }
+};
 function beginRecovery(userId){
  const request=recoveryRequest={userId,revision:sessionRevision};
  // Supabase may sign out or switch accounts before this callback runs.
