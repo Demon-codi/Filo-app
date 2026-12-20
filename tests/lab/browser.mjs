@@ -286,6 +286,7 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
     await click('#messageClose');
     await click('[data-view="bookings"]');
     await page.locator('#messageDialog[open] #messageTitle').filter({hasText:'Mis citas'}).waitFor();
+    await page.locator('#messageBody').getByText('Cancelada',{exact:true}).first().waitFor();
     assert.equal(await cancelCustomer.count(),0);
     await click('#messageClose');
     console.log(engine,'lost customer cancellation response reconciled with one scoped read and no replay');

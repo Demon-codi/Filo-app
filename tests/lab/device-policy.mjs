@@ -1,6 +1,31 @@
 import assert from 'node:assert/strict';
 import {EventEmitter,once} from 'node:events';
+import {PassThrough} from 'node:stream';
+import {deviceRelay} from './device-relay.mjs';
 import {deviceServer,waitForDeviceShutdown} from './devices.mjs';
+
+// The private relay must associate concurrent responses with the right caller.
+{
+  const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough()});
+  const sent=[];
+  child.stdin.on('data',line=>sent.push(JSON.parse(line)));
+  const channel=deviceRelay(child,100);
+  const reply=(id,body)=>child.stdout.write(JSON.stringify({id,response:{body}})+'\n');
+  const a=channel.relay({method:'GET'}),b=channel.relay({method:'GET'});
+  reply(sent[1].id,'second');
+  reply(sent[0].id,'first');
+  assert.deepEqual(await Promise.all([a,b]),[{body:'first'},{body:'second'}]);
+  await assert.rejects(channel.relay({method:'POST'}),/unavailable/);
+  const next=channel.relay({method:'GET'});
+  reply(sent[2].id,'late');
+  reply(sent[3].id,'current');
+  assert.equal((await next).body,'current');
+  const pending=channel.relay({method:'GET'});
+  child.emit('close');
+  await assert.rejects(pending,/unavailable/);
+  await assert.rejects(channel.relay({method:'GET'}),/unavailable/);
+  assert.deepEqual(sent.map(row=>row.request.method),['GET','GET','POST','GET','GET']);
+}
 
 // Exercise the exact HTTP boundary, with no database or external network.
 const origin='https://devices.example';
