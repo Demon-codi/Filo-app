@@ -40,7 +40,7 @@ La prueba de un evento nuevo para la cuenta anterior se superó en ambos sentido
 
 En la versión de la [PR 44](https://github.com/Demon-codi/Filo-app/pull/44) el titular abrió FILO desde el icono. En Cuenta se vieron «Abierta desde el icono · Versión 26» e «Interfaz guardada para abrir FILO sin conexión». La apertura en modo avión mostró la interfaz y el aviso de conexión no disponible. Al recuperar la red, el aviso desapareció y el catálogo volvió automáticamente, sin recarga manual.
 
-El recorrido fue como invitado. Se verificó el arranque independiente. No se documentó si era una instalación desde cero. La reconexión durante una reserva sigue pendiente.
+El recorrido fue como invitado. Se verificó el arranque independiente. No se documentó si era una instalación desde cero. La reconexión antes de confirmar una reserva se probó posteriormente en FILO Lab v44. Ver la [matriz de ejecución](#matriz-de-ejecución).
 
 ## iPhone · Actualización de v26 a v27
 
@@ -130,7 +130,8 @@ Cada activación cubre una única operación realizada en esa misma sesión. El 
 | Actualización | Tras abrir en línea y volver a entrar se usa la nueva versión sin borrar datos del dispositivo | Apertura desde el icono confirmada en v26, v27 y v39. El titular confirmó la v40 en Cuenta. Pendiente cotejar una preferencia entre versiones | Pendiente |
 | Accesibilidad | Texto ampliado, teclado, rotación y lector de pantalla permiten buscar, reservar y cerrar diálogos | v40 superó la prueba de teclado y rotación del buscador. En v41 el usuario confirmó lectura, desplazamiento y cierre del perfil con texto ampliado. En v42 confirmó apertura, lectura y cierre del perfil con VoiceOver. El usuario reportó éxito en el ensayo de reserva con VoiceOver en FILO Lab. Se verificó una reserva confirmada | Pendiente |
 | Pérdida de señal | Arranque previamente instalado en modo avión muestra aviso, sin falsas confirmaciones | Superada en v26. Al reconectar volvió el catálogo sin recargar | Pendiente |
-| Reconexión antes de confirmar | Al cambiar de Wi-Fi a datos se recuperan catálogo y horarios y se vuelve a elegir hora | En FILO Lab v44, tras el modo avión, el usuario confirmó que se conservó la fecha y se pidió elegir la hora de nuevo. Después pulsó «Confirmar reserva». Falta distinguir el cambio directo de red y comprobar el catálogo. | Pendiente |
+| Modo avión antes de confirmar | Al reconectar se conserva la fecha y se pide volver a elegir hora | Superada en FILO Lab v44. El usuario pulsó «Confirmar reserva» y después hizo otra reserva intencional. El recuento final fue de dos citas confirmadas. | Pendiente |
+| Cambio directo de Wi-Fi a datos | Se recuperan el catálogo y los horarios y se vuelve a elegir hora | Pendiente | Pendiente |
 | Corte durante la confirmación | En FILO Lab se conserva el turno enviado. Si se pierde la respuesta, la verificación consulta la cita sin reenviarla. Cotejar Mis citas y la agenda del propietario | Pendiente | Pendiente |
 | Acceso al perfil ficticio de FILO Lab | Entrar en Cuenta tras recuperar el acceso al laboratorio | Superada en v44. Se pudo abrir la reserva tras recuperar el portal. | Superada según el titular |
 | Cuenta | Confirmación, recuperación y vuelta desde correo funcionan en navegador y PWA según la sesión abierta | Pendiente | Pendiente |
