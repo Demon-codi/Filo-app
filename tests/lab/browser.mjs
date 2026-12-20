@@ -242,11 +242,35 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
     await notice.getByText('Reserva cancelada').waitFor();
     await notice.getByRole('button',{name:'Marcar como leído'}).click();
     await notice.getByText(/^Leído/).waitFor();
+    // The client declines OS notifications after signing in on a shared phone.
+    const pushCounts=()=>page.evaluate(()=>{
+      const {requests,subscriptions}=window.testPush;
+      return {requests,subscriptions};
+    });
+    const beforeDenial=await pushCounts();
+    const titles=page.locator('#notificationsList article strong');
+    const priorNotices=await titles.count();
+    await page.evaluate(()=>window.testPush.permission='denied');
+    await click('#pushEnable');
+    await page.getByText('Permiso no concedido.',{exact:true}).waitFor();
+    const afterDenial={...beforeDenial,requests:beforeDenial.requests+1};
+    assert.deepEqual(await pushCounts(),afterDenial);
+    checkPush('empty');
+    async function checkInboxAfterDenial(title,added){
+      await click('#notificationsBtn');
+      await page.getByText('Últimos avisos',{exact:true}).waitFor();
+      assert.equal(await titles.count(),priorNotices+added);
+      assert.equal(await titles.first().textContent(),title);
+      await click('#notificationsClose');
+      assert.deepEqual(await pushCounts(),afterDenial);
+      checkPush('empty');
+    }
     await click('#notificationsClose');
     console.log(engine,'owner cancellation, customer receipt and read state passed');
 
     // Drop the customer's cancellation response after the real update commits.
     await book(page,true);
+    await checkInboxAfterDenial('Reserva confirmada',1);
     console.log(engine,'stalled booking after commit reconciled by a single read without replay');
     await click('[data-view="bookings"]');
     const cancelCustomer=page.getByRole('button',{name:'Cancelar cita',exact:true});
@@ -266,6 +290,9 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
     await click('#messageClose');
     console.log(engine,'lost customer cancellation response reconciled with one scoped read and no replay');
 
+    await checkInboxAfterDenial('Reserva cancelada',2);
+    console.log(engine,'denied push, confirmed booking, cancellation and internal notices passed');
+    await page.evaluate(()=>window.testPush.permission='granted');
     const control=await openPhone();
     await checkAccountSwitch({shared:page,control,login,logout,enablePush,book,routes});
     await control.close();

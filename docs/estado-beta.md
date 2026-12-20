@@ -489,3 +489,9 @@ En v42, pulsar «¿Olvidaste tu contraseña?» con el correo vacío no daba inst
 La v43 muestra una indicación y enfoca el correo si falta o tiene formato incorrecto. Al cambiar de correo, cerrar el diálogo o iniciar otra operación de acceso, una respuesta anterior pierde el control del mensaje y del botón. Si la red tarda más de 15 segundos, se recomienda revisar el buzón antes de volver a intentarlo. FILO conserva la respuesta genérica para evitar revelar si existe una cuenta. No se reenvía automáticamente el correo.
 
 El ensayo simulado cubre dos solicitudes solapadas, el límite de envío y la reapertura del diálogo. Sigue pendiente verificar la entrega en un buzón externo autorizado. La [protección nativa contra contraseñas filtradas](https://supabase.com/docs/guides/auth/password-security) sigue requiriendo Pro o superior. No se modificó la configuración de Auth.
+
+### Reserva y cancelación con el permiso de avisos denegado · v43
+
+El recorrido de Chromium y WebKit mantiene el rechazo simulado durante la reserva, la cancelación y las verificaciones de red. Comprueba que FILO no vuelva a pedir permiso ni intente registrar un dispositivo. Después se prueba la activación voluntaria.
+
+El [laboratorio](../tests/lab/README.md#reservar-sin-aceptar-avisos-del-sistema) comprueba además los avisos internos y la ausencia de envíos en la cola de la base local. La [matriz física](dispositivos.md) mantiene pendientes los casos de permiso del sistema en iPhone y Android. Esta ampliación solo modifica pruebas y documentación.
