@@ -9,9 +9,11 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="filo-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/filo-180.png">
-  <link rel="preload" as="font" type="font/woff2" href="fonts/dm-sans-latin.woff2" crossorigin>
-  <link rel="preload" as="font" type="font/woff2" href="fonts/manrope-latin.woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=19">
+  <script defer fetchpriority="high" integrity="sha384-K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi" crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
+  <script defer fetchpriority="high" src="app.js?v=49"></script>
+  <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/dm-sans-latin.woff2" crossorigin>
+  <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/manrope-latin.woff2" crossorigin>
   <title>FILO | Barberías</title>
 </head>
 <body>
@@ -118,7 +120,7 @@
 <dialog id="editCatalogDialog" aria-labelledby="editCatalogTitle"><form id="editCatalogForm" class="dialog-shell"><button type="button" id="editCatalogClose" class="close-button" aria-label="Cerrar">×</button><h2 id="editCatalogTitle">Editar catálogo</h2><label for="editName">Nombre</label><input id="editName" required maxlength="100"><div id="editServiceFields"><label for="editPrice">Precio</label><input id="editPrice" type="number" min="0" step="0.01" required><label for="editCurrency">Moneda</label><select id="editCurrency"><option value="USD">USD (referencia)</option></select><label for="editDuration">Duración en minutos</label><input id="editDuration" type="number" min="1" max="720" required></div><p id="editStatus" role="status"></p><button type="submit" class="primary-button">Guardar cambios</button></form></dialog>
 <dialog id="adminDialog" aria-labelledby="adminTitle"><div class="dialog-shell"><button type="button" id="adminClose" class="close-button" aria-label="Cerrar">×</button><h2 id="adminTitle">FILO ADMIN</h2><details><summary>Tasa oficial BCV</summary><p>Verifica la tasa y su fecha de vigencia en <a href="https://www.bcv.org.ve/" target="_blank" rel="noopener noreferrer">el BCV</a>.</p><form id="rateForm"><label for="rateDate">Fecha de vigencia</label><input id="rateDate" type="date" required><label for="rateValue">Bolívares por USD</label><input id="rateValue" type="number" min="0.00000001" step="0.00000001" required><button type="submit" class="primary-button">Registrar tasa</button></form><p id="rateStatus" role="status"></p></details><details><summary>Solicitudes de barberías</summary><div id="applicationQueue"></div><button type="button" id="queueRefresh" class="primary-button">Actualizar solicitudes</button></details><p id="adminStatus" role="status"></p><label for="adminShop">Barbería</label><select id="adminShop"></select><div id="adminDetails"></div><form id="adminActionForm" hidden><h3>Control del establecimiento</h3><label for="adminAction">Acción</label><select id="adminAction" required></select><label for="adminReason">Motivo</label><input id="adminReason" required maxlength="500"><button type="submit" class="primary-button">Aplicar acción</button></form><h3>Historial administrativo</h3><div id="adminEvents"></div><form id="renewalForm"><h3>Registrar pago verificado</h3><p data-shop-plan></p><p>Verifica en la cuenta receptora la fecha, el importe y la referencia del abono. Una captura por sí sola no confirma el pago. Multiplica por 5 la tasa del BCV vigente en esa fecha.</p><label for="renewAmount">Importe recibido en bolívares</label><input id="renewAmount" type="number" min="0.01" step="0.01" required><label for="renewCurrency">Moneda</label><select id="renewCurrency"><option value="VES">Bolívares (Bs.)</option></select><label for="renewReference">Referencia de Pago Móvil</label><span id="renewHelp">Escribe solo la referencia bancaria, incluidos los ceros iniciales. Omite teléfonos, cédulas y claves.</span><input id="renewReference" aria-describedby="renewHelp" required maxlength="200"><button class="primary-button" type="submit">Registrar renovación</button></form><h3>Seguridad de la cuenta</h3><h3>Pagos recientes</h3><div id="adminPayments"></div><button type="button" id="adminRefresh" class="primary-button">Actualizar</button></div></dialog>
 <dialog id="applyShopDialog" aria-labelledby="applyShopTitle"><div class="dialog-shell"><button type="button" id="applyShopClose" class="close-button" aria-label="Cerrar">×</button><h2 id="applyShopTitle">Registra tu barbería</h2><p>Precios en USD de referencia; pagos exclusivamente en bolívares (VES).</p><p>Disponible inicialmente en Maturín. Prueba gratuita de 30 días desde la aprobación.</p><p data-shop-plan></p><p id="applyShopStatus" role="status"></p><div id="myApplications"></div><form id="applyShopForm"><label for="applyName">Nombre comercial</label><input id="applyName" minlength="2" maxlength="120" required><label for="applyAddress">Dirección</label><input id="applyAddress" minlength="5" maxlength="300" required><label for="applyPhone">Teléfono</label><input id="applyPhone" type="tel" minlength="7" maxlength="30" required><label for="applyCurrency">Moneda</label><select id="applyCurrency"><option value="USD">USD (referencia)</option></select><button class="primary-button" type="submit">Enviar solicitud</button></form></div></dialog>
-<script integrity="sha384-K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi" crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
+
 <dialog id="recoveryDialog" aria-labelledby="recoveryTitle" aria-describedby="recoveryInfo">
   <div class="dialog-shell">
     <h2 id="recoveryTitle">Nueva contraseña</h2>
@@ -132,6 +134,6 @@
     <p id="recoveryStatus" role="status"></p>
     <button id="recoveryBack" type="button">Volver a Mi cuenta</button>
   </div>
-</dialog><script src="app.js?v=48"></script>
+</dialog>
 </body>
 </html>

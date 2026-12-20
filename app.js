@@ -7,6 +7,30 @@ let deferredInstall=null;
 function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
 let catalogSearchRevision=0,catalogSnapshot=null,catalogLoading=false;
 const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function paintFavorite(button,snapshot){
+ button.disabled=snapshot.pending;
+ button.textContent=snapshot.pending?"♡ …":snapshot.saved.has(button.dataset.favoriteId)?"♥ Guardada":"♡ Guardar";
+ if(snapshot.pending)button.setAttribute("aria-label","Consultando favoritas");
+ else button.removeAttribute("aria-label");
+}
+async function updateCatalogFavorites(snapshot){
+ // Optional private data must never hold up the public directory. A filter
+ // can replace the cards while this read runs, so update the current buttons.
+ try{
+  const {data,error}=await bookingRequest(authClient.auth.getUser());
+  const id=data?.user?.id;
+  if(catalogSnapshot!==snapshot||error||!id||id!==sessionUserId)return;
+  const result=await bookingRequest(authClient.from("shop_favorites").select("barbershop_id").eq("user_id",id));
+  if(catalogSnapshot!==snapshot||sessionUserId!==id||result.error)return;
+  for(const item of result.data)snapshot.saved.add(item.barbershop_id);
+ }catch{/* The favorite action verifies the current state before writing. */}
+ finally{
+  if(catalogSnapshot===snapshot){
+   snapshot.pending=false;
+   for(const button of document.querySelectorAll("#shopList [data-favorite-id]"))paintFavorite(button,snapshot);
+  }
+ }
+}
 async function loadCatalog(localOnly=false){
  // An in-flight refresh will read both filters immediately before rendering.
  if(localOnly===true&&catalogLoading)return;
@@ -15,21 +39,15 @@ async function loadCatalog(localOnly=false){
  const list=$("#shopList");if(localOnly!==true||!catalogSnapshot)list.textContent="Cargando barberías…";
  try{
  if(!authClient)throw Error("offline");
- let data,saved;if(localOnly===true&&catalogSnapshot&&Date.now()-catalogSnapshot.at<60000){({data,saved}=catalogSnapshot);}else{
+ let data;
+ if(localOnly===true&&catalogSnapshot&&Date.now()-catalogSnapshot.at<60000){
+  data=catalogSnapshot.data;
+ }else{
  catalogLoading=true;
  const result=await bookingRequest(authClient.from("barbershops").select("id,name,address,description,city,services(name,active)").eq("active",true).order("name"));
  if(revision!==catalogSearchRevision)return;if(result.error)throw result.error;data=result.data;
- saved=new Set();
- try{
-  const {data:u}=await bookingRequest(authClient.auth.getUser());
-  if(revision!==catalogSearchRevision)return;
-  if(u.user){
-   const {data:f,error:fe}=await bookingRequest(authClient.from("shop_favorites").select("barbershop_id").eq("user_id",u.user.id));
-   if(!fe)for(const item of f)saved.add(item.barbershop_id);
-  }
- }catch{/* The public catalog also works without favorites. */}
- if(revision!==catalogSearchRevision)return;
- catalogSnapshot={data,saved,at:Date.now()};
+ catalogSnapshot={data,saved:new Set(),pending:true,at:Date.now()};
+ if(data.length)updateCatalogFavorites(catalogSnapshot);
  }
  const terms=normalizeSearch($("#shopSearch")?.value).split(/\s+/).filter(Boolean);const service=normalizeSearch($("#serviceSearch")?.value);const matches=data.filter(shop=>{const names=(shop.services||[]).filter(x=>x.active).map(x=>normalizeSearch(x.name));const hay=normalizeSearch([shop.name,shop.address,shop.city,shop.description,...names].join(" "));return terms.every(t=>hay.includes(t))&&(!service||names.some(n=>n.includes(service)));});
  const focusedProfile=list.contains(document.activeElement)?document.activeElement.dataset.profileId:null;
@@ -41,7 +59,7 @@ async function loadCatalog(localOnly=false){
  for(const [tag,cls,value] of [["h3","shop-title",shop.name],["p","shop-meta",shop.address],["p","muted",shop.description]]){
  const el=document.createElement(tag);el.className=cls;el.textContent=value||"";content.append(el);}
  const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
- const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.dataset.profileId=shop.id;details.onclick=()=>openShopProfile(shop,details);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.textContent=saved.has(shop.id)?"♥ Guardada":"♡ Guardar";favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
+ const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.dataset.profileId=shop.id;details.onclick=()=>openShopProfile(shop,details);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.dataset.favoriteId=shop.id;paintFavorite(favorite,catalogSnapshot);favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
  }
  if(focusedProfile)focusShopProfile(focusedProfile);
  }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=()=>authClient?loadCatalog():location.reload();list.append(retry);}
@@ -60,7 +78,6 @@ document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=
 }));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
 $("#installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").hidden=true});
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 // Ask only the worker controlling this page. Other versions may be installing.
 const installHelp=$("#installHelp");
 let checkPort,checkTimeout;
@@ -200,7 +217,14 @@ $("#logoutBtn").onclick=async()=>{
  finally{button.disabled=false;}
 };
 
-loadCatalog();
+const initialCatalog=loadCatalog();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+ // Avoid competing with the first catalog request for a full offline download.
+ // Still install on a slow or failed connection, and check updates immediately.
+ const register=()=>navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ if(navigator.serviceWorker.controller)register();
+ else Promise.race([initialCatalog,new Promise(resolve=>setTimeout(resolve,3000))]).then(register);
+}
 
 let selectedShop=null, slotRequest=0, bookingRevision=0;
 const formatTime=t=>new Intl.DateTimeFormat("es-VE",{timeZone:"America/Caracas",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(t));
