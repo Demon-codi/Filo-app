@@ -86,3 +86,56 @@ export async function checkAccountPrivacy(page){
   assert.deepEqual(result.alerts,['La solicitud cambió. Vuelve a consultar su estado.',
     'Solicitud retirada.','Solicitud registrada. Pendiente de revisión.']);
 }
+
+// A role can arrive before the identity check or after the panel is gone.
+export async function checkAccountLoading(page){
+  const result=await page.evaluate(async()=>{
+    const {auth,from}=authClient,getUser=auth.getUser;
+    const account=await getUser.call(auth);
+    const dialog=document.querySelector('#accountDialog');
+    const actions=()=>['adminBtn','adminMfaSetup','businessBtn','applyShopBtn']
+      .filter(id=>!document.getElementById(id).hidden);
+    let release,finishProfile,reads=[];
+    try{
+      authClient.from=function(table){
+        const q=from.call(this,table);
+        if(table!=='profiles')return q;
+        q.eq=(name,value)=>{reads.push([name,value]);return q;};
+        q.single=async()=>({data:{role:'admin'}});
+        return q;
+      };
+      auth.getUser=()=>new Promise(resolve=>{release=resolve;});
+      const early=openAccount();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      const before=[dialog.open,reads.slice(),actions(),document.querySelector('#accountStatus').textContent];
+      release({data:{user:{id:'other'}}});
+      await early;
+      const mismatch=actions();
+      dialog.close();
+
+      auth.getUser=getUser;
+      authClient.from=function(table){
+        const q=from.call(this,table);
+        if(table==='profiles')q.single=()=>new Promise(resolve=>{finishProfile=resolve;});
+        return q;
+      };
+      const late=openAccount();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      dialog.close();
+      authClient.from=from;
+      await openAccount();
+      finishProfile({data:{role:'admin'}});
+      await late;
+      const fresh=actions();
+      dialog.close();
+      return {before,mismatch,fresh,id:account.data.user.id};
+    }finally{
+      auth.getUser=getUser;
+      authClient.from=from;
+      dialog.close();
+    }
+  });
+  assert.deepEqual(result.before,[true,[['id',result.id]],[],'Verificando tu cuenta…']);
+  assert.deepEqual(result.mismatch,[]);
+  assert.deepEqual(result.fresh,['applyShopBtn']);
+}

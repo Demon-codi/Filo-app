@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 
 export async function checkCustomerTabs(page){
+  // Two instants straddling midnight in Caracas must keep their local dates.
+  const dates=await page.evaluate(()=>['2030-01-02T03:59:00Z','2030-01-02T04:01:00Z'].map(value=>{
+    const expected=new Date(value).toLocaleString('es-VE',{
+      timeZone:'America/Caracas',dateStyle:'medium',timeStyle:'short'
+    });
+    return [appointmentTime(value),expected];
+  }));
+  for(const [actual,expected] of dates)assert.equal(actual,expected);
+  assert.notEqual(dates[0][0],dates[1][0]);
   const result=await page.evaluate(async()=>{
     const auth=authClient.auth,originalUser=auth.getUser,from=authClient.from;
     const body=document.querySelector('#messageBody'),dialog=document.querySelector('#messageDialog');
