@@ -82,7 +82,8 @@ Se ejecutó el recorrido completo del [laboratorio](../tests/lab/README.md) con 
 
 ### Seguimiento de rendimiento
 
-- [ ] Medir la primera carga y la reapertura con red móvil real en Maturín. Registrar dispositivo, red, tamaño transferido y tiempo hasta catálogo utilizable.
+- [x] Registrar la [apertura y la recarga del catálogo en iPhone con datos móviles](#catálogo-en-iphone-con-datos-móviles).
+- [ ] Medir por separado la reapertura desde el icono de la PWA instalada en Maturín.
 - [x] Medir la lectura del catálogo con invitado y cliente bajo las políticas de acceso en el laboratorio.
 - [x] Contrastar los tiempos y planes de la consulta efectiva de PostgREST en el laboratorio aislado con datos sintéticos.
 - [ ] Antes de ajustar la base alojada, confirmar que el volumen y el tráfico previstos justifican el cambio y medir su efecto en las demás consultas.
@@ -570,9 +571,16 @@ Comparación local en Chromium móvil emulado, con respuestas ficticias y 600 ms
 
 La regresión en `tests/booking-opening.mjs` retiene las lecturas para comprobar el orden de las consultas, el cierre durante cada espera y el rechazo de un cambio de identidad.
 
-### Recarga en iPhone por 4G · v51
+### Catálogo en iPhone con datos móviles
 
-La captura del panel **RECARGA** muestra 0,34 s hasta el catálogo utilizable, incluidos 0,14 s para consultar y mostrar las barberías. El navegador registró una transferencia parcial de 2 kB. Es una muestra con posible uso de caché. Falta la cifra de apertura inicial y la reapertura desde el icono se mide por separado. Esta evidencia tampoco mide la espera al abrir las pestañas de una cuenta.
+Mediciones del [panel opcional](dispositivos.md#medir-el-catálogo-con-datos-móviles) en un iPhone físico. El tiempo de consulta y presentación ya está incluido en el total.
+
+| Acción en el navegador | Versión | Red | Catálogo listo | Consulta y presentación | Transferencia parcial |
+| --- | --- | --- | --- | --- | --- |
+| Apertura | v52 · 97741a8 | 5G | 1,46 s | 0,80 s | 100 kB |
+| Recarga | v51 · 269bfac | 4G | 0,34 s | 0,14 s | 2 kB |
+
+Hay una captura por caso. Cambiaron la acción, la red y la versión, y se desconoce cuánto se reutilizó de la caché. Estas cifras no permiten atribuir la diferencia a un cambio de rendimiento entre versiones. Tampoco miden la reapertura desde el icono ni la espera dentro de Mis citas, Favoritas o la campana.
 
 ### Tiempo de carga de la campana · v52
 
