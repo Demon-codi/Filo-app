@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/filo-180.png">
   <link rel="stylesheet" href="styles.css?v=19">
   <script defer fetchpriority="high" integrity="sha384-K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi" crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
-  <script defer fetchpriority="high" src="app.js?v=50"></script>
+  <script defer fetchpriority="high" src="app.js?v=51"></script>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/dm-sans-latin.woff2" crossorigin>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/manrope-latin.woff2" crossorigin>
   <title>FILO | Barberías</title>
@@ -63,7 +63,16 @@
     <button class="nav-item" data-view="favorites"><span>♡</span>Favoritas</button><button class="nav-item" data-view="account"><span>◯</span>Cuenta</button>
   </nav>
 
-  <dialog id="shopProfileDialog" aria-labelledby="shopProfileTitle"><div class="dialog-shell"><div class="profile-heading"><button type="button" class="close-button" id="shopProfileClose" aria-label="Cerrar">×</button><h2 id="shopProfileTitle">Barbería</h2></div><div id="shopProfileContent"></div><p id="shopProfileStatus" role="status"></p><button type="button" class="primary-button" id="shopProfileBook" disabled>Reservar cita</button></div></dialog><dialog id="reviewDialog" aria-labelledby="reviewTitle"><form id="reviewForm" class="dialog-shell"><button type="button" class="close-button" id="reviewClose" aria-label="Cerrar">×</button><h2 id="reviewTitle">Valorar servicio</h2><label for="reviewRating">Calificación</label><select id="reviewRating" required><option value="">Selecciona estrellas</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><label for="reviewComment">Comentario público (opcional)</label><textarea id="reviewComment" maxlength="500"></textarea><p>No incluyas información personal.</p><p id="reviewStatus" role="status"></p><button id="reviewSubmit" class="primary-button" type="submit">Publicar reseña</button></form></dialog><dialog id="bookingDialog" aria-labelledby="dialogShopName">
+  <dialog id="shopProfileDialog" aria-labelledby="shopProfileTitle"><div class="dialog-shell"><div class="profile-heading"><button type="button" class="close-button" id="shopProfileClose" aria-label="Cerrar">×</button><h2 id="shopProfileTitle">Barbería</h2></div><div id="shopProfileContent"></div><p id="shopProfileStatus" role="status"></p><button type="button" class="primary-button" id="shopProfileBook" disabled>Reservar cita</button></div></dialog><dialog id="reviewDialog" aria-labelledby="reviewTitle"><form id="reviewForm" class="dialog-shell"><button type="button" class="close-button" id="reviewClose" aria-label="Cerrar">×</button><h2 id="reviewTitle">Valorar servicio</h2><label for="reviewRating">Calificación</label><select id="reviewRating" required><option value="">Selecciona estrellas</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><label for="reviewComment">Comentario público (opcional)</label><textarea id="reviewComment" maxlength="500"></textarea><p>No incluyas información personal.</p><p id="reviewStatus" role="status"></p><button id="reviewSubmit" class="primary-button" type="submit">Publicar reseña</button></form></dialog>
+  <dialog id="bookingLoading" aria-labelledby="bookingLoadingTitle">
+    <form method="dialog" class="dialog-shell">
+      <p class="eyebrow">FILO</p>
+      <h2 id="bookingLoadingTitle">Abriendo reserva…</h2>
+      <p class="muted">Consultando servicios y barberos. Aún no se ha enviado la reserva.</p>
+      <button class="primary-button" type="submit">Cerrar</button>
+    </form>
+  </dialog>
+  <dialog id="bookingDialog" aria-labelledby="dialogShopName">
     <form method="dialog" class="dialog-shell" id="bookingForm">
       <button class="close-button" type="button" id="bookingClose" aria-label="Cerrar">×</button>
       <p class="eyebrow">RESERVA TU TURNO</p>

@@ -1,3 +1,4 @@
+import {checkBookingOpening} from './booking-opening.mjs';
 import {checkLoadReport} from './load-report.mjs';
 import {checkCatalogFirst} from './catalog-first.mjs';
 import {checkCustomerTabs} from './customer-tabs.mjs';
@@ -344,6 +345,7 @@ try {
  }
  await checkCatalogFirst(page);
  await checkCustomerTabs(page);
+ await checkBookingOpening(page);
  await checkReadRetries(page);
  // A late quotation from one shop must never reopen a closed booking at another.
  const lateRate=await page.evaluate(async()=>{
