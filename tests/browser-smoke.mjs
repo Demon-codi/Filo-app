@@ -5,7 +5,7 @@ import {checkCustomerTabs} from './customer-tabs.mjs';
 import {checkRecoveryEmail} from './recovery-email.mjs';
 import {checkSearchRotation} from './search-rotation.mjs';
 import {checkRenewalMessage} from './renewal-message.mjs';
-import {checkAccountPrivacy} from './account-privacy.mjs';
+import {checkAccountPrivacy,checkAccountLoading} from './account-privacy.mjs';
 import {checkAdminOperations} from './admin-operations.mjs';
 import {checkBusinessSelection} from './business-selection.mjs';
 import {checkApplicationSession} from './application-session.mjs';
@@ -345,6 +345,7 @@ try {
  }
  await checkCatalogFirst(page);
  await checkCustomerTabs(page);
+ await checkAccountLoading(page);
  await checkBookingOpening(page);
  await checkReadRetries(page);
  // A late quotation from one shop must never reopen a closed booking at another.
@@ -629,6 +630,9 @@ try {
    let release;
    const pending=new Promise(resolve=>{release=resolve;});
    window.profileReadsOnExit=0;
+   window.profileReadsBeforeExit=0;
+   let exiting=false;
+   document.querySelector('#logoutBtn').addEventListener('click',()=>{exiting=true;},{capture:true,once:true});
    auth.getUser=async function(){
      auth.getUser=get;
      const result=await get.call(this);
@@ -636,7 +640,10 @@ try {
      return result;
    };
    authClient.from=function(table){
-     if(table==='profiles')window.profileReadsOnExit++;
+     if(table==='profiles'){
+       if(exiting)window.profileReadsOnExit++;
+       else window.profileReadsBeforeExit++;
+     }
      return from.call(this,table);
    };
    auth.signOut=async function(...args){
@@ -651,7 +658,9 @@ try {
  await page.locator('#logoutBtn').click();
  await page.locator('#authForm').waitFor();
  assert.equal(await page.locator('#messageBody').textContent(),'');
+ assert.equal(await page.evaluate(()=>window.profileReadsBeforeExit),1);
  assert.equal(await page.evaluate(()=>window.profileReadsOnExit),0);
+ assert.equal(await page.locator('#accountDialog :is(#adminBtn,#businessBtn,#applyShopBtn):visible').count(),0);
  assert.equal(await page.evaluate(()=>window.testPush.revocations),4);
  assert.equal(await page.evaluate(()=>window.testPush.saved),null);
  assert.equal(await page.locator('#pushStatus').textContent(),'');

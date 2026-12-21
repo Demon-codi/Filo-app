@@ -589,3 +589,18 @@ Para una sesión conocida se inicia la lectura filtrada por destinatario mientra
 En Chromium móvil emulado con una cuenta ficticia, un aviso y 600 ms añadidos tanto a la consulta de identidad como a la lectura del buzón, la v51 mostró la lista en 1742, 1269 y 1246 ms. La v52 tardó 807, 656 y 622 ms. La mediana pasó de 1269 a 656 ms en este escenario. Falta confirmar el rendimiento de una cuenta en un teléfono real.
 
 La regresión de privacidad retiene la verificación y entrega la lista antes. Comprueba que la lista sigue vacía y la activación de avisos deshabilitada, y que una identidad diferente no obtiene el contenido. Los controles previos siguen cubriendo cierre, lectura y cambio de perfil.
+
+### Pestañas de cliente · v53
+
+Con una sesión conocida, Cuenta comprueba la identidad y lee el rol en paralelo. Las opciones de cada rol se ocultan al abrir. Solo se muestran si la cuenta coincide, la ventana sigue abierta y no ha comenzado el cierre de sesión. Se mantienen los controles del servidor y las comprobaciones de las operaciones privilegiadas. Mis citas y la campana reutilizan el formato de fecha de Caracas sin conservar información de las filas.
+
+Comparación consecutiva en Chromium con pantalla móvil emulada, tres recorridos por versión y 450 ms de demora simulada para cada consulta de identidad, rol o lista. La sesión ficticia tenía 100 citas, cinco favoritas y 100 avisos. Desde el toque se midieron la apertura del diálogo y la disponibilidad del contenido en el documento. Para Cuenta se esperó a que apareciera el botón de registro de barbería del cliente. Medianas en milisegundos.
+
+| Vista | Apertura v52 | Apertura v53 | Contenido v52 | Contenido v53 |
+| --- | ---: | ---: | ---: | ---: |
+| Cuenta | 12 | 7 | 923 | 476 |
+| Mis citas | 5 | 6 | 654 | 488 |
+| Favoritas | 16 | 9 | 477 | 472 |
+| Campana | 3 | 3 | 532 | 481 |
+
+La mayor diferencia se observa en Cuenta. Las muestras de Favoritas dieron tiempos similares. Las mediciones excluyen el pintado físico y el tráfico de una red real. El siguiente paso para investigar demoras en un teléfono es contrastar la vista afectada con una cuenta ficticia, sin compartir el correo ni las citas del usuario.

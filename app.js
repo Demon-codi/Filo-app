@@ -129,19 +129,37 @@ function clearResetFeedback(){
  $("#accountStatus").textContent="Accede con tu correo electrónico.";
 }
 $("#authEmail").addEventListener("input",clearResetFeedback);
-async function accountState(user){
+function hideRoleActions(){
+ for(const button of [$("#businessBtn"),$("#adminBtn"),$("#adminMfaSetup"),$("#applyShopBtn")])button.hidden=true;
+}
+async function accountRole(id){
+ try{
+  const {data,error}=await bookingRequest(authClient.from("profiles").select("role").eq("id",id).single());
+  return error?null:data?.role;
+ }catch{return null;}
+}
+async function accountState(user,pendingRole){
  clearResetFeedback();
  const revision=++accountRevision;
  privacyButton.disabled=false;
- $("#businessBtn").hidden=true;$("#adminBtn").hidden=true;$("#adminMfaSetup").hidden=true;$("#applyShopBtn").hidden=true;
+ hideRoleActions();
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
  $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
- if(user){try{const {data,error}=await authClient.from("profiles").select("role").eq("id",user.id).single();if(revision!==accountRevision)return;if(!error&&data.role==="owner"&&$("#logoutBtn").hidden===false)$("#businessBtn").hidden=false;if(!error&&data.role==="admin"&&!$("#logoutBtn").hidden){$("#adminBtn").hidden=false;$("#adminMfaSetup").hidden=false;}if(!error&&["customer","owner"].includes(data.role)&&!$("#logoutBtn").hidden)$("#applyShopBtn").hidden=false;}catch{}}
+ if(!user)return;
+ const role=await (pendingRole||accountRole(user.id));
+ if(revision!==accountRevision||!$("#accountDialog").open||user.id!==sessionUserId||$("#logoutBtn").disabled)return;
+ $("#businessBtn").hidden=role!=="owner";
+ $("#adminBtn").hidden=role!=="admin";
+ $("#adminMfaSetup").hidden=role!=="admin";
+ $("#applyShopBtn").hidden=!["customer","owner"].includes(role);
+ if(!role)$("#accountStatus").textContent="No se pudo consultar el perfil. Vuelve a abrir Cuenta para reintentar.";
 }
 async function openAccount(){
- const revision=++accountRevision;
+ const revision=++accountRevision,expected=sessionUserId;
+ const current=()=>revision===accountRevision&&$("#accountDialog").open&&!$("#logoutBtn").disabled;
  privacyButton.disabled=false;
+ hideRoleActions();
  $("#accountDialog").showModal();
  if($("#logoutBtn").disabled)return;
  if(!authClient){
@@ -152,7 +170,25 @@ async function openAccount(){
   $("#accountStatus").replaceChildren("No se pudo iniciar el servicio de acceso. Comprueba tu conexión. ",retry);
   return;
  }
- try{const {data,error}=await authClient.auth.getUser();if(revision!==accountRevision)return;accountState(error?null:data.user);}catch{$("#accountStatus").textContent="No se pudo conectar.";}
+ if(expected){
+  $("#accountStatus").textContent="Verificando tu cuenta…";
+  $("#authForm").hidden=true;
+  $("#logoutBtn").hidden=false;
+ }
+ try{
+  // Fetch only the known user's role. Never expose it before getUser confirms
+  // the same identity. Privileged operations still perform their own checks.
+  const identity=bookingRequest(authClient.auth.getUser());
+  const role=expected?accountRole(expected):null;
+  const {data,error}=await identity;
+  if(!current())return;
+  const user=data?.user;
+  if(error||!user?.id||user.id!==sessionUserId||(expected&&user.id!==expected)){
+   accountState(null);
+   return;
+  }
+  await accountState(user,role);
+ }catch{if(current())$("#accountStatus").textContent="No se pudo conectar. Vuelve a abrir Cuenta para reintentar.";}
 }
 $("#accountClose").onclick=()=>$("#accountDialog").close();
 // Dismissal can come from the close button, Escape or the system back gesture.
@@ -653,6 +689,14 @@ async function customerList(title,read,render,failure){
   if(current())status.textContent=failure;
  }
 }
+// Reuse the formatter across all rows without retaining any user data.
+let appointmentFormat;
+function appointmentTime(value){
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return "Fecha no disponible";
+ appointmentFormat??=new Intl.DateTimeFormat("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"});
+ return appointmentFormat.format(date);
+}
 async function loadBookings(){
  const revision=++bookingsRevision;
  return customerList("Mis citas",id=>authClient.from("bookings")
@@ -664,7 +708,7 @@ async function loadBookings(){
  const title=document.createElement("strong");title.style.color="#f5f5f2";title.textContent=x.barbershops?.name||"Barbería";
  const state=document.createElement("strong");state.style.color=x.status==="confirmed"?"#d7ff45":x.status==="cancelled"?"#ffaaaa":"#ddd";state.textContent=({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status);
  const info=document.createElement("span");info.textContent=[x.services?.name,x.barbers?.name].filter(Boolean).join(" · ");
- const date=document.createElement("span");date.textContent=new Date(x.appointment_at).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"})+" (Venezuela)";
+ const date=document.createElement("span");date.textContent=appointmentTime(x.appointment_at)+" (Venezuela)";
  const price=document.createElement("strong");price.textContent="USD "+Number(x.price).toFixed(2)+" · Pago en barbería";
  card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){
   addCustomerCancellation(card,state,x.id,id,revision);
@@ -1170,11 +1214,10 @@ async function loadNotifications(){
  if(!result||result.error||!Array.isArray(result.data))throw Error();
  const {data}=result;
  status.textContent=data.length?"Últimos avisos":"No tienes notificaciones.";
- const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"});
  for(const n of data){const card=document.createElement("article");card.style.cssText="display:grid;gap:8px;padding:14px;margin-bottom:10px;border:1px solid "+(n.read_at?"#333":"#d7ff45")+";border-radius:12px;background:#1c1c1c";
  const title=document.createElement("strong");title.textContent=({new_booking:"Nueva reserva confirmada",confirmed:"Reserva confirmada",cancelled:"Reserva cancelada",completed:"Servicio completado",appointment_reminder:"Recordatorio de cita",subscription_reminder:"Tu suscripción vence pronto"}[n.kind]||"Aviso");card.append(title);
- if(n.bookings){const detail=document.createElement("span");detail.textContent=[n.bookings.barbershops?.name,n.bookings.services?.name,n.bookings.barbers?.name].filter(Boolean).join(" · ");const date=document.createElement("span");date.textContent="Cita: "+fmt(n.bookings.appointment_at)+" (Venezuela)";card.append(detail,date);}
- const received=document.createElement("small");received.className="muted";received.textContent=(n.read_at?"Leído":"Nuevo")+" · "+fmt(n.created_at);card.append(received);
+ if(n.bookings){const detail=document.createElement("span");detail.textContent=[n.bookings.barbershops?.name,n.bookings.services?.name,n.bookings.barbers?.name].filter(Boolean).join(" · ");const date=document.createElement("span");date.textContent="Cita: "+appointmentTime(n.bookings.appointment_at)+" (Venezuela)";card.append(detail,date);}
+ const received=document.createElement("small");received.className="muted";received.textContent=(n.read_at?"Leído":"Nuevo")+" · "+appointmentTime(n.created_at);card.append(received);
  if(!n.read_at){
   const b=document.createElement("button");
   b.type="button";b.className="primary-button";b.textContent="Marcar como leído";
