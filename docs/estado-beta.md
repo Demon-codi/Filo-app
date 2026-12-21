@@ -559,3 +559,13 @@ Como referencia, en la publicación v49, tres aperturas de invitado en Chromium 
 El [protocolo en el teléfono](dispositivos.md#medir-el-catálogo-con-datos-móviles) usa `?medir=1`. Mide desde el inicio de la navegación hasta que el botón de reserva está habilitado en el documento. El segundo tiempo incluye la consulta y la creación de las tarjetas. La prueba excluye el tiempo de elegir un turno y confirmar una cita. El panel no envía ni persiste resultados. El navegador puede ocultar el tamaño de las respuestas de otros orígenes o servir archivos de caché. La cifra de transferencia es parcial.
 
 La prueba automatizada usa un catálogo simulado y cubre la falta del SDK, la recarga, el cierre y la ausencia del panel en el enlace habitual o con fragmento.
+
+### Apertura del formulario de reserva · v51
+
+La v50 publicada coincidió con los 12 recursos revisados. El enlace de medición mostró 3,64 s al abrir y 2,27 s al recargar en una prueba de Chromium móvil emulado como invitado. La medición física por datos móviles sigue pendiente.
+
+En v51, **Reservar** muestra **Abriendo reserva…** durante la espera. Si hay una sesión conocida, las lecturas de servicios y barberos se ejecutan en paralelo con la verificación de identidad. La pantalla de carga se puede cerrar. Las respuestas tardías de una ventana cerrada o una cuenta anterior no deben mostrar el formulario ni consultar horarios. El envío de una reserva sigue requiriendo confirmación explícita. La verificación de reservas ya enviadas se mantiene separada.
+
+Comparación local en Chromium móvil emulado, con respuestas ficticias y 600 ms añadidos a la comprobación de identidad y a cada lectura de servicios y barberos. Desde la invocación de la reserva hasta terminar el formulario y los horarios, v50 tardó 1427, 1232 y 1223 ms y v51 tardó 887, 668 y 716 ms. La mediana bajó de 1232 a 716 ms. La ventana de espera se abrió en el documento a los 30, 7 y 61 ms en v51. Son tiempos de ejecución con demoras controladas, sin medir el pintado físico del teléfono. El contador de reservas enviadas permaneció en cero.
+
+La regresión en `tests/booking-opening.mjs` retiene las lecturas para comprobar el orden de las consultas, el cierre durante cada espera y el rechazo de un cambio de identidad.

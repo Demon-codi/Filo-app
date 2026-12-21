@@ -317,6 +317,15 @@ async function bookingRequest(query,timeout=15000){
  }finally{clearTimeout(timer);}
 }
 
+// Same public options as the shop profile. Never request slots or show
+// the form until the session has been checked and the user is still waiting.
+async function bookingOptions(shop){
+ return bookingRequest(Promise.all([
+  authClient.from("services").select("id,name,price,currency,duration_minutes").eq("barbershop_id",shop.id).eq("active",true),
+  authClient.from("barbers").select("id,name").eq("barbershop_id",shop.id).eq("active",true)
+ ]));
+}
+
 async function startBooking(shop){
  // Closing the dialog never cancels a POST. Reuse its locked selection while
  // waiting for the result, including a verification interrupted by dismissal.
@@ -332,20 +341,32 @@ async function startBooking(shop){
    return;
   }
  }
- const revision=sessionRevision,request=++bookingRevision;
+ const revision=sessionRevision,request=++bookingRevision,expected=sessionUserId;
  const current=()=>revision===sessionRevision&&request===bookingRevision;
+ const loading=$("#bookingLoading");
+ loading.showModal();
  try{
-  const {data:u,error:ue}=await bookingRequest(authClient.auth.getUser());
-  if(!current())return;
-  if(ue||!u.user){await openAccount();return;}
+  // A failed public read must not delay sign-in or reject after dismissal.
+  const identity=bookingRequest(authClient.auth.getUser());
+  const choices=expected?bookingOptions(shop).catch(()=>null):null;
+  const {data:u,error:ue}=await identity;
+  if(!current()||!loading.open)return;
+  if(ue||!u?.user?.id||(expected&&u.user.id!==expected)){
+   loading.close();
+   await openAccount();
+   return;
+  }
   const quotation=bookingRequest(currentBookingRate(),8000).catch(()=>null);
-  const [s,b]=await bookingRequest(Promise.all([
-   authClient.from("services").select("id,name,price,currency,duration_minutes").eq("barbershop_id",shop.id).eq("active",true),
-   authClient.from("barbers").select("id,name").eq("barbershop_id",shop.id).eq("active",true)
-  ]));
-  if(!current())return;
+  const result=await (choices||bookingOptions(shop));
+  if(!current()||!loading.open)return;
+  if(!result)throw Error();
+  const [s,b]=result;
   if(s.error||b.error)throw Error();
-  if(!s.data.length||!b.data.length){showMessage(shop.name,"No hay servicios o barberos disponibles.");return;}
+  if(!s.data.length||!b.data.length){
+   loading.close();
+   showMessage(shop.name,"No hay servicios o barberos disponibles.");
+   return;
+  }
   resetBookingAttempt();
   selectedShop=shop;
   $("#dialogShopName").textContent=shop.name;
@@ -356,6 +377,7 @@ async function startBooking(shop){
   options($("#barberSelect"),b.data.map(x=>[x.id,x.name]));
   const caracasToday=todayVE();
   $("#dateInput").min=caracasToday;$("#dateInput").value=caracasToday;
+  loading.close();
   $("#bookingDialog").showModal();
   // Slots and payment at the shop remain available even if the optional quote is slow.
   const slots=refreshSlots();
@@ -368,7 +390,8 @@ async function startBooking(shop){
   }else description.textContent="Tasa reciente no disponible. "+base;
   await slots;
  }catch{
-  if(!current())return;
+  if(!current()||!loading.open)return;
+  loading.close();
   // Never offer a fresh form over a booking that may already be in flight.
   if($("#bookingDialog").open)return;
   showMessage("No se pudo abrir la reserva","No se envió la reserva. Revisa tu conexión e inténtalo de nuevo.");
