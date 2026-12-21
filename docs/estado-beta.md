@@ -569,3 +569,15 @@ En v51, **Reservar** muestra **Abriendo reserva…** durante la espera. Si hay u
 Comparación local en Chromium móvil emulado, con respuestas ficticias y 600 ms añadidos a la comprobación de identidad y a cada lectura de servicios y barberos. Desde la invocación de la reserva hasta terminar el formulario y los horarios, v50 tardó 1427, 1232 y 1223 ms y v51 tardó 887, 668 y 716 ms. La mediana bajó de 1232 a 716 ms. La ventana de espera se abrió en el documento a los 30, 7 y 61 ms en v51. Son tiempos de ejecución con demoras controladas, sin medir el pintado físico del teléfono. El contador de reservas enviadas permaneció en cero.
 
 La regresión en `tests/booking-opening.mjs` retiene las lecturas para comprobar el orden de las consultas, el cierre durante cada espera y el rechazo de un cambio de identidad.
+
+### Recarga en iPhone por 4G · v51
+
+La captura del panel **RECARGA** muestra 0,34 s hasta el catálogo utilizable, incluidos 0,14 s para consultar y mostrar las barberías. El navegador registró una transferencia parcial de 2 kB. Es una muestra con posible uso de caché. Falta la cifra de apertura inicial y la reapertura desde el icono se mide por separado. Esta evidencia tampoco mide la espera al abrir las pestañas de una cuenta.
+
+### Tiempo de carga de la campana · v52
+
+Para una sesión conocida se inicia la lectura filtrada por destinatario mientras se comprueba la identidad. La lista y la activación de avisos requieren que la identidad verificada coincida con la sesión actual. Se conserva la posibilidad de desactivar avisos. Se descartan respuestas al cerrar, cambiar de cuenta o actualizar de nuevo. La espera de cada lectura se limita a 15 segundos. No se almacenan avisos en la caché de la PWA.
+
+En Chromium móvil emulado con una cuenta ficticia, un aviso y 600 ms añadidos tanto a la consulta de identidad como a la lectura del buzón, la v51 mostró la lista en 1742, 1269 y 1246 ms. La v52 tardó 807, 656 y 622 ms. La mediana pasó de 1269 a 656 ms en este escenario. Falta confirmar el rendimiento de una cuenta en un teléfono real.
+
+La regresión de privacidad retiene la verificación y entrega la lista antes. Comprueba que la lista sigue vacía y la activación de avisos deshabilitada, y que una identidad diferente no obtiene el contenido. Los controles previos siguen cubriendo cierre, lectura y cambio de perfil.
