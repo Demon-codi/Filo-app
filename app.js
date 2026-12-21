@@ -1141,16 +1141,35 @@ function clearNotifications(){
  $("#notificationsList").replaceChildren();
  $("#notificationsStatus").textContent="";
 }
+async function notificationRows(id){
+ return bookingRequest(authClient.from("notifications")
+  .select("id,kind,created_at,read_at,bookings(appointment_at,barbershops(name),services(name),barbers(name))")
+  .eq("recipient_id",id).order("created_at",{ascending:false}).limit(100));
+}
 async function loadNotifications(){
- const session=sessionRevision;
+ const session=sessionRevision,expected=sessionUserId;
  setPushUser(null);
  const rev=++notificationRevision;
- const current=()=>rev===notificationRevision&&notificationsDialog.open;
+ const current=()=>session===sessionRevision&&rev===notificationRevision&&notificationsDialog.open;
  const out=$("#notificationsList"),status=$("#notificationsStatus");out.replaceChildren();status.textContent="Consultando…";
- try{const {data:u,error:ue}=await authClient.auth.getUser();if(!current())return;if(ue||!u.user){status.textContent="Inicia sesión para consultar tus avisos.";return;}
- setPushUser(u.user.id);
- const {data,error}=await authClient.from("notifications").select("id,kind,created_at,read_at,bookings(appointment_at,barbershops(name),services(name),barbers(name))").eq("recipient_id",u.user.id).order("created_at",{ascending:false}).limit(100);
- if(!current())return;if(error)throw error;status.textContent=data.length?"Últimos avisos":"No tienes notificaciones.";
+ try{
+ // Only overlap the recipient-scoped read for a known session. Discard an
+ // early response on identity failure, dismissal or a newer refresh.
+ const identity=bookingRequest(authClient.auth.getUser());
+ const pending=expected?notificationRows(expected).catch(()=>null):null;
+ const {data:u,error:ue}=await identity;
+ if(!current())return;
+ const id=u?.user?.id;
+ if(ue||!id||id!==sessionUserId||(expected&&expected!==id)){
+  status.textContent="Inicia sesión para consultar tus avisos.";
+  return;
+ }
+ setPushUser(id);
+ const result=await (pending||notificationRows(id));
+ if(!current()||id!==sessionUserId)return;
+ if(!result||result.error||!Array.isArray(result.data))throw Error();
+ const {data}=result;
+ status.textContent=data.length?"Últimos avisos":"No tienes notificaciones.";
  const fmt=t=>new Date(t).toLocaleString("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"});
  for(const n of data){const card=document.createElement("article");card.style.cssText="display:grid;gap:8px;padding:14px;margin-bottom:10px;border:1px solid "+(n.read_at?"#333":"#d7ff45")+";border-radius:12px;background:#1c1c1c";
  const title=document.createElement("strong");title.textContent=({new_booking:"Nueva reserva confirmada",confirmed:"Reserva confirmada",cancelled:"Reserva cancelada",completed:"Servicio completado",appointment_reminder:"Recordatorio de cita",subscription_reminder:"Tu suscripción vence pronto"}[n.kind]||"Aviso");card.append(title);
@@ -1164,7 +1183,7 @@ async function loadNotifications(){
    b.disabled=true;
    try{
     const {data,error}=await authClient.from("notifications").update({read_at:new Date().toISOString()})
-     .eq("id",n.id).eq("recipient_id",u.user.id).select("id");
+     .eq("id",n.id).eq("recipient_id",id).select("id");
     if(error||data.length!==1)throw Error();
     if(session!==sessionRevision)return;
     refreshUnread();

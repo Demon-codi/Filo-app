@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 export async function checkNotificationPrivacy(page){
   await page.locator('#accountClose').click();
   const result=await page.evaluate(async()=>{
-    const auth=authClient.auth, original=authClient.from;
+    const auth=authClient.auth, original=authClient.from, getUser=auth.getUser;
     const dialog=document.querySelector('#notificationsDialog');
     const list=document.querySelector('#notificationsList');
     const status=document.querySelector('#notificationsStatus');
@@ -59,6 +59,16 @@ export async function checkNotificationPrivacy(page){
     try{
       await signIn('owner@example.com');
       dialog.showModal();
+      // A fast inbox must wait for the server to confirm the same account.
+      let confirmIdentity;
+      const identity=new Promise(resolve=>{confirmIdentity=resolve;});
+      auth.getUser=()=>{auth.getUser=getUser;return identity;};
+      const unverified=loadNotifications();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      const guarded=reads===1&&!list.textContent&&pushUser===null&&document.querySelector('#pushEnable').disabled;
+      confirmIdentity({data:{user:{id:'admin-test'}}});
+      await unverified;
+      const rejected=!list.textContent&&pushUser===null&&status.textContent==='Inicia sesión para consultar tus avisos.';
       delay=gate();
       const loading=loadNotifications();
       await delay.waiting;
@@ -122,14 +132,15 @@ export async function checkNotificationPrivacy(page){
       const closeEvent=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
       dialog.close();
       await closeEvent;
-      return {onSwitch,lateDismissed,foreignLookups,hiddenText,ownerVisible,filters,closed,extraReads,nextVisible,revoked,initial,other,originalInbox,
+      return {guarded,rejected,onSwitch,lateDismissed,foreignLookups,hiddenText,ownerVisible,filters,closed,extraReads,nextVisible,revoked,initial,other,originalInbox,
         afterClose:list.textContent+status.textContent};
     }finally{
+      auth.getUser=getUser;
       authClient.from=original;
       await auth.signOut();
     }
   });
-  assert.deepEqual(result,{onSwitch:1,lateDismissed:0,foreignLookups:0,hiddenText:'',ownerVisible:true,
+  assert.deepEqual(result,{guarded:true,rejected:true,onSwitch:1,lateDismissed:0,foreignLookups:0,hiddenText:'',ownerVisible:true,
     initial:{badge:'Notificaciones: 1 sin leer',states:['Nuevo'],buttons:1},
     other:{badge:'Notificaciones: 2 sin leer',states:['Nuevo','Nuevo'],buttons:2},
     originalInbox:{badge:'Notificaciones: 0 sin leer',states:['Leído'],buttons:0},
