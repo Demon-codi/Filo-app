@@ -48,9 +48,11 @@ export async function checkInterruptedRecovery(page){
     const auth=authClient.auth,{getUser,updateUser}=auth,original=bookingRequest;
     const form=document.querySelector('#recoveryForm'),button=form.querySelector('button');
     const field=document.querySelector('#newPassword'),status=document.querySelector('#recoveryStatus');
-    const link=async()=>{
+    const link=async(staleClose=false)=>{
       await auth.resetPasswordForEmail('test@example.com',{redirectTo:'https://demon-codi.github.io/Filo-app/'});
       window.testOpenRecoveryLink();
+      // Deliver the previous dialog's queued close before the new opening task.
+      if(staleClose)document.querySelector('#recoveryDialog').dispatchEvent(new Event('close'));
       await new Promise(resolve=>setTimeout(resolve,0));
     };
     const submit=()=>{
@@ -61,7 +63,8 @@ export async function checkInterruptedRecovery(page){
     const slow=new Set();
     bookingRequest=(query,ms)=>original(query,slow.has(query)?60:ms);
     try{
-      await link();
+      await link(true);
+      if(!document.querySelector('#recoveryDialog').open)throw Error('Previous close discarded a new recovery link');
       const user=await getUser.call(auth);
       const lookup=new Promise(resolve=>{releaseUser=resolve;});
       const update=new Promise(resolve=>{releaseUpdate=resolve;});
