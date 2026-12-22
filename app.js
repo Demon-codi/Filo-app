@@ -119,6 +119,20 @@ navigator.serviceWorker?.addEventListener?.("controllerchange",checkOfflineCopy)
 
 
 
+// Consume failed email redirects before Auth parses the URL. Valid links
+// still belong to the SDK. Never display the provider's raw description.
+function handleEmailLinkError(){
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const query=new URLSearchParams(location.search);
+ const failure=[fragment,query].find(params=>params.get("error_code")==="otp_expired"||
+  (params.get("error")==="access_denied"&&(params.has("error_code")||params.has("error_description"))));
+ if(!failure)return;
+ try{history.replaceState(history.state,"",location.pathname);}catch{}
+ const expired=failure.get("error_code")==="otp_expired";
+ showMessage(expired?"Enlace vencido o ya utilizado":"No se pudo abrir el enlace",
+  "Abre el correo más reciente de FILO. Si querías cambiar tu contraseña, solicita un enlace nuevo en Cuenta → ¿Olvidaste tu contraseña? Si querías confirmar tu cuenta, intenta iniciar sesión para comprobar si ya está activa.");
+}
+handleEmailLinkError();
 const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");
 let accountRevision=0, sessionRevision=0;
 let resetEmailFeedback=null;

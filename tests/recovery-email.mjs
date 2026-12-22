@@ -107,3 +107,39 @@ export async function checkInterruptedRecovery(page){
   assert.deepEqual(result.fresh,[1,false,'','',true]);
   assert.match(result.unverified,/No pudimos confirmar el cambio/);
 }
+
+export async function checkEmailLinkErrors(page,enableSdk){
+  const base='http://127.0.0.1:8765/';
+  const dialog=page.locator('#messageDialog');
+  const writes=[];
+  const record=req=>{if(req.method()!=='GET')writes.push(req.method());};
+  page.on('request',record);
+  enableSdk(true);
+  try{
+    for(const [prefix,code,title] of [
+      ['#','otp_expired','Enlace vencido o ya utilizado'],
+      ['?','otp_expired','Enlace vencido o ya utilizado'],
+      ['#','unexpected_failure','No se pudo abrir el enlace']
+    ]){
+      await page.goto(base+'?test=email');
+      await page.goto(base+prefix+'error=access_denied&error_code='+code+'&error_description=PRIVATE_TEST_DETAIL');
+      await dialog.getByRole('heading',{name:title}).waitFor();
+      assert.equal(page.url(),base);
+      assert.doesNotMatch(await page.locator('body').textContent(),/PRIVATE_TEST_DETAIL/);
+      assert.match(await dialog.innerText(),/Olvidaste tu contraseña/);
+      assert.equal(await page.locator('#recoveryDialog[open]').count(),0);
+      await page.locator('#messageOk').click();
+      await page.reload();
+      await page.locator('.shop-card').first().waitFor();
+      assert.ok(await dialog.isHidden());
+    }
+    await page.goto(base+'?test=email');
+    await page.goto(base+'#barberias');
+    assert.equal(page.url(),base+'#barberias');
+    assert.ok(await dialog.isHidden());
+    assert.deepEqual(writes,[]);
+  }finally{
+    page.off('request',record);
+    enableSdk(false);
+  }
+}

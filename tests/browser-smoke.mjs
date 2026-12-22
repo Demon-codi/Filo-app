@@ -2,7 +2,7 @@ import {checkBookingOpening} from './booking-opening.mjs';
 import {checkLoadReport} from './load-report.mjs';
 import {checkCatalogFirst} from './catalog-first.mjs';
 import {checkCustomerTabs} from './customer-tabs.mjs';
-import {checkRecoveryEmail,checkInterruptedRecovery} from './recovery-email.mjs';
+import {checkEmailLinkErrors,checkRecoveryEmail,checkInterruptedRecovery} from './recovery-email.mjs';
 import {checkSearchRotation} from './search-rotation.mjs';
 import {checkRenewalMessage} from './renewal-message.mjs';
 import {checkAccountPrivacy,checkAccountLoading} from './account-privacy.mjs';
@@ -30,7 +30,7 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url());
- if(url.origin==='http://127.0.0.1:8765'&&url.pathname==='/'&&['','?medir=1'].includes(url.search)){
+ if(url.origin==='http://127.0.0.1:8765'&&url.pathname==='/'){
   return route.fulfill({body:testHTML,contentType:'text/html; charset=utf-8'});
  }
  if(url.origin==='http://127.0.0.1:8765')return route.continue();
@@ -41,6 +41,7 @@ try {
  return route.abort();
  });
  await page.addInitScript({path:'tests/fixtures/device-push.js'});
+ await checkEmailLinkErrors(page,enabled=>{sdkAvailable=enabled;});
  await checkLoadReport(page,enabled=>{sdkAvailable=enabled;});
  await page.goto('http://127.0.0.1:8765/');
  assert.equal(await page.locator('#loadReport').count(),0);
