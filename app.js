@@ -204,7 +204,8 @@ $("#recoveryBack").onclick=()=>{
 };
 $("#recoveryDialog").addEventListener("close",()=>{
  if($("#recoveryDialog").open)return;
- recoveryRequest=null;
+ // A queued close belongs to the previous dialog while a new link is opening.
+ if(!recoveryRequest?.opening)recoveryRequest=null;
  $("#recoveryForm").reset();
  $("#recoveryStatus").textContent="";
 });
@@ -1304,10 +1305,11 @@ $("#forgotPassword").onclick=async()=>{
  }
 };
 function beginRecovery(userId){
- const request=recoveryRequest={userId,revision:sessionRevision};
+ const request=recoveryRequest={userId,revision:sessionRevision,opening:true};
  // Supabase may sign out or switch accounts before this callback runs.
  setTimeout(()=>{
   if(!currentRecovery(request))return;
+  request.opening=false;
   if($("#accountDialog").open)$("#accountDialog").close();
   $("#recoveryForm").reset();
   $("#recoveryForm").querySelector("button").disabled=false;
@@ -1322,7 +1324,7 @@ $("#recoveryForm").onsubmit=async e=>{
  e.preventDefault();
  const btn=e.target.querySelector("button"),status=$("#recoveryStatus"),field=$("#newPassword");
  const request=recoveryRequest;
- const active=()=>currentRecovery(request)&&$("#recoveryDialog").open;
+ const active=()=>currentRecovery(request)&&!request.opening&&$("#recoveryDialog").open;
  const password=field.value;
  field.value="";
  if(btn.disabled||!active())return;
