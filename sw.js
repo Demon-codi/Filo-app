@@ -1,6 +1,6 @@
-const CACHE="filo-pwa-v56";
+const CACHE="filo-pwa-v57";
 const SDK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js";
-const ASSETS=["./","./index.html","./styles.css?v=19","./app.js?v=56","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
+const ASSETS=["./","./index.html","./styles.css?v=19","./app.js?v=57","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
 const SCRIPT=ASSETS.find(p=>p.startsWith("./app.js?"));
 const STYLE=ASSETS.find(p=>p.startsWith("./styles.css?"));
 const assetURL=path=>new URL(path,self.registration.scope).href;
@@ -42,6 +42,7 @@ self.addEventListener("fetch",e=>{
  if(e.request.method==="GET"&&e.request.url===SDK){e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(SDK);if(cached)return cached;const response=await fetch(e.request);if(response.ok&&response.type!=="opaque")try{await c.put(SDK,response.clone());}catch{}return response;})());return;}
  if(e.request.method!=="GET"||new URL(e.request.url).origin!==self.location.origin)return;
  const asset=ASSETS.find(path=>assetURL(path)===e.request.url);
+ if(new URL(e.request.url).pathname===new URL("./google.html",self.registration.scope).pathname)return;
  const navigation=e.request.mode==="navigate"&&e.request.url.startsWith(self.registration.scope);
  if(!asset&&!navigation)return;
  e.respondWith((async()=>{

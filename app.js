@@ -134,6 +134,31 @@ function handleEmailLinkError(){
 }
 handleEmailLinkError();
 const authClient=window.supabase?.createClient("https://rmpwhiwcmbgmkarunlwc.supabase.co","sb_publishable_glnIAw66nBRg6aDrL-l3Kg_vR0z38ip");
+const googleLogin=$("#googleLogin");
+let googleAvailable=false;
+async function offerGoogle(){
+ if(!authClient||!navigator.onLine||!window.crypto?.subtle||
+    location.origin+location.pathname!=="https://demon-codi.github.io/Filo-app/")return;
+ if(!googleAvailable){
+  try{
+   const response=await fetch(authClient.supabaseUrl+"/auth/v1/settings",{
+    headers:{apikey:authClient.supabaseKey},credentials:"omit",redirect:"error",cache:"no-store"
+   });
+   if(!response.ok||(await response.json()).external?.google!==true)return;
+   googleAvailable=true;
+  }catch{return;}
+ }
+ if(!sessionUserId&&!$("#authForm").hidden)googleLogin.hidden=false;
+}
+googleLogin.onclick=()=>{
+ if(!googleAvailable||sessionUserId||googleLogin.disabled||googleLogin.hidden)return;
+ try{
+  if(!navigator.onLine)throw Error();
+  sessionStorage.setItem("filo-google-start",String(Date.now()));
+  $("#authForm").reset();
+  location.assign("./google.html");
+ }catch{$("#accountStatus").textContent="Para acceder con Google, abre FILO en Safari o Chrome con Internet y almacenamiento habilitado.";}
+};
 let accountRevision=0, sessionRevision=0;
 let resetEmailFeedback=null;
 function clearResetFeedback(){
@@ -160,7 +185,7 @@ async function accountState(user,pendingRole){
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
  $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
- if(!user)return;
+ if(!user){if($("#accountDialog").open)offerGoogle();return;}
  const role=await (pendingRole||accountRole(user.id));
  if(revision!==accountRevision||!$("#accountDialog").open||user.id!==sessionUserId||$("#logoutBtn").disabled)return;
  $("#businessBtn").hidden=role!=="owner";

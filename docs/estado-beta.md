@@ -626,3 +626,9 @@ En la v55 se reprodujo un enlace vencido con el error en el fragmento y otro en 
 Se probaron los dos formatos con el SDK 2.50.0 verificado por integridad y tráfico interceptado en Chromium. Ambos limpiaron la dirección, mostraron el aviso y evitaron escrituras. La prueba de cambio válido con sesión simulada mantuvo una sola solicitud. Falta comprobar la entrega a un buzón externo autorizado.
 
 La revisión de solo lectura comprobó la activación de RLS en las tablas públicas y la inscripción agregada de administradores en TOTP. Estos controles no sustituyen las pruebas de autorización. No se observaron fallos en las ejecuciones programadas de avisos y recordatorios durante las 24 horas revisadas. No hubo entradas nuevas en la cola de entrega que permitieran verificar la recepción en dispositivos. La protección nativa frente a contraseñas filtradas sigue pendiente.
+
+### Acceso con Google · v57
+
+El único proveedor nuevo es Google. El registro por teléfono queda fuera del alcance. Se conserva la vía de correo existente para evitar dejar cuentas sin acceso. La ruta dedicada de Google usa PKCE, un inicio explícito y un retorno en la misma pestaña. El código se quita de la dirección antes del intercambio. El service worker no responde con la página sin conexión en esa ruta.
+
+En la revisión inicial los ajustes públicos del proyecto indicaban Google deshabilitado. Chromium con el SDK verificado y respuestas simuladas cubrió proveedor apagado, cancelación, código sin inicio previo y acceso de cliente. Faltan la [configuración externa](operacion.md#activación-de-google-en-filo) y las pruebas con Google real. La activación de Google no resuelve la entrega de correo a usuarios externos.

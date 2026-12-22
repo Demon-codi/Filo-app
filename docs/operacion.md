@@ -92,3 +92,16 @@ La estimación solo utiliza una tasa registrada con fecha de hoy en Caracas. Cer
 Comprobar en la configuración de Auth si hay un servidor SMTP propio activo. El [servicio predeterminado de Supabase](https://supabase.com/docs/guides/auth/auth-smtp) solo envía a integrantes del equipo del proyecto. No incorporar a los clientes al equipo para probar correo. Una entrega a un administrador tampoco demuestra que una barbería pueda registrarse.
 
 Con un remitente autorizado y un buzón de prueba externo al equipo, verificar la confirmación y la recuperación por separado. Revisar recepción, enlace de vuelta a FILO, uso único y acceso posterior. Registrar solo el resultado, el entorno y el código de error si lo hay. No guardar direcciones, enlaces, tokens ni capturas del mensaje. Si no hay un canal de entrega autorizado, mantener pendientes las invitaciones externas.
+
+### Activación de Google en FILO
+
+El proveedor debe configurarse por separado. La aplicación consulta los ajustes públicos de Auth al abrir Cuenta como invitado en la página publicada. El botón solo aparece con Google habilitado. La aplicación no envía contraseñas de Gmail ni necesita una contraseña de aplicación.
+
+1. En [Google Cloud](https://console.cloud.google.com/), elegir o crear un proyecto para FILO sin habilitar facturación. En Google Auth Platform configurar la marca, el contacto de soporte y la audiencia externa en modo de prueba. Añadir solo usuarios de prueba autorizados. Usar únicamente los permisos básicos de identidad, correo y perfil.
+2. Crear un cliente OAuth de tipo **Aplicación web**. El origen web es `https://demon-codi.github.io`. La URI de redirección autorizada debe coincidir exactamente con la que figura en el proveedor Google de Supabase, de la forma `https://<proyecto>.supabase.co/auth/v1/callback`.
+3. En Supabase, en Authentication → URL Configuration, conservar las rutas de correo y añadir la URL exacta `https://demon-codi.github.io/Filo-app/google.html` a Redirect URLs, sin comodines. El sitio de FILO sigue siendo `https://demon-codi.github.io/Filo-app/`.
+4. Introducir el identificador y el secreto de Google exclusivamente en el panel del proveedor Google de Supabase. Mantener las comprobaciones de identidad y nonce. No copiar secretos a Git, chats o capturas. La clave publicable del navegador no es el secreto de Google. Habilitar el proveedor solo cuando estén preparadas las rutas y las cuentas de prueba.
+5. Probar desde Safari o Chrome, fuera de navegadores integrados. Comprobar cancelación, retorno a FILO, perfil de cliente, ausencia de privilegios, cierre de sesión y segundo inicio con la misma cuenta. Verificar en un entorno aislado la vinculación de identidades con correo verificado antes de incluir cuentas existentes. Revisar el retorno a la PWA instalada por separado, pues el almacenamiento puede diferir.
+6. Si el retorno falla, deshabilitar Google en el panel y recargar FILO. Mantener el acceso por correo y los datos de cuentas existentes. Evitar dejar usuarios con una única identidad sin acceso durante la reversión.
+
+Referencias de Supabase sobre [Google](https://supabase.com/docs/guides/auth/social-login/auth-google) y [vinculación de identidades](https://supabase.com/docs/guides/auth/auth-identity-linking).
