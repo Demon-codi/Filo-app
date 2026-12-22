@@ -604,3 +604,7 @@ Comparación consecutiva en Chromium con pantalla móvil emulada, tres recorrido
 | Campana | 3 | 3 | 532 | 481 |
 
 La mayor diferencia se observa en Cuenta. Las muestras de Favoritas dieron tiempos similares. Las mediciones excluyen el pintado físico y el tráfico de una red real. El siguiente paso para investigar demoras en un teléfono es contrastar la vista afectada con una cuenta ficticia, sin compartir el correo ni las citas del usuario.
+
+### Apertura de las cuatro secciones en iPhone · v53
+
+El usuario confirmó la versión 53 y comunicó que **Mis citas**, **Favoritas**, **Cuenta** y **Notificaciones** abrieron muy rápido. La demora de apertura reportada anteriormente no se reprodujo en este recorrido. Se cierra la comprobación de fluidez percibida en iPhone. No se cronometraron las aperturas ni se confirmó el tiempo de carga de datos de una cuenta autenticada. Android queda pendiente de disponibilidad.
