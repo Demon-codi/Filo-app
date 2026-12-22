@@ -618,3 +618,11 @@ Se comprobó en Chromium el recorrido de éxito con el SDK 2.50.0 verificado por
 ### Segundo enlace de recuperación · v55
 
 WebKit detectó en main que un cierre anterior podía invalidar la siguiente apertura. Se reprodujo en Chromium v54 entregando el evento de cierre entre la recepción del enlace y la apertura del diálogo. La v55 conserva la nueva solicitud durante ese intervalo, limpia los campos anteriores y bloquea el envío hasta que termine la apertura. Se mantienen los controles de identidad y sesión. Cinco ciclos consecutivos con el orden forzado pasaron en Chromium local.
+
+### Enlaces de correo vencidos · v56
+
+En la v55 se reprodujo un enlace vencido con el error en el fragmento y otro en los parámetros de consulta. En ambos casos la dirección conservó el error y faltaron instrucciones. En v56 se retiran los parámetros del enlace fallido del historial actual y se muestra un aviso local sin reproducir la descripción externa. FILO no reenvía el correo automáticamente.
+
+Se probaron los dos formatos con el SDK 2.50.0 verificado por integridad y tráfico interceptado en Chromium. Ambos limpiaron la dirección, mostraron el aviso y evitaron escrituras. La prueba de cambio válido con sesión simulada mantuvo una sola solicitud. Falta comprobar la entrega a un buzón externo autorizado.
+
+La revisión de solo lectura comprobó la activación de RLS en las tablas públicas y la inscripción agregada de administradores en TOTP. Estos controles no sustituyen las pruebas de autorización. No se observaron fallos en las ejecuciones programadas de avisos y recordatorios durante las 24 horas revisadas. No hubo entradas nuevas en la cola de entrega que permitieran verificar la recepción en dispositivos. La protección nativa frente a contraseñas filtradas sigue pendiente.

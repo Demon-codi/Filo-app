@@ -86,3 +86,9 @@ Si la referencia ya figura en el historial o la respuesta se interrumpe, consult
 4. Antes de aceptar documentos, concretar quién accede al buzón, el plazo de conservación, el tratamiento de copias y el canal para solicitar eliminación. Revisar la información sobre terceros con asesoría local.
 
 La estimación solo utiliza una tasa registrada con fecha de hoy en Caracas. Cerrar y volver a desplegar «Preparar renovación» actualiza la consulta. Si no hay dato de hoy se remite al BCV. El pago y la verificación bancaria siguen siendo manuales.
+
+### Entrega de correos antes de invitar a barberías
+
+Comprobar en la configuración de Auth si hay un servidor SMTP propio activo. El [servicio predeterminado de Supabase](https://supabase.com/docs/guides/auth/auth-smtp) solo envía a integrantes del equipo del proyecto. No incorporar a los clientes al equipo para probar correo. Una entrega a un administrador tampoco demuestra que una barbería pueda registrarse.
+
+Con un remitente autorizado y un buzón de prueba externo al equipo, verificar la confirmación y la recuperación por separado. Revisar recepción, enlace de vuelta a FILO, uso único y acceso posterior. Registrar solo el resultado, el entorno y el código de error si lo hay. No guardar direcciones, enlaces, tokens ni capturas del mensaje. Si no hay un canal de entrega autorizado, mantener pendientes las invitaciones externas.
