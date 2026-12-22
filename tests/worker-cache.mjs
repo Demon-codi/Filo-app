@@ -83,6 +83,7 @@ export async function checkWorkerCache(worker) {
     assert.deepEqual(writes, [], 'Online responses must not replace the installed release');
   }
 
+  assert.equal(dispatch('google.html?code=example'),undefined,'OAuth must bypass the offline shell');
   network = () => new Response('one-time response');
   for (const path of ['?code=example', 'index.html?type=recovery', 'callback']) {
     assert.equal(await navigate(path), 'one-time response');

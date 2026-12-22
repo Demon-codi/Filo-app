@@ -22,3 +22,6 @@ jobs:
       - run: node tests/browser-smoke.mjs
         env:
           FILO_BROWSER: ${{ matrix.browser }}
+      - run: node tests/google-login.mjs
+        env:
+          FILO_BROWSER: ${{ matrix.browser }}
