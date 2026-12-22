@@ -57,7 +57,7 @@
       if (password === 'á'.repeat(36)) return {error:{code:'weak_password'}};
       if (user?.role !== 'customer' || password.length < 12) throw Error('Unexpected password change');
       customerPassword = password;
-      return {error: null};
+      return {data: {user}, error: null};
     },
     async signInWithPassword({email, password}) {
       const expected = roles.get(email) === 'customer' ? customerPassword : 'test-password-123';

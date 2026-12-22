@@ -2,7 +2,7 @@ import {checkBookingOpening} from './booking-opening.mjs';
 import {checkLoadReport} from './load-report.mjs';
 import {checkCatalogFirst} from './catalog-first.mjs';
 import {checkCustomerTabs} from './customer-tabs.mjs';
-import {checkRecoveryEmail} from './recovery-email.mjs';
+import {checkRecoveryEmail,checkInterruptedRecovery} from './recovery-email.mjs';
 import {checkSearchRotation} from './search-rotation.mjs';
 import {checkRenewalMessage} from './renewal-message.mjs';
 import {checkAccountPrivacy,checkAccountLoading} from './account-privacy.mjs';
@@ -230,6 +230,7 @@ try {
  assert.equal(recoveryChecks.writes,0);
  assert.ok(recoveryChecks.empty&&recoveryChecks.closed);
  assert.match(recoveryChecks.mismatch,/No se pudo verificar la cuenta/);
+ await checkInterruptedRecovery(page);
  await page.locator('[data-view="account"]').click();
  // A mobile user must be able to leave recovery without Escape or a submission.
  await page.fill('#authEmail','test@example.com');

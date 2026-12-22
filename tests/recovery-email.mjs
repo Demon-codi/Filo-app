@@ -42,3 +42,65 @@ export async function checkRecoveryEmail(page){
     await page.evaluate(()=>{window.resetProbe.restore();delete window.resetProbe;});
   }
 }
+
+export async function checkInterruptedRecovery(page){
+  const result=await page.evaluate(async()=>{
+    const auth=authClient.auth,{getUser,updateUser}=auth,original=bookingRequest;
+    const form=document.querySelector('#recoveryForm'),button=form.querySelector('button');
+    const field=document.querySelector('#newPassword'),status=document.querySelector('#recoveryStatus');
+    const link=async()=>{
+      await auth.resetPasswordForEmail('test@example.com',{redirectTo:'https://demon-codi.github.io/Filo-app/'});
+      window.testOpenRecoveryLink();
+      await new Promise(resolve=>setTimeout(resolve,0));
+    };
+    const submit=()=>{
+      field.value='unsent-test-password';
+      return form.onsubmit({target:form,preventDefault(){}});
+    };
+    let writes=0,releaseUser,releaseUpdate;
+    const slow=new Set();
+    bookingRequest=(query,ms)=>original(query,slow.has(query)?60:ms);
+    try{
+      await link();
+      const user=await getUser.call(auth);
+      const lookup=new Promise(resolve=>{releaseUser=resolve;});
+      const update=new Promise(resolve=>{releaseUpdate=resolve;});
+      slow.add(lookup);
+      slow.add(update);
+      auth.getUser=()=>lookup;
+      auth.updateUser=()=>{writes++;return update;};
+      await submit();
+      releaseUser(user);
+      await new Promise(resolve=>setTimeout(resolve,0));
+      const before=[writes,button.disabled,field.value,status.textContent];
+      auth.getUser=async()=>({data:{user:null},error:{name:'AuthRetryableFetchError'}});
+      await submit();
+      const offline=[writes,button.disabled,field.value,status.textContent];
+      auth.getUser=getUser;
+      const pending=submit();
+      await submit();
+      await pending;
+      await submit();
+      const after=[writes,button.disabled,field.value,status.textContent];
+      await link();
+      releaseUpdate(user);
+      await new Promise(resolve=>setTimeout(resolve,0));
+      const fresh=[writes,button.disabled,field.value,status.textContent,document.querySelector('#recoveryDialog').open];
+      auth.updateUser=async()=>({data:{user:{id:'other'}},error:null});
+      await submit();
+      return {before,offline,after,fresh,unverified:status.textContent};
+    }finally{
+      auth.getUser=getUser;
+      auth.updateUser=updateUser;
+      bookingRequest=original;
+      window.testExternalSignOut();
+    }
+  });
+  assert.deepEqual(result.before.slice(0,3),[0,false,'']);
+  assert.match(result.before[3],/No se envió el cambio/);
+  assert.deepEqual(result.offline,result.before);
+  assert.deepEqual(result.after.slice(0,3),[1,true,'']);
+  assert.match(result.after[3],/No pudimos confirmar el cambio/);
+  assert.deepEqual(result.fresh,[1,false,'','',true]);
+  assert.match(result.unverified,/No pudimos confirmar el cambio/);
+}
