@@ -608,3 +608,9 @@ La mayor diferencia se observa en Cuenta. Las muestras de Favoritas dieron tiemp
 ### Apertura de las cuatro secciones en iPhone · v53
 
 El usuario confirmó la versión 53 y comunicó que **Mis citas**, **Favoritas**, **Cuenta** y **Notificaciones** abrieron muy rápido. La demora de apertura reportada anteriormente no se reprodujo en este recorrido. Se cierra la comprobación de fluidez percibida en iPhone. No se cronometraron las aperturas ni se confirmó el tiempo de carga de datos de una cuenta autenticada. Android queda pendiente de disponibilidad.
+
+### Recuperación con respuesta interrumpida · v54
+
+La consulta de identidad y el cambio de contraseña tienen un límite de espera de 15 segundos cada uno. Si la verificación se interrumpe, se puede volver a intentar y FILO no envía la contraseña. Si se pierde la respuesta del cambio, el servidor todavía puede completarlo. FILO evita repetir el envío desde ese formulario y explica cómo comprobar el acceso. Solo muestra la confirmación cuando la respuesta pertenece a la misma cuenta. Abrir otro enlace restablece el formulario y descarta la respuesta anterior.
+
+Se comprobó en Chromium el recorrido de éxito con el SDK 2.50.0 verificado por integridad, una sesión ficticia y respuestas HTTP simuladas. Hubo una sola petición de cambio y el campo quedó vacío. Las pruebas de regresión cubren esperas agotadas antes y después del envío, doble pulsación, respuesta tardía e identidad distinta. Sigue pendiente la prueba con un buzón externo autorizado. La protección de contraseñas filtradas del servidor sigue siendo un requisito aparte.

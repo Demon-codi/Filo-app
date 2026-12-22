@@ -1310,6 +1310,7 @@ function beginRecovery(userId){
   if(!currentRecovery(request))return;
   if($("#accountDialog").open)$("#accountDialog").close();
   $("#recoveryForm").reset();
+  $("#recoveryForm").querySelector("button").disabled=false;
   $("#recoveryStatus").textContent="";
   if(!$("#recoveryDialog").open)$("#recoveryDialog").showModal();
  },0);
@@ -1328,25 +1329,45 @@ $("#recoveryForm").onsubmit=async e=>{
  const problem=passwordProblem(password);
  if(problem){status.textContent=problem;return;}
  btn.disabled=true;
+ let sent=false,uncertain=false;
+ const unknown=()=>{
+  uncertain=true;
+  status.textContent="No pudimos confirmar el cambio. Vuelve a Mi cuenta, cierra sesión y prueba la nueva contraseña. Si no funciona, solicita otro enlace.";
+ };
  try{
-  // Check the signed-in user before passing a new password to the SDK.
-  const user=await authClient.auth.getUser();
+  status.textContent="Verificando tu cuenta…";
+  const user=await bookingRequest(authClient.auth.getUser());
   if(!active())return;
+  if(user.error?.name==="AuthRetryableFetchError")throw user.error;
   if(user.error||user.data?.user?.id!==request.userId){
    status.textContent="No se pudo verificar la cuenta. Solicita otro enlace de recuperación.";
    return;
   }
-  const {error}=await authClient.auth.updateUser({password});
+  // The SDK can still complete the write after the UI deadline. Never replay it.
+  status.textContent="Guardando la contraseña…";
+  sent=true;
+  const {data,error}=await bookingRequest(authClient.auth.updateUser({password}));
   if(!active())return;
   if(error){
-   status.textContent=passwordRejection(error)||"No se pudo cambiar la contraseña. Solicita otro enlace si ha vencido.";
+   const rejection=passwordRejection(error);
+   if(rejection)status.textContent=rejection;
+   else if(error.status>=400&&error.status<500&&error.status!==408)
+    status.textContent="No se pudo cambiar la contraseña. Solicita otro enlace si ha vencido.";
+   else unknown();
    return;
   }
+  if(data?.user?.id!==request.userId){unknown();return;}
   $("#recoveryDialog").close();
   await openAccount();
   if(request.revision===sessionRevision&&request.userId===sessionUserId&&$("#accountDialog").open)
    $("#accountStatus").textContent="Contraseña actualizada correctamente.";
- }catch{if(active())status.textContent="Error de conexión.";}finally{btn.disabled=false;}
+ }catch{
+  if(!active())return;
+  if(sent)unknown();
+  else status.textContent="No se pudo verificar la cuenta. No se envió el cambio. Revisa la conexión y vuelve a intentarlo.";
+ }finally{
+  if(active()&&!uncertain)btn.disabled=false;
+ }
 };
 
 let blocksRevision=0;
