@@ -33,7 +33,7 @@ export async function checkAccountPrivacy(page){
             select(){return this;},
             eq(k,v){where[k]=v;return this;},
             maybeSingle(){return pending?{data:pending}:privacy.wait();},
-            insert(){writes.push('request');return {error:null};},
+            insert(payload){writes.push(payload);return {error:null};},
             delete(){
               writes.push('withdraw');
               filters.push(where);
@@ -79,7 +79,7 @@ export async function checkAccountPrivacy(page){
   });
   assert.deepEqual(result.stale,[0,0,0,false]);
   assert.equal(result.confirmations,3);
-  assert.deepEqual(result.writes,['withdraw','withdraw','request']);
+  assert.deepEqual(result.writes,['withdraw','withdraw',{user_id:'owner-test'}]);
   for(const filter of result.filters){
     assert.deepEqual(filter,{user_id:'owner-test',requested_at:'2030-03-02T10:00:00.123456+00:00'});
   }

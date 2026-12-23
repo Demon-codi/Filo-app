@@ -927,17 +927,26 @@ async function loadStats(){
  const req=++statsRequest,shop=$("#businessShop").value,status=$("#statsStatus"),out=$("#statsResults"),month=$("#statsMonth");
  out.replaceChildren();if(!month.value)month.value=todayVE().slice(0,7);
  if(!shop||!/^\d{4}-\d{2}$/.test(month.value)){status.textContent="Selecciona una barbería y un mes.";return;}
- const [y,m]=month.value.split("-").map(Number),next=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);
- const start=month.value+"-01T00:00:00-04:00",end=next+"T00:00:00-04:00";
  status.textContent="Calculando…";
  try{
- const rows=[];for(let offset=0;;offset+=500){
- const {data,error}=await authClient.from("bookings").select("id,status,price,currency,service_id,services(name),barber_id,barbers(name)").eq("barbershop_id",shop).gte("appointment_at",start).lt("appointment_at",end).order("id").range(offset,offset+499);
- if(req!==statsRequest)return;if(error)throw Error();rows.push(...data);if(data.length<500)break;
- }
+ const {data,error}=await authClient.rpc("monthly_stats_v1",{p_shop:shop,p_month:month.value+"-01"});
+ if(req!==statsRequest)return;
+ if(error||!Array.isArray(data))throw Error();
  const counts={pending:0,confirmed:0,cancelled:0,completed:0},money={USD:0},popular=new Map(),performance=new Map();
- for(const x of rows){counts[x.status]=(counts[x.status]||0)+1;const worker=performance.get(x.barber_id)||{name:x.barbers?.name||"Barbero",total:0,completed:0,cancelled:0,cents:0};worker.total++;if(x.status==="cancelled")worker.cancelled++;if(x.status==="completed"){worker.completed++;if(x.currency==="USD")worker.cents+=Math.round(Number(x.price)*100);}performance.set(x.barber_id,worker);if(x.status==="completed"){if(x.currency in money)money[x.currency]+=Math.round(Number(x.price)*100);const item=popular.get(x.service_id)||{name:x.services?.name||"Servicio",count:0};item.count++;popular.set(x.service_id,item);}}
- const lines=[["Total de citas",rows.length],["Pendientes",counts.pending],["Confirmadas",counts.confirmed],["Canceladas",counts.cancelled],["Completadas",counts.completed],["Facturación estimada USD (referencia)",(money.USD/100).toFixed(2)],["Servicios más realizados",[...popular.values()].sort((a,b)=>b.count-a.count).slice(0,5).map(x=>x.name+" ("+x.count+")").join(", ")||"Sin servicios completados"]];
+ let total=0;
+ for(const x of data){
+  if(x.category==="service"){
+   popular.set(x.item,{name:x.name||"Servicio",count:x.completed});
+   continue;
+  }
+  if(x.category!=="worker")throw Error();
+  const n=x.pending+x.confirmed+x.completed+x.cancelled;
+  total+=n;
+  for(const key of Object.keys(counts))counts[key]+=x[key];
+  money.USD+=x.cents;
+  performance.set(x.item,{name:x.name||"Barbero",total:n,completed:x.completed,cancelled:x.cancelled,cents:x.cents});
+ }
+ const lines=[["Total de citas",total],["Pendientes",counts.pending],["Confirmadas",counts.confirmed],["Canceladas",counts.cancelled],["Completadas",counts.completed],["Facturación estimada USD (referencia)",(money.USD/100).toFixed(2)],["Servicios más realizados",[...popular.values()].sort((a,b)=>b.count-a.count).slice(0,5).map(x=>x.name+" ("+x.count+")").join(", ")||"Sin servicios completados"]];
  for(const [label,value] of lines){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(String(value)));out.append(p);}
  const heading=document.createElement("h3");heading.textContent="Rendimiento por barbero";out.append(heading);for(const worker of [...performance.values()].sort((a,b)=>b.completed-a.completed||a.name.localeCompare(b.name))){const p=document.createElement("p");p.textContent=worker.name+" · "+worker.total+" citas · "+worker.completed+" completadas · "+worker.cancelled+" canceladas · $"+(worker.cents/100).toFixed(2)+" estimados";out.append(p);}if(!performance.size){const p=document.createElement("p");p.textContent="Sin citas en este período.";out.append(p);}
  status.textContent="Importes estimados de citas completadas; no representan pagos verificados.";
@@ -1692,7 +1701,40 @@ privacyButton.onclick=async()=>{
  finally{if(current())privacyButton.disabled=false;}
 };
 const privacyQueueButton=document.createElement("button");privacyQueueButton.type="button";privacyQueueButton.textContent="Consultar solicitudes de eliminación";const privacyQueue=document.createElement("div");$("#adminRefresh").after(privacyQueueButton,privacyQueue);
-privacyQueueButton.onclick=async()=>{const rev=++privatePanelRevision;privacyQueueButton.disabled=true;privacyQueue.textContent="Cargando…";try{await requireAdmin();const {data,error}=await authClient.from("account_deletion_requests").select("user_id,requested_at").order("requested_at").limit(100);if(rev!==privatePanelRevision||!$("#adminDialog").open)return;if(error)throw error;privacyQueue.replaceChildren();if(!data.length)privacyQueue.textContent="No hay solicitudes pendientes.";for(const item of data){const p=document.createElement("p");p.textContent=item.user_id+" · "+new Date(item.requested_at).toLocaleString("es-VE");privacyQueue.append(p);}}catch{if(rev===privatePanelRevision)privacyQueue.textContent="No se pudo consultar."; }finally{if(rev===privatePanelRevision)privacyQueueButton.disabled=false;}};
+function deletionSummary(item){
+ const reasons={
+  active_booking:"Cita activa",business_or_staff:"Vínculo con una barbería o función interna",
+  linked_review:"Reseña vinculada",manual_review:"Archivos o denuncias",
+  linked_records:"Otros registros vinculados",technical_review:"Error técnico"
+ };
+ const format=date=>new Date(date).toLocaleString("es-VE",{timeZone:"America/Caracas"});
+ const remaining=Date.parse(item.respond_by)-Date.now();
+ const priority=remaining<=0?"Plazo vencido · ":remaining<=72*3600000?"Prioritaria · ":"";
+ const stage=item.review_reason?(reasons[item.review_reason]||"Revisión necesaria"):
+  !item.automatic_v1?"Solicitud manual":
+  Date.now()<Date.parse(item.requested_at)+168*3600000?"Puede retirarse":"Pendiente de procesamiento";
+ return priority+stage+" · "+item.user_id+" · Recibida "+format(item.requested_at)+" · Responder antes del "+format(item.respond_by)+" (Venezuela)";
+}
+privacyQueueButton.onclick=async()=>{
+ const rev=++privatePanelRevision;
+ privacyQueueButton.disabled=true;
+ privacyQueue.textContent="Cargando…";
+ try{
+  await requireAdmin();
+  const {data,error}=await authClient.from("account_deletion_requests")
+   .select("user_id,requested_at,automatic_v1,review_reason,respond_by").order("respond_by").limit(100);
+  if(rev!==privatePanelRevision||!$("#adminDialog").open)return;
+  if(error)throw error;
+  privacyQueue.replaceChildren();
+  if(!data.length)privacyQueue.textContent="No hay solicitudes pendientes.";
+  for(const item of data){
+   const p=document.createElement("p");
+   p.textContent=deletionSummary(item);
+   privacyQueue.append(p);
+  }
+ }catch{if(rev===privatePanelRevision)privacyQueue.textContent="No se pudo consultar.";}
+ finally{if(rev===privatePanelRevision)privacyQueueButton.disabled=false;}
+};
 
 async function reportReview(id,button){const revision=sessionRevision,user=sessionUserId;
  const current=()=>revision===sessionRevision&&user===sessionUserId;

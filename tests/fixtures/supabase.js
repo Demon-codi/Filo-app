@@ -84,6 +84,13 @@
   };
 
   async function rpc(name, args) {
+    if (name === 'monthly_stats_v1') {
+      if (args.p_shop !== shop.id || !/^\d{4}-\d{2}-01$/.test(args.p_month)) return {data:[]};
+      return {data:[
+        {category:'worker',item:'barber-test',name:'Barbero prueba',pending:0,confirmed:1,completed:2,cancelled:1,cents:1450},
+        {category:'service',item:'cut',name:'Degradado',completed:2}
+      ]};
+    }
     if (name === 'filo_available_slots') return {data: [{slot}]};
     if (name !== 'filo_shop_action' && name !== 'filo_record_renewal') return {data: []};
     if (user?.role !== 'admin' || assurance !== 'aal2' || args.p_shop !== shop.id)

@@ -698,7 +698,11 @@ try {
  await page.locator('#ownerServices').getByText(/Degradado/).waitFor();
  await checkBusinessSelection(page);
  await page.locator('#businessDialog summary').filter({hasText:'Estadísticas del negocio'}).click();
- await page.locator('#statsResults').getByText('Total de citas:',{exact:true}).waitFor();
+ await page.locator('#statsResults').getByText('Total de citas: 4',{exact:true}).waitFor();
+ const totals=await page.locator('#statsResults').textContent();
+ assert.match(totals,/Completadas: 2/);
+ assert.match(totals,/Degradado \(2\)/);
+ assert.match(totals,/Barbero prueba · 4 citas · 2 completadas · 1 canceladas · \$14\.50/);
  await page.locator('#businessDialog summary').filter({hasText:'Mi suscripción'}).click();
  await checkPlan('#businessDialog');
  await page.locator('#subscriptionStatus').getByText('Prueba gratuita',{exact:true}).waitFor();
