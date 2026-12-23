@@ -47,3 +47,19 @@ await checkWorkerInstall(workerScript,html);
 await checkWorkerCache(workerScript);
 await checkWorkerNotifications(workerScript);
 console.log('FILO static, offline cache and notification checks passed');
+
+// The administrator must see the most urgent requests first, including manual requests.
+{
+ const code=app.slice(app.indexOf('function deletionSummary('),app.indexOf('privacyQueueButton.onclick='));
+ const ctx={};
+ vm.runInNewContext(code,ctx);
+ const time=hours=>new Date(Date.now()+hours*3600000).toISOString();
+ const label=fields=>ctx.deletionSummary({user_id:'test',requested_at:time(-1),respond_by:time(719),automatic_v1:true,...fields});
+ assert.match(label({automatic_v1:false}),/^Solicitud manual/);
+ assert.match(label({}),/^Puede retirarse/);
+ assert.match(label({requested_at:time(-169)}),/^Pendiente de procesamiento/);
+ assert.match(label({respond_by:time(3),review_reason:'linked_review'}),/^Prioritaria · Reseña vinculada/);
+ assert.match(label({respond_by:time(-3),review_reason:'active_booking'}),/^Plazo vencido · Cita activa/);
+ assert.match(label({review_reason:'technical_review'}),/^Error técnico/);
+ assert.match(app,/\.order\("respond_by"\)\.limit\(100\)/);
+}
