@@ -617,7 +617,7 @@ async function startBooking(shop,preferred={}){
   const age=rate?(Date.parse(todayVE())-Date.parse(rate.value_date))/86400000:Infinity;
   if(age>=0&&age<=4){
    s.data.forEach((service,i)=>{services.options[i].textContent=servicePrice(service,rate);});
-   description.textContent="Última tasa registrada: Bs. "+rate.ves_per_usd+" por USD, vigente desde "+rate.value_date+". El pago en bolívares se calcula el día del corte.";
+   description.textContent="Última tasa registrada: Bs. "+rate.ves_per_usd+" por USD del "+rate.value_date+". "+(age?"Es una referencia anterior a hoy. ":"")+"El pago en bolívares se calcula el día del corte.";
   }else description.textContent="Tasa reciente no disponible. "+base;
   await slots;
  }catch{
@@ -1258,6 +1258,44 @@ function renewalDestination(phone,message){
  url.searchParams.set("text",message);
  return url.href;
 }
+function paymentRateSource(url){
+ let host="";
+ try{host=new URL(url).hostname;}catch{}
+ return host==="bcv.today"?"BCV.today (fuente secundaria)":
+  host==="www.bcv.org.ve"?"Registro con referencia al BCV":"Fuente sin identificar";
+}
+function paymentRateFor(day){
+ return bookingRequest(authClient.from("exchange_rates")
+  .select("value_date,ves_per_usd,source_url").eq("value_date",day).maybeSingle(),8000);
+}
+// A private calculation only. No form submission, persistence or bank confirmation.
+function rateCalculator(parent){
+ const panel=$("#rateCalculator").content.firstElementChild.cloneNode(true);
+ const input=panel.querySelector("input"),result=panel.querySelector('[role="status"]');
+ let day="";
+ input.oninput=()=>{
+  const raw=input.value.trim();
+  if(!raw){result.textContent="";return;}
+  if(!/^\d{1,12}([.,]\d{1,8})?$/.test(raw)||Number(raw.replace(",","."))<=0){
+   result.textContent="Escribe una tasa positiva sin separadores de miles y con hasta 8 decimales.";
+   return;
+  }
+  // Work in 10^-8 Bs. Round the estimate once, after multiplying by five.
+  const [whole,fraction=""]=raw.split(/[.,]/);
+  const cents=(BigInt(whole+fraction.padEnd(8,"0"))*5n+500000n)/1000000n;
+  if(!cents){result.textContent="El resultado es menor a un céntimo. Revisa la tasa.";return;}
+  const amount=(cents/100n).toLocaleString("es-VE")+","+(cents%100n).toString().padStart(2,"0");
+  result.textContent="Cálculo manual del "+day.split("-").reverse().join("/")+" · US$5 ≈ Bs. "+amount+".";
+ };
+ input.onkeydown=e=>{if(e.key==="Enter")e.preventDefault();};
+ parent.append(panel);
+ return date=>{
+  day=date;
+  panel.hidden=!day;
+  input.value="";
+  result.textContent="";
+ };
+}
 function addRenewalTools(out,shopName,current,phone=FILO_WHATSAPP){
  const tools=document.createElement("details");
  const title=document.createElement("summary");
@@ -1291,7 +1329,9 @@ function addRenewalTools(out,shopName,current,phone=FILO_WHATSAPP){
    feedback.textContent="Selecciona el texto y usa Copiar.";
   }
  };
- tools.append(title,estimate,help,draft,copy,feedback);
+ tools.append(title,estimate);
+ const resetCalculator=rateCalculator(tools);
+ tools.append(help,draft,copy,feedback);
  if(destination){
   const open=document.createElement("button");
   open.type="button";
@@ -1305,18 +1345,25 @@ function addRenewalTools(out,shopName,current,phone=FILO_WHATSAPP){
  let lookup=0;
  tools.ontoggle=async()=>{
   const revision=++lookup;
+  const day=todayVE();
+  resetCalculator(tools.open?day:"");
   if(!tools.open||!current())return;
   estimate.textContent="Consultando la tasa de hoy…";
-  const rate=await bookingRequest(currentBookingRate(),8000).catch(()=>null);
+  const result=await paymentRateFor(day).catch(()=>null);
   if(!current()||!tools.open||revision!==lookup)return;
-  const day=todayVE();
+  if(day!==todayVE()||!result||result.error){
+   resetCalculator(todayVE());
+   estimate.textContent="No se pudo comprobar la tasa de hoy. Cierra y vuelve a abrir esta sección para reintentar.";
+   return;
+  }
+  const rate=result.data;
   const amount=Number(rate?.ves_per_usd)*5;
   if(rate?.value_date!==day||!Number.isFinite(amount)||amount<=0){
    estimate.textContent="Sin tasa registrada para hoy. Verifica la tasa oficial del BCV vigente el día del pago.";
    return;
   }
   const ves=amount.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2});
-  estimate.textContent="Estimación para el "+day+": Bs. "+ves+". Verifica la tasa del BCV antes de pagar.";
+  estimate.textContent="Estimación para el "+day+": Bs. "+ves+". "+paymentRateSource(rate.source_url)+". Verifica la tasa del BCV antes de pagar.";
  };
  out.append(tools);
 }
@@ -1433,9 +1480,11 @@ function clearAdminOperations(){
 // A delayed callback must not submit or update a different administrator's view.
 // Read-only comparison. Never substitute the latest rate for a missing payment date.
 const paymentLookup=$("#paymentLookup"),paymentDay=$("#paymentDay"),paymentQuote=$("#paymentQuote");
+const resetPaymentCalculator=rateCalculator(paymentLookup);
 let paymentRevision=0;
 function clearPaymentQuote(){
  paymentRevision++;
+ resetPaymentCalculator("");
  paymentQuote.textContent="";
  paymentDay.value="";
 }
@@ -1454,14 +1503,15 @@ async function lookupPaymentRate(){
  const current=()=>request===paymentRevision&&session===sessionRevision&&paymentLookup.open&&
   $("#adminDialog").open&&day===paymentDay.value;
  if(!current())return;
+ resetPaymentCalculator("");
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>todayVE()){
   paymentQuote.textContent="Elige hoy o una fecha anterior.";
   return;
  }
+ resetPaymentCalculator(day);
  paymentQuote.textContent="Consultando la tasa…";
  try{
-  const {data,error}=await bookingRequest(authClient.from("exchange_rates")
-   .select("value_date,ves_per_usd,source_url").eq("value_date",day).maybeSingle(),8000);
+  const {data,error}=await paymentRateFor(day);
   if(!current())return;
   if(error)throw error;
   const rate=Number(data?.ves_per_usd);
@@ -1469,9 +1519,7 @@ async function lookupPaymentRate(){
    paymentQuote.textContent="Sin tasa para esa fecha. Consulta el valor vigente en el BCV.";
    return;
   }
-  const host=URL.canParse(data.source_url)?new URL(data.source_url).hostname:"";
-  const source=host==="bcv.today"?"BCV.today (fuente secundaria)":
-   host==="www.bcv.org.ve"?"Registro con referencia al BCV":"Fuente sin identificar";
+  const source=paymentRateSource(data.source_url);
   const total=(5*rate).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2});
   paymentQuote.textContent=source+" · Bs. "+rate.toLocaleString("es-VE",{maximumFractionDigits:8})+
    " por dólar. US$5 ≈ Bs. "+total+". Confirma la tasa oficial antes de registrar el pago.";

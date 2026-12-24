@@ -428,6 +428,7 @@ try {
      finally{authClient.rpc=rpc;}
    },offset);
    assert.equal((await page.locator('#serviceSelect').textContent()).includes('aprox. Bs.'),offset===-4);
+   if(offset===-4)assert.match(await page.locator("#dialogDescription").textContent(),/referencia anterior/);
    if(offset!==-4)assert.match(await page.locator('#dialogDescription').textContent(),/Tasa reciente no disponible/);
    await page.locator('#bookingClose').click();
  }

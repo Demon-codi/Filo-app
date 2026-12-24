@@ -34,7 +34,13 @@ async function checkPaymentQuote(page){
   await choose('2020-01-02');
   await page.evaluate(()=>window.finishRate());
   assert.match(await quote.textContent(),/Sin tasa/);
+  const manual=page.locator('#paymentLookup input[inputmode=decimal]');
+  await manual.fill('20,50');
+  await manual.press('Enter');
+  await page.getByText(/Cálculo manual del 02.01.2020 .*102,50/).waitFor();
+  assert.equal(await manual.evaluate(input=>input.form),null);
   await choose('2020-01-03');
+  assert.equal(await manual.inputValue(),'');
   assert.match(await quote.textContent(),/No se pudo/);
   await choose('2020-01-04');
   assert.match(await quote.textContent(),/Sin tasa/);

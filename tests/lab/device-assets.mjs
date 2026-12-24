@@ -23,7 +23,7 @@ export function deviceAssets(sdk,sessionKey,publicKey,paired=false) {
     <button id="remoteStop" type="button">Desactivar</button>
     <p id="remoteResult" role="status"></p>
   </section>`:'';
-  const html=source('index.html').replace('href="https://www.bcv.org.ve/"','')
+  const html=source('index.html').replaceAll('href="https://www.bcv.org.ve/"','')
     .replace(/https:\/\/cdn\.jsdelivr\.net\/[^"]+supabase\.js/,'./sdk.js')
     .replace('<title>FILO | Barberías</title>', '<title>FILO Lab</title>')
     .replace('TU ESTILO. TU TIEMPO.', 'LABORATORIO · DATOS FICTICIOS')
