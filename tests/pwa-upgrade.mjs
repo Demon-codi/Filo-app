@@ -143,6 +143,13 @@ export async function checkPwaUpgrade(browser){
     const control=webkit?await offlineControl(context,url):null;
     server.close();
     server.closeAllConnections();
+    const legalPage=await context.newPage();
+    for(const path of ['privacidad.html','condiciones.html']){
+      const doc=await legalPage.goto(new URL(path,url).href);
+      assert.ok(doc.fromServiceWorker());
+      assert.equal(await doc.text(),readFileSync(path,'utf8'));
+    }
+    await legalPage.close();
     // Require a real worker response to an uncached navigation, with no server.
     const fallback=await page.goto(url+'?test=server-down',{waitUntil:'domcontentloaded'});
     assert.ok(fallback.fromServiceWorker());
