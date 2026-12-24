@@ -163,8 +163,9 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
     const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
     async function book(screen,delayed=false){
       await screen.locator('.shop-card').filter({hasText:'FILO Laboratorio'}).locator('.primary-button').click();
-      await screen.locator('#dialogDescription').filter({hasText:/Última tasa registrada/}).waitFor();
-      assert.match(await screen.locator('#serviceSelect option').first().textContent(),/aprox\. Bs\. 140[,.]00/);
+      const price=await screen.locator('#serviceSelect option').first().textContent();
+      assert.match(price,/\$7\.00/);
+      assert.doesNotMatch(price,/aprox|Bs\./);
       await screen.fill('#dateInput',day);
       await screen.dispatchEvent('#dateInput','change');
       await screen.locator('#timeSelect option').nth(1).waitFor({state:'attached'});

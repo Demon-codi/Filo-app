@@ -9,9 +9,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="filo-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/filo-180.png">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=22">
   <script defer fetchpriority="high" integrity="sha384-K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi" crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
-  <script defer fetchpriority="high" src="app.js?v=65"></script>
+  <script defer fetchpriority="high" src="app.js?v=67"></script>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/dm-sans-latin.woff2" crossorigin>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/manrope-latin.woff2" crossorigin>
   <title>FILO | Barberías</title>
@@ -79,15 +79,17 @@
       <button class="close-button" type="button" id="bookingClose" aria-label="Cerrar">×</button>
       <p class="eyebrow">RESERVA TU TURNO</p>
       <h2 id="dialogShopName">Barbería</h2>
-      <p class="muted" id="dialogDescription" role="status">Selecciona un servicio y horario.</p>
+      <p class="muted" id="dialogDescription" role="status"></p>
       <label for="serviceSelect">Servicio</label>
       <select id="serviceSelect" required></select>
-      <div class="picker"><label for="barberSelect">Barbero</label>
-      <select id="barberSelect" required></select></div>
-      <div id="barberSelectChoices" class="choices" hidden></div>
-      <div class="picker"><label for="dateInput">Fecha</label>
-      <input id="dateInput" type="date" required></div>
-      <div id="dateInputChoices" class="choices" hidden></div>
+      <strong id="barberHeading">Barbero</strong>
+      <select id="barberSelect" hidden required aria-labelledby="barberHeading"></select>
+      <div id="barberSelectChoices" class="choices" role="group" aria-labelledby="barberHeading"></div>
+      <strong id="dateHeading">Fecha</strong>
+      <div id="dateInputChoices" class="choices" role="group" aria-labelledby="dateHeading"></div>
+      <label id="moreDates"><span>Otra fecha</span>
+        <input id="dateInput" type="date" required aria-label="Otra fecha">
+      </label>
       <div class="picker"><label for="timeSelect">Hora disponible (Venezuela)</label>
       <select id="timeSelect" aria-describedby="slotStatus" required>
         <option value="">Seleccionar hora</option>
@@ -96,7 +98,7 @@
       <div id="timeSelectChoices" class="choices" hidden></div>
       <span id="slotStatus" role="status"></span>
       <button id="retrySlots" type="button" class="primary-button" hidden>Reintentar horarios</button>
-      <div id="bookingSummary" hidden></div><p class="demo-note">Pago en barbería. El importe definitivo se calcula el día del corte.</p>
+      <div id="bookingSummary" hidden></div><p class="demo-note">Pagas en bolívares en la barbería el día del corte.</p>
       <button class="primary-button" type="submit">Confirmar reserva</button>
       <button id="verifyBooking" type="button" class="primary-button" hidden>Verificar mi cita</button>
     </form>

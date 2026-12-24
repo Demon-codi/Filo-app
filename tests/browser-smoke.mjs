@@ -376,82 +376,48 @@ try {
  await checkAccountLoading(page);
  await checkBookingOpening(page);
  await checkReadRetries(page);
- // A late quotation from one shop must never reopen a closed booking at another.
- const lateRate=await page.evaluate(async()=>{
-   const rpc=authClient.rpc;
-   let release,started;
-   const pending=new Promise(resolve=>{release=resolve;});
-   const requested=new Promise(resolve=>{started=resolve;});
-   authClient.rpc=function(name,...args){
-     if(name!=='filo_current_rate')return rpc.call(this,name,...args);
-     authClient.rpc=rpc;
-     started();
-     return pending;
-   };
-   const first=startBooking({id:'first',name:'Primera'});
-   await requested;
-   await startBooking({id:'second',name:'Segunda'});
-   document.querySelector('#bookingClose').click();
-   release({data:[{ves_per_usd:30,value_date:todayVE()}]});
-   await first;
-   return document.querySelector('#bookingDialog').open;
- });
- assert.equal(lateRate,false,'A delayed rate reopened the booking');
- // The optional rate must never block slots or reset a selection.
+ // A reservation must not request currency conversion, even in the background.
  await page.evaluate(()=>{
-   const rpc=authClient.rpc;
-   authClient.rpc=function(name,...args){
-     if(name!=='filo_current_rate')return rpc.call(this,name,...args);
-     authClient.rpc=rpc;
-     return new Promise(resolve=>{window.finishRate=()=>resolve({data:[{ves_per_usd:20,value_date:todayVE()}]});});
-   };
+  const original=authClient.rpc;
+  window.rateReads=0;
+  authClient.rpc=function(name,...args){
+   if(name==='filo_current_rate')window.rateReads++;
+   return original.call(this,name,...args);
+  };
+  window.restoreRateProbe=()=>{authClient.rpc=original;};
  });
- await page.locator('.shop-card .primary-button').click();
- await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
- const selected=await page.selectOption('#timeSelect',{index:1});
- assert.doesNotMatch(await page.locator('#serviceSelect').textContent(),/aprox/);
- await page.evaluate(()=>window.finishRate());
- await page.locator('#dialogDescription').filter({hasText:/Última tasa/}).waitFor();
- assert.match(await page.locator('#serviceSelect').textContent(),/aprox\. Bs\. 140[,.]00/);
- assert.equal(await page.inputValue('#timeSelect'),selected[0]);
- await page.locator('#bookingClose').click();
- for(const offset of [-4,-5,1,null]){
-   await page.evaluate(async days=>{
-     const rpc=authClient.rpc;
-     authClient.rpc=async function(name,...args){
-       if(name!=='filo_current_rate')return rpc.call(this,name,...args);
-       if(days===null)throw Error('Rate unavailable');
-       const day=new Date(Date.parse(todayVE())+days*86400000).toISOString().slice(0,10);
-       return {data:[{ves_per_usd:20,value_date:day}]};
-     };
-     try{await startBooking({id:'test',name:'Barbería Ávila'});}
-     finally{authClient.rpc=rpc;}
-   },offset);
-   assert.equal((await page.locator('#serviceSelect').textContent()).includes('aprox. Bs.'),offset===-4);
-   if(offset===-4)assert.match(await page.locator("#dialogDescription").textContent(),/referencia anterior/);
-   if(offset!==-4)assert.match(await page.locator('#dialogDescription').textContent(),/Tasa reciente no disponible/);
-   await page.locator('#bookingClose').click();
- }
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#bookingDialog[open]').waitFor();
  const shopName=await page.locator('#dialogShopName').innerText();
  assert.ok(shopName.trim());
  assert.ok(await page.getByRole('dialog',{name:shopName,exact:true}).isVisible());
  const booking=page.getByRole('dialog',{name:shopName,exact:true});
- for(const [name,id] of [['Servicio','serviceSelect'],['Barbero','barberSelect'],
-   ['Fecha','dateInput'],['Hora disponible (Venezuela)','timeSelect']]){
+ for(const [name,id] of [['Servicio','serviceSelect'],
+   ['Otra fecha','dateInput'],['Hora disponible (Venezuela)','timeSelect']]){
    assert.equal(await booking.getByLabel(name,{exact:true}).getAttribute('id'),id);
  }
  assert.ok(await booking.getByRole('button',{name:'Confirmar reserva',exact:true}).isVisible());
  assert.equal(await booking.locator('#slotStatus[role="status"]').count(),1);
+ const barbers=booking.getByRole('group',{name:'Barbero',exact:true});
+ assert.equal(await barbers.getByRole('button').count(),1);
+ assert.equal(await barbers.locator('[aria-pressed=true]').count(),1);
+ assert.ok(await booking.locator('#barberSelect').isHidden());
+ const days=booking.getByRole('group',{name:'Fecha',exact:true});
+ assert.equal(await days.locator('#dateInput').count(),1);
+ assert.equal(await days.locator('#moreDates span').innerText(),'Otra fecha');
  const bookingDate=page.locator('#dateInput');
  assert.equal(await page.locator("#dateInputChoices button").count(),7);
  assert.match(await bookingDate.inputValue(),/^\d{4}-\d{2}-\d{2}$/);
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
  // A reset to today's default must not pass the date preservation check.
  const nextDay=new Date(Date.parse(await bookingDate.inputValue())+86400000).toISOString().slice(0,10);
- await bookingDate.fill(nextDay);
+ const later=new Date(Date.parse(nextDay)+10*86400000).toISOString().slice(0,10);
+ await bookingDate.fill(later);
  await bookingDate.dispatchEvent('change');
+ assert.equal(await days.locator('#moreDates span').innerText(),later.split('-').reverse().join('/'));
+ await days.getByRole('button').nth(1).click();
+ assert.equal(await days.locator('[aria-pressed=true]').count(),1);
+ assert.equal(await days.locator('#moreDates span').innerText(),'Otra fecha');
  await booking.locator('#slotStatus').filter({hasText:/Horarios actualizados/}).waitFor();
  assert.equal(await bookingDate.inputValue(),nextDay);
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
@@ -459,6 +425,10 @@ try {
  // A modal makes the page-wide connection banner inaccessible to screen readers.
  assert.equal(await page.locator("#timeSelectChoices [aria-pressed=true]").count(),1);
  assert.ok(await page.isVisible("#bookingSummary"));
+ assert.equal(await page.locator('#serviceSelect option:checked').textContent(),'Degradado · $7.00 · 40 min');
+ assert.match(await page.innerText('#bookingSummary'),/Degradado · \$7\.00 · 40 min/);
+ assert.doesNotMatch(await booking.innerText(),/Bs\.|tasa|aprox\./i);
+ assert.equal(await page.evaluate(()=>{window.restoreRateProbe();return window.rateReads;}),0);
  const slotNotice=booking.locator('#slotStatus[role="status"]');
  const submitSlot=booking.getByRole('button',{name:'Confirmar reserva',exact:true});
  const selection=()=>booking.locator('#serviceSelect,#barberSelect,#dateInput').evaluateAll(fields=>fields.map(f=>f.value));
