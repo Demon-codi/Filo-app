@@ -47,6 +47,9 @@ export async function checkWorkerCache(worker) {
       writes.push([typeof key === 'string' ? key : key.url, await response.text()]);
     },
     async match(key) {
+      for(const doc of ['privacidad.html','condiciones.html']){
+        if(key===new URL(doc,scope).href)return new Response(doc);
+      }
       if (key === index) return new Response('offline shell');
     }
   };
@@ -99,6 +102,9 @@ export async function checkWorkerCache(worker) {
 
   network = () => { throw new Error('offline'); };
   assert.equal(await navigate('./'), 'offline shell');
+  assert.equal(await navigate('privacidad.html?src=cuenta'),'privacidad.html');
+  assert.equal(await navigate('condiciones.html'),'condiciones.html');
+  assert.equal(dispatch('google123456abcdef.html'),undefined);
   assert.deepEqual(writes, []);
 }
 

@@ -11,10 +11,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/filo-180.png">
   <link rel="stylesheet" href="styles.css?v=19">
   <script defer fetchpriority="high" integrity="sha384-K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi" crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
-  <script defer fetchpriority="high" src="app.js?v=58"></script>
+  <script defer fetchpriority="high" src="app.js?v=59"></script>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/dm-sans-latin.woff2" crossorigin>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/manrope-latin.woff2" crossorigin>
   <title>FILO | Barberías</title>
+  <link rel="stylesheet" href="legal.css?v=1">
 </head>
 <body>
   <header class="topbar">
@@ -55,6 +56,10 @@
         <div><b>03</b><span>Confirma tu reserva</span></div>
       </div>
     </section>
+    <footer class="legal-links">
+      <a href="privacidad.html">Política de privacidad</a>
+      <a href="condiciones.html">Condiciones del servicio</a>
+    </footer>
   </main>
 
   <nav class="bottom-nav" aria-label="Navegación principal">
@@ -112,6 +117,7 @@
 <button type="button" class="close-button" id="accountClose" aria-label="Cerrar">×</button>
 <h2 id="accountTitle">Mi cuenta</h2><p id="accountStatus" role="status"></p>
 <form id="authForm">
+<p class="legal-account"><a href="privacidad.html">Política de privacidad</a> · <a href="condiciones.html">Condiciones del servicio</a></p>
 <button class="primary-button" type="button" id="googleLogin" hidden>Continuar con Google</button>
 <label for="authEmail">Correo electrónico</label><input id="authEmail" type="email" autocomplete="email" required>
 <label for="authPassword">Contraseña</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8">

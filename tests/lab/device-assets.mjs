@@ -74,6 +74,10 @@ export function deviceAssets(sdk,sessionKey,publicKey,paired=false) {
     #authForm>label,#authForm>input,#authForm>button:not([data-demo]),#pushEnable,#pushDisable,
     #applyShopBtn,#businessDialog details:has(#shopImageFile),#businessDialog details:has(#ownerBarbers){display:none!important}
   `);
+  files.set('legal.css',source('legal.css'));
+  for(const name of ['privacidad.html','condiciones.html']){
+    files.set(name,'<!doctype html><html lang="es"><title>FILO Lab</title><p>Documento de prueba</p><a href="./">Volver</a></html>');
+  }
   for(const asset of assets){
     const path=asset.slice(2).split('?')[0];
     if(files.has(path))continue;
