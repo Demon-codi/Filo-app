@@ -515,18 +515,8 @@ function todayVE(){
  return year+"-"+month+"-"+day;
 }
 function options(el,rows){el.replaceChildren(...rows.map(([v,t])=>new Option(t,v)));}
-async function currentBookingRate(){
- try{
-  const {data,error}=await authClient.rpc("filo_current_rate");
-  const rate=data?.[0],value=Number(rate?.ves_per_usd);
-  if(!error&&Number.isFinite(value)&&value>0)return rate;
- }catch{}
- return null;
-}
-function servicePrice(service,rate){
- const price=Number(service.price);
- const estimate=rate?" · aprox. Bs. "+(price*Number(rate.ves_per_usd)).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
- return service.name+" · $"+price.toFixed(2)+estimate+" · "+service.duration_minutes+" min";
+function servicePrice(service){
+ return service.name+" · $"+Number(service.price).toFixed(2)+" · "+service.duration_minutes+" min";
 }
 // Bound the UI wait even when the SDK or network never settles. An interrupted
 // write may already have committed, so the caller must reconcile by reading.
@@ -584,7 +574,6 @@ async function startBooking(shop,preferred={}){
    await openAccount();
    return;
   }
-  const quotation=bookingRequest(currentBookingRate(),8000).catch(()=>null);
   const result=await (choices||bookingOptions(shop));
   if(!current()||!loading.open)return;
   if(!result)throw Error();
@@ -598,10 +587,9 @@ async function startBooking(shop,preferred={}){
   resetBookingAttempt();
   selectedShop=shop;
   $("#dialogShopName").textContent=shop.name;
-  const base="Precio de referencia en USD. Pago en bolívares el día del corte.";
-  const description=$("#dialogDescription"),services=$("#serviceSelect");
-  description.textContent=base;
-  options(services,s.data.map(x=>[x.id,servicePrice(x,null)]));
+  $("#dialogDescription").textContent="";
+  const services=$("#serviceSelect");
+  options(services,s.data.map(x=>[x.id,servicePrice(x)]));
   options($("#barberSelect"),b.data.map(x=>[x.id,x.name]));
   if(s.data.some(x=>x.id===preferred.service))services.value=preferred.service;
   if(b.data.some(x=>x.id===preferred.barber))$("#barberSelect").value=preferred.barber;
@@ -610,16 +598,10 @@ async function startBooking(shop,preferred={}){
   bookingShortcuts(caracasToday);
   loading.close();
   $("#bookingDialog").showModal();
-  // Slots and payment at the shop remain available even if the optional quote is slow.
-  const slots=refreshSlots();
-  const rate=await quotation;
-  if(!current()||!$("#bookingDialog").open||description.textContent!==base)return;
-  const age=rate?(Date.parse(todayVE())-Date.parse(rate.value_date))/86400000:Infinity;
-  if(age>=0&&age<=4){
-   s.data.forEach((service,i)=>{services.options[i].textContent=servicePrice(service,rate);});
-   description.textContent="Última tasa registrada: Bs. "+rate.ves_per_usd+" por USD del "+rate.value_date+". "+(age?"Es una referencia anterior a hoy. ":"")+"El pago en bolívares se calcula el día del corte.";
-  }else description.textContent="Tasa reciente no disponible. "+base;
-  await slots;
+  const row=$("#barberSelectChoices");
+  row.scrollLeft=row.querySelector('[aria-pressed=true]')?.offsetLeft||0;
+  $("#dateInputChoices").scrollLeft=0;
+  await refreshSlots();
  }catch{
   if(!current()||!loading.open)return;
   loading.close();
@@ -661,16 +643,31 @@ function choices(field,items){
 }
 function bookingShortcuts(day){
  const barber=$("#barberSelect");
- choices(barber,barber.options.length>1?Array.from(barber.options,x=>[x.value,x.text]):[]);
+ choices(barber,Array.from(barber.options,x=>[x.value,x.text]));
+ const more=$("#moreDates");
+ const dates=$("#dateInputChoices");
  const format=new Intl.DateTimeFormat("es-VE",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"});
  choices($("#dateInput"),Array.from({length:7},(_,i)=>{
   const date=new Date(Date.parse(day)+i*86400000);
   return [date.toISOString().slice(0,10),i?format.format(date):"Hoy"];
  }));
+ dates.append(more);
+ more.classList.remove("picked");
+ more.querySelector("span").textContent="Otra fecha";
+ dates.scrollLeft=0;
 }
 $("#bookingForm").addEventListener("change",({target})=>{
  const out=$("#"+target.id+"Choices");
- if(out)for(const button of out.children)button.setAttribute("aria-pressed",String(button.value===target.value));
+ if(!out)return;
+ for(const button of out.querySelectorAll("button"))button.setAttribute("aria-pressed",String(button.value===target.value));
+ if(target.id==="dateInput"){
+  const selected=out.querySelector('[aria-pressed=true]');
+  const more=$("#moreDates");
+  const custom=!selected&&target.value&&target.validity.valid;
+  more.classList.toggle("picked",!!custom);
+  more.querySelector("span").textContent=custom?target.value.split("-").reverse().join("/"):"Otra fecha";
+  if(selected&&document.activeElement===target)selected.scrollIntoView({block:"nearest",inline:"nearest"});
+ }
 });
 const retrySlots=$("#retrySlots"),slotStatus=$("#slotStatus");
 async function refreshSlots({announce=false}={}){
@@ -682,6 +679,11 @@ async function refreshSlots({announce=false}={}){
  choices(el,[]);
  submitBooking.disabled=true;
  el.disabled=true;
+ if(!$("#dateInput").validity.valid){
+  options(el,[["","Elige una fecha válida"]]);
+  slotStatus.textContent="Elige hoy o una fecha posterior.";
+  return;
+ }
  if(!navigator.onLine){
   // The global connection banner is outside the active modal.
   options(el,[["","Sin conexión"]]);
@@ -1989,7 +1991,7 @@ async function openShopProfile(shop,opener){
  add(menu,"h3","Servicios y precios de referencia");
  for(const x of services.data){
   const row=add(menu,"div","");row.className="service-row";
-  add(row,"span",x.name+" · $"+Number(x.price).toFixed(2)+" · "+x.duration_minutes+" min");
+  add(row,"span",servicePrice(x));
   if(barbers.data.length)reserve(row,"Elegir",{service:x.id});
  }
  if(!services.data.length)add(menu,"p","Sin servicios disponibles.");
