@@ -508,7 +508,17 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
 }
 
 let selectedShop=null, slotRequest=0, bookingRevision=0;
-const formatTime=t=>new Intl.DateTimeFormat("es-VE",{timeZone:"America/Caracas",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(t));
+const slotClock=new Intl.DateTimeFormat("es-VE",{timeZone:"America/Caracas",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+function halfHourSlots(rows){
+ const slots=[];
+ for(const {slot} of rows){
+  const date=new Date(slot);
+  if(!slot||!Number.isFinite(date.getTime())||date.getUTCSeconds()||date.getUTCMilliseconds())continue;
+  const time=slotClock.format(date);
+  if(/:(00|30)$/.test(time))slots.push([slot,time]);
+ }
+ return slots;
+}
 function todayVE(){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const {year,month,day}=Object.fromEntries(parts.map(p=>[p.type,p.value]));
@@ -696,10 +706,11 @@ async function refreshSlots({announce=false}={}){
   const {data,error}=await bookingRequest(authClient.rpc("filo_available_slots",{p_barber:$("#barberSelect").value,p_service:$("#serviceSelect").value,p_day:$("#dateInput").value}));
   if(req!==slotRequest)return;
   if(error)throw error;
-  options(el,[["",data.length?"Selecciona hora":"Sin horarios disponibles"],...data.map(x=>[x.slot,formatTime(x.slot)])]);
-  el.disabled=!data.length;
-  choices(el,data.map(x=>[x.slot,formatTime(x.slot)]));
-  if(!data.length)slotStatus.textContent="Sin horarios disponibles. Prueba otra fecha o barbero.";
+  const slots=halfHourSlots(data);
+  options(el,[["",slots.length?"Selecciona hora":"Sin horarios disponibles"],...slots]);
+  el.disabled=!slots.length;
+  choices(el,slots);
+  if(!slots.length)slotStatus.textContent="Sin horarios disponibles. Prueba otra fecha o barbero.";
   else if(announce)slotStatus.textContent="Horarios actualizados. Elige una hora para continuar.";
  }catch{
   if(req!==slotRequest)return;

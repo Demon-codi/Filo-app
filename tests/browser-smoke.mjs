@@ -421,6 +421,9 @@ try {
  await booking.locator('#slotStatus').filter({hasText:/Horarios actualizados/}).waitFor();
  assert.equal(await bookingDate.inputValue(),nextDay);
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ // A gap at 10:30 must stay unavailable in both controls.
+ for(const selector of ['#timeSelectChoices button','#timeSelect option:not([value=""])'])
+  assert.deepEqual(await page.locator(selector).allTextContents(),['09:00','09:30','10:00','11:00']);
  await page.locator('#timeSelect').selectOption({index:1});
  // A modal makes the page-wide connection banner inaccessible to screen readers.
  assert.equal(await page.locator("#timeSelectChoices [aria-pressed=true]").count(),1);

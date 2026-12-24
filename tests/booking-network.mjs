@@ -244,7 +244,7 @@ export async function checkReadRetries(page){
         const n=++window.retryCounts.queries;
         if(n===1)return delay('finishSlots');
         if(n===2)return Promise.resolve({error:{message:'Unavailable'}});
-        if(n===4)return Promise.resolve({data:[]});
+        if(n===4)return Promise.resolve({data:[{slot:'2030-01-01T13:15:00Z'}]});
       }
       return rpc.call(this,name,...args);
     };
