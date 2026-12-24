@@ -2,6 +2,20 @@ import assert from 'node:assert/strict';
 
 export async function checkBusinessSelection(page){
   await page.waitForFunction(()=>document.querySelector('#hoursBarber').value==='barber-test');
+  await page.getByRole('button',{name:'Configurar horario'}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'hoursDay');
+  assert.match(await page.innerText('#setupHint'),/Barbero prueba.*40 min/);
+  const guide=await page.evaluate(()=>{
+    const worker={id:'a',name:'A',active:true,barber_hours:[{opens:'09:00',closes:'09:40'}]};
+    const short={...worker,id:'b',name:'B',barber_hours:[{opens:'09:00',closes:'09:39'}]};
+    const services=[{active:true,duration_minutes:40},{active:false,duration_minutes:15}];
+    return [
+      setupStep([],[])[2],setupStep([worker],[])[2],
+      setupStep([{active:false}],services)[1],setupStep([worker],[{active:false}])[1],
+      setupStep([worker,short],services)[3],setupStep([worker],services)
+    ];
+  });
+  assert.deepEqual(guide,['#newBarber','#newService','Ver barberos','Ver servicios','b',null]);
   await page.evaluate(()=>{
     const original=authClient.from;
     window.scheduleWrites=[];
@@ -30,6 +44,7 @@ export async function checkBusinessSelection(page){
   const shop=page.locator('#businessShop');
   await shop.selectOption('second');
   await page.waitForFunction(()=>document.querySelector('#catalogStatus').textContent==='No se pudo cargar el catálogo.');
+  assert.ok(await page.locator('#setupGuide').isHidden());
   for(const id of ['hoursBarber','hoursOpen','hoursClose','blockReason','newBarber']){
     assert.equal(await page.inputValue('#'+id),'',id);
   }
