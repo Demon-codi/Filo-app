@@ -7,7 +7,7 @@
   };
   const day = 86400000;
   const date = offset => new Date(Date.now() + offset * day).toISOString();
-  const slot = date(1);
+  const slot = date(1).slice(0,10)+'T13:00:00.000Z';
   const payments = [];
   const events = [];
   let booking = null;
@@ -91,7 +91,9 @@
         {category:'service',item:'cut',name:'Degradado',completed:2}
       ]};
     }
-    if (name === 'filo_available_slots') return {data: [{slot}]};
+    if (name === 'filo_available_slots') return {
+      data: [0,15,30,45,60,75,105,120].map(minutes=>({slot:new Date(Date.parse(slot)+minutes*60000).toISOString()}))
+    };
     if (name !== 'filo_shop_action' && name !== 'filo_record_renewal') return {data: []};
     if (user?.role !== 'admin' || assurance !== 'aal2' || args.p_shop !== shop.id)
       throw Error('Invalid admin operation');
