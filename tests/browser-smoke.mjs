@@ -1,3 +1,4 @@
+import {mockPasswordScreen,checkPasswordScreen} from './password-screen.mjs';
 import {checkAccessSession} from './access-session.mjs';
 import {checkBookingOpening} from './booking-opening.mjs';
 import {checkLoadReport} from './load-report.mjs';
@@ -42,6 +43,7 @@ try {
  return route.abort();
  });
  await page.addInitScript({path:'tests/fixtures/device-push.js'});
+ await mockPasswordScreen(page);
  await checkEmailLinkErrors(page,enabled=>{sdkAvailable=enabled;});
  await checkLoadReport(page,enabled=>{sdkAvailable=enabled;});
  await page.goto('http://127.0.0.1:8765/');
@@ -191,6 +193,8 @@ try {
  await page.locator('#authForm button[value="signup"]').click();
  await page.locator('#accountStatus').getByText(/límite de 72 bytes/).waitFor();
  assert.equal(await page.locator('#authPassword').inputValue(),'');
+ assert.equal(await page.evaluate(()=>window.rangeProbe.requests.length),0);
+ await checkPasswordScreen(page);
  await page.locator('#authPassword').fill('new-account-test');
  await page.locator('#authForm button[value="signup"]').click();
  await page.getByText('Revisa tu correo para confirmar tu cuenta.').waitFor();
@@ -297,6 +301,12 @@ try {
  await page.keyboard.press('Escape');
  await page.locator('#recoveryDialog[open]').waitFor({state:'hidden'});
  await page.waitForFunction(()=>!document.querySelector('#newPassword').value);
+ await page.evaluate(async()=>{
+   await authClient.auth.resetPasswordForEmail('test@example.com',{redirectTo:'https://demon-codi.github.io/Filo-app/'});
+   window.testOpenRecoveryLink();
+ });
+ await page.locator('#recoveryDialog[open]').waitFor();
+ await checkPasswordScreen(page,true);
  // A recovery link is single-use. Start over as a guest with a fresh one.
  await page.locator('[data-view="account"]').click();
  await page.locator('#logoutBtn').click();
