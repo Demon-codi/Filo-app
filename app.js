@@ -769,6 +769,7 @@ function resetSchedule(){
  }
 }
 function resetShopSelection(){
+ clearSetupGuide();
  businessOpenRevision++;
  editingItem=null;
  $("#hoursBarber").replaceChildren();
@@ -820,13 +821,64 @@ if($("#agendaStatus"))$("#agendaStatus").onchange=businessAgenda;
 if($("#agendaToday"))$("#agendaToday").onclick=()=>{$("#agendaDay").value=todayVE();businessAgenda();};
 if($("#agendaBarber"))$("#agendaBarber").onchange=businessAgenda;
 let catalogRequest=0;
+// Only check the weekly schedule. Live availability also depends on bookings and blocks.
+let setupCatalog=null;
+function clearSetupGuide(){
+ setupCatalog=null;
+ $("#setupGuide").hidden=true;
+ $("#setupHint").textContent="";
+ $("#setupNext").onclick=null;
+}
+function setupStep(barbers,services){
+ const workers=barbers.filter(x=>x.active);
+ const active=services.filter(x=>x.active);
+ if(!workers.length)return barbers.length
+  ? ["Activa un barbero para asignarle un horario.","Ver barberos","#ownerBarbers button:last-child"]
+  : ["Agrega al primer barbero del local.","Agregar barbero","#newBarber"];
+ if(!active.length)return services.length
+  ? ["Activa al menos un servicio para que tus clientes puedan elegirlo.","Ver servicios","#ownerServices button:last-child"]
+  : ["Indica el nombre, el precio y la duración de un servicio.","Agregar servicio","#newService"];
+ const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+ const shortest=Math.min(...active.map(x=>x.duration_minutes));
+ const missing=workers.filter(x=>!x.barber_hours?.some(h=>minutes(h.closes)-minutes(h.opens)>=shortest));
+ if(!missing.length)return null;
+ const worker=missing[0];
+ const hint=worker.barber_hours?.length
+  ? "Los turnos de "+worker.name+" son más cortos que el servicio más breve ("+shortest+" min). Ajusta su horario."
+  : "Asigna un horario a "+worker.name+" con al menos "+shortest+" min para atender un servicio.";
+ return [hint,"Configurar horario","#hoursDay",worker.id];
+}
+function showSetupGuide(){
+ const catalog=setupCatalog;
+ if(!catalog||catalog.shop!==$("#businessShop").value)return;
+ const step=setupStep(catalog.barbers,catalog.services);
+ $("#setupGuide").hidden=false;
+ $("#setupTitle").textContent=step?"Prepara tu agenda":"Barberos, servicios y horarios configurados";
+ $("#setupHint").textContent=step?step[0]:"La disponibilidad depende de tu suscripción, las citas y los bloqueos.";
+ const btn=$("#setupNext");
+ btn.hidden=!step;
+ btn.textContent=step?.[1]||"";
+ btn.onclick=step?()=>{
+  if(catalog!==setupCatalog||catalog.shop!==$("#businessShop").value)return;
+  const target=$(step[2]);
+  if(!target)return;
+  target.closest("details").open=true;
+  if(step[3]&&$("#hoursBarber").value!==step[3]){
+   $("#hoursBarber").value=step[3];
+   $("#hoursBarber").onchange();
+  }
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:"center"});
+ }:null;
+}
 async function ownerCatalog(){
+ clearSetupGuide();
  const req=++catalogRequest,shop=$("#businessShop").value,status=$("#catalogStatus");
  for(const id of ["#ownerBarbers","#ownerServices"])$(id).replaceChildren();
  status.textContent="Cargando…";
  if(!shop){status.textContent="No tienes barberías asignadas.";return;}
  try{
- const results=await Promise.all([authClient.from("barbers").select("id,name,active").eq("barbershop_id",shop),authClient.from("services").select("id,name,price,currency,duration_minutes,active").eq("barbershop_id",shop)]);
+ const results=await Promise.all([authClient.from("barbers").select("id,name,active,barber_hours(opens,closes)").eq("barbershop_id",shop),authClient.from("services").select("id,name,price,currency,duration_minutes,active").eq("barbershop_id",shop)]);
  if(req!==catalogRequest)return;
  if(results.some(x=>x.error))throw Error();
  for(const [i,table,target] of [[0,"barbers","#ownerBarbers"],[1,"services","#ownerServices"]]){
@@ -840,6 +892,8 @@ async function ownerCatalog(){
  }
  const previous=$("#hoursBarber").value;options($("#hoursBarber"),results[0].data.map(x=>[x.id,x.name]));if(results[0].data.some(x=>x.id===previous))$("#hoursBarber").value=previous;
  if(previous!==$("#hoursBarber").value)resetSchedule();
+ setupCatalog={shop,barbers:results[0].data,services:results[1].data};
+ showSetupGuide();
  await Promise.all([loadHours(),loadBlocks()]);
  if(req===catalogRequest)status.textContent="Catálogo actualizado.";
  }catch{if(req===catalogRequest)status.textContent="No se pudo cargar el catálogo.";}
@@ -870,6 +924,8 @@ async function loadHours(){
  try{
  const {data,error}=await authClient.from("barber_hours").select("id,weekday,opens,closes").eq("barber_id",b).order("weekday").order("opens");
  if(req!==hoursRequest)return;if(error)throw Error();
+ const worker=setupCatalog?.barbers.find(x=>x.id===b);
+ if(worker){worker.barber_hours=data;showSetupGuide();}
  status.textContent=data.length?"Días sin horario: descanso.":"Sin horarios configurados.";
  for(const x of data){
  const row=document.createElement("div"),p=document.createElement("p"),btn=document.createElement("button");

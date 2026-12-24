@@ -73,3 +73,10 @@ dialog{border:1px solid #333;border-radius:16px;background:#111;color:white;widt
 .profile-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
 .profile-heading h2{grid-area:1/1;overflow-wrap:anywhere}
 .profile-heading .close-button{position:static;grid-area:1/2}
+
+#setupGuide{background:var(--panel);border:1px solid #444;border-radius:14px;padding:16px;margin:14px 0}
+#setupGuide h3{margin:0;font:800 18px Manrope,sans-serif;color:var(--white)}
+#setupGuide p{color:#ccc;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+#setupGuide button{width:100%;min-height:44px}
+#setupGuide button[hidden]{display:none}
+#businessDialog :is(input,select,button){scroll-margin-block:60px}

@@ -175,7 +175,7 @@
       then(resolve) {
         const rows = {
           barbershops: [shop],
-          services: [{id: 'service-test', name: 'Degradado', price: 7, duration_minutes: 40}],
+          services: [{id: 'service-test', name: 'Degradado', price: 7, duration_minutes: 40, active: true}],
           barbers: [{id: 'barber-test', name: 'Barbero prueba', active: true}],
           bookings: booking ? [booking] : [],
           subscription_payments: payments,
