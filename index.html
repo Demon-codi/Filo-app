@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/filo-180.png">
   <link rel="stylesheet" href="styles.css?v=21">
   <script defer fetchpriority="high" integrity="sha384-K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi" crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
-  <script defer fetchpriority="high" src="app.js?v=63"></script>
+  <script defer fetchpriority="high" src="app.js?v=64"></script>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/dm-sans-latin.woff2" crossorigin>
   <link rel="preload" as="font" fetchpriority="low" type="font/woff2" href="fonts/manrope-latin.woff2" crossorigin>
   <title>FILO | Barberías</title>
@@ -120,8 +120,9 @@
 <p class="legal-account"><a href="privacidad.html">Política de privacidad</a> · <a href="condiciones.html">Condiciones del servicio</a></p>
 <button class="primary-button" type="button" id="googleLogin" hidden>Continuar con Google</button>
 <label for="authEmail">Correo electrónico</label><input id="authEmail" type="email" autocomplete="email" required>
-<label for="authPassword">Contraseña</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
+<label for="authPassword">Contraseña</label><input id="authPassword" aria-describedby="signupHelp" type="password" autocomplete="current-password" required minlength="8">
 <button class="primary-button" type="submit" value="login">Iniciar sesión</button>
+<small id="signupHelp">Para crear una cuenta, usa al menos 12 caracteres. FILO consulta Pwned Passwords con una huella parcial para detectar filtraciones.</small>
 <button class="primary-button" type="submit" value="signup">Crear cuenta</button><button type="button" id="forgotPassword">¿Olvidaste tu contraseña?</button>
 </form><button class="primary-button" id="businessBtn" hidden>FILO Business</button><button class="primary-button" id="applyShopBtn" hidden>Registra tu barbería</button><button class="primary-button" id="adminBtn" hidden>FILO ADMIN</button><button type="button" hidden id="adminMfaSetup" class="primary-button">Configurar verificación en dos pasos</button><button class="primary-button" id="logoutBtn" hidden>Cerrar sesión</button>
 <div id="customerMenu">
@@ -152,7 +153,7 @@
     <form id="recoveryForm">
       <label for="newPassword">Nueva contraseña</label>
       <input id="newPassword" type="password" autocomplete="new-password" minlength="12" aria-describedby="passwordHelp recoveryStatus" required>
-      <span id="passwordHelp">Usa al menos 12 caracteres y hasta 72 bytes. Algunos caracteres ocupan varios bytes.</span>
+      <span id="passwordHelp">Usa al menos 12 caracteres y hasta 72 bytes. Algunos caracteres ocupan varios bytes. FILO consulta Pwned Passwords con una huella parcial para detectar filtraciones.</span>
       <button class="primary-button" type="submit">Guardar contraseña</button>
     </form>
     <p id="recoveryStatus" role="status"></p>

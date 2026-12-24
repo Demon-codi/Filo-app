@@ -354,6 +354,39 @@ function passwordRejection(error){
  if(error?.code==="same_password")return "Elige una contraseña distinta de la anterior.";
  return "";
 }
+// SHA-1 is the public Pwned Passwords range format, never a storage format.
+// Only submit-time checks of NEW passwords may contact this endpoint.
+const passwordRange="https://api.pwnedpasswords.com/range/";
+async function checkNewPassword(password,status,current){
+ if(!current())return false;
+ status.textContent="Comprobando si la contraseña aparece en filtraciones…";
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),8000);
+ try{
+  const digest=await crypto.subtle.digest("SHA-1",new TextEncoder().encode(password));
+  if(!current())return false;
+  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+  if(!passwordRange)throw Error();
+  const response=await fetch(passwordRange+hex.slice(0,5),{
+   credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",
+   headers:{"Add-Padding":"true"},signal:controller.signal
+  });
+  if(response.status!==200)throw Error();
+  const rows=(await response.text()).trim().split(/\r?\n/);
+  if(!current())return false;
+  // Padded replies contain at least 800 rows. Zero-count entries are padding.
+  if(rows.length<800||!rows.every(row=>/^[A-F0-9]{35}:\d+$/i.test(row))||
+     !rows.some(row=>Number(row.slice(36))>0))throw Error();
+  if(rows.some(row=>row.slice(0,35).toUpperCase()===hex.slice(5)&&Number(row.slice(36))>0)){
+   status.textContent="Esta contraseña aparece en filtraciones conocidas. Elige otra contraseña única que no uses en otros sitios.";
+   return false;
+  }
+  return true;
+ }catch{
+  if(current())status.textContent="No se pudo comprobar la contraseña. No se guardó ningún cambio. Revisa tu conexión y vuelve a intentarlo.";
+  return false;
+ }finally{clearTimeout(timeout);}
+}
 let authPending=false;
 $("#authForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -370,6 +403,15 @@ $("#authForm").addEventListener("submit",async e=>{
  const signup=e.submitter?.value==="signup";
  const problem=signup&&passwordProblem(credentials.password);
  if(problem){$("#accountStatus").textContent=problem;return;}
+ if(signup){
+  const unchanged=()=>current()&&$("#authEmail").value.trim()===credentials.email&&!sessionUserId;
+  const allowed=await checkNewPassword(credentials.password,$("#accountStatus"),unchanged);
+  if(!unchanged()){
+   if(current())$("#accountStatus").textContent="Los datos cambiaron. Revisa la cuenta antes de continuar.";
+   return;
+  }
+  if(!allowed)return;
+ }
  $("#accountStatus").textContent=signup?"Creando cuenta…":"Iniciando sesión…";
  const {data,error}=signup?await authClient.auth.signUp({...credentials,options:{emailRedirectTo:"https://demon-codi.github.io/Filo-app/"}}):await authClient.auth.signInWithPassword(credentials);
  // A dismissed form can finish after Cuenta has been reopened. Only a
@@ -1693,6 +1735,7 @@ $("#recoveryForm").onsubmit=async e=>{
    status.textContent="No se pudo verificar la cuenta. Solicita otro enlace de recuperación.";
    return;
   }
+  if(!await checkNewPassword(password,status,active)||!active())return;
   // The SDK can still complete the write after the UI deadline. Never replay it.
   status.textContent="Guardando la contraseña…";
   sent=true;
