@@ -354,23 +354,38 @@ function passwordRejection(error){
  if(error?.code==="same_password")return "Elige una contraseña distinta de la anterior.";
  return "";
 }
+let authPending=false;
 $("#authForm").addEventListener("submit",async e=>{
  e.preventDefault();
- if(!authClient)return;
+ if(!authClient||authPending||e.currentTarget.hidden||!$("#accountDialog").open)return;
+ authPending=true;
+ const panel=++accountRevision,session=sessionRevision;
+ const current=()=>panel===accountRevision&&session===sessionRevision&&$("#accountDialog").open;
  clearResetFeedback();
  const buttons=e.currentTarget.querySelectorAll("button");
  buttons.forEach(b=>b.disabled=true);
  const credentials={email:$("#authEmail").value.trim(),password:$("#authPassword").value};
+ $("#authPassword").value="";
  try{
  const signup=e.submitter?.value==="signup";
  const problem=signup&&passwordProblem(credentials.password);
  if(problem){$("#accountStatus").textContent=problem;return;}
+ $("#accountStatus").textContent=signup?"Creando cuenta…":"Iniciando sesión…";
  const {data,error}=signup?await authClient.auth.signUp({...credentials,options:{emailRedirectTo:"https://demon-codi.github.io/Filo-app/"}}):await authClient.auth.signInWithPassword(credentials);
+ // A dismissed form can finish after Cuenta has been reopened. Only a
+ // confirmed, still-current session can update the newly opened panel.
+ const user=data?.session?.user;
+ if(!current()){
+  if(user?.id&&user.id===sessionUserId&&session===sessionRevision&&$("#accountDialog").open)openAccount();
+  return;
+ }
  if(error){$("#accountStatus").textContent=(signup&&passwordRejection(error))||({invalid_credentials:"Correo o contraseña incorrectos.",email_not_confirmed:"Confirma tu correo antes de iniciar sesión.",over_email_send_rate_limit:"Espera antes de solicitar otro correo.",over_request_rate_limit:"Demasiados intentos. Espera unos minutos."}[error.code]||"No se pudo iniciar sesión. Inténtalo más tarde.");return;}
- accountState(data.session?.user||null);loadCatalog();
+ if(user&&user.id!==sessionUserId){openAccount();return;}
+ // SIGNED_IN owns the catalog refresh, including logins from another tab.
+ accountState(user||null);
  if(signup&&!data.session)$("#accountStatus").textContent="Revisa tu correo para confirmar tu cuenta.";
- }catch{$("#accountStatus").textContent="Error de conexión.";}
- finally{$("#authPassword").value="";buttons.forEach(b=>b.disabled=false);}
+ }catch{if(current())$("#accountStatus").textContent="Error de conexión.";}
+ finally{authPending=false;buttons.forEach(b=>b.disabled=false);}
 });
 $("#logoutBtn").onclick=async()=>{
  const button=$("#logoutBtn");
@@ -2174,6 +2189,6 @@ if(authClient)authClient.auth.onAuthStateChange((event,session)=>{
  if(changed)clearSessionView();
  const name=customerName(session?.user);
  $("#greeting").textContent=next&&name?"Hola, "+name.trim().split(/\s+/)[0]:"Hola";
- if(firstSignIn&&catalogSnapshot)setTimeout(()=>loadCatalog(),0);
+ if(firstSignIn)setTimeout(()=>{if(sessionUserId===next)loadCatalog();},0);
  if(event==="PASSWORD_RECOVERY"&&next)beginRecovery(next);
 });

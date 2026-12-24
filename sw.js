@@ -1,6 +1,6 @@
-const CACHE="filo-pwa-v62";
+const CACHE="filo-pwa-v63";
 const SDK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js";
-const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=21","./app.js?v=62","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
+const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=21","./app.js?v=63","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
 const SCRIPT=ASSETS.find(p=>p.startsWith("./app.js?"));
 const STYLE=ASSETS.find(p=>p.startsWith("./styles.css?"));
 const assetURL=path=>new URL(path,self.registration.scope).href;
