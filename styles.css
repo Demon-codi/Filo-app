@@ -80,3 +80,117 @@ dialog{border:1px solid #333;border-radius:16px;background:#111;color:white;widt
 #setupGuide button{width:100%;min-height:44px}
 #setupGuide button[hidden]{display:none}
 #businessDialog :is(input,select,button){scroll-margin-block:60px}
+
+/* Cliente móvil. Las páginas legales y los paneles internos conservan su tema. */
+html:has(.client){background:#ededee;scroll-behavior:auto}
+.client{font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111;background:white;max-width:620px;margin:auto;min-height:100dvh;box-shadow:0 0 50px #0000000b;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.client [hidden]{display:none!important}
+.client :is(.topbar,main,.bottom-nav) button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:0}
+.client :focus-visible{outline:2px solid #777;outline-offset:2px}
+.client .topbar{padding:calc(13px + env(safe-area-inset-top)) 21px 13px;background:#fffffff5;border-color:#eeeeef;gap:11px;height:auto;min-height:64px}
+.client .brand{font:920 2rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111;letter-spacing:-.13em;padding-right:5px}
+.client .brand span{color:#999}
+.city{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:.84rem;color:#555;font-weight:600}
+.ico{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.city .ico{width:17px;height:17px}
+.client .topbar .icon-button{width:44px;height:44px;display:grid;place-items:center;position:relative;border-radius:50%;background:#f5f5f5}
+.unread:after{content:"";width:8px;height:8px;background:#111;border:2px solid white;position:absolute;right:8px;top:6px;border-radius:50%}
+.client main{padding:22px 21px}
+.client main :is(h1,h2,p){margin:0;font-family:inherit}
+.client main h1{font-size:1.9rem;letter-spacing:-.065em;font-weight:780;line-height:1.12;overflow-wrap:anywhere}
+.client main h2{font-size:1.2rem;font-weight:720;letter-spacing:-.035em}
+.client main .subtitle{color:#68686b;font-size:.93rem;margin:5px 0 18px;line-height:1.45}
+.client .catalog-filters{display:grid;grid-template-columns:1fr;gap:9px;margin:0;padding:0}
+.client main .searchbox{display:flex;gap:10px;align-items:center;border:1px solid #e8e8e9;border-radius:13px;padding:0 14px;width:100%;text-align:left;background:#f7f7f8;color:#67676a;min-height:52px}
+.client .searchbox input{font:inherit;font-size:16px;flex:1;min-width:0;background:none;border:none;outline:none;padding:0;color:#111;min-height:48px}
+.client .searchbox input::placeholder{color:#68686b}
+.searchbox:focus-within{box-shadow:0 0 0 1px #333}
+.row-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:23px 0 6px}
+.client main .text-btn{font-size:.86rem;font-weight:650;color:#555;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.favorites-row{display:flex;gap:12px;overflow:auto;scrollbar-width:none;padding:4px 0}
+.client main .favorite-card{flex:0 0 82px;min-width:0;display:flex;align-items:center;flex-direction:column;gap:7px;font-size:.79rem;line-height:1.25;overflow-wrap:anywhere}
+.round-logo,.box-logo,.cover{display:grid;place-items:center;color:white;background:#1b1b1b;font-size:.94rem;font-weight:850;letter-spacing:-.04em;overflow:hidden;position:relative}
+:is(.round-logo,.box-logo,.cover) img{position:absolute;width:100%;height:100%;object-fit:cover}
+.round-logo,.box-logo{height:65px;width:65px;flex:none;border-radius:11px}
+.round-logo{border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #ddd}
+.round-logo.more{background:#f3f3f4;color:#777;border:1px dashed #ccc;box-shadow:none}
+.more .ico{width:29px;height:29px}
+#shopCount{font-size:.91rem;font-weight:600;margin:0 0 12px}
+#homePanel:not([hidden])~#shopCount{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.client #shopList{display:grid;grid-template-columns:1fr;gap:11px;min-width:0}
+#shopList .place{position:relative;display:flex;align-items:center;gap:0;background:white;border:1px solid #e8e8e9;min-height:98px;border-radius:14px;height:auto}
+.client #shopList .place button{font:inherit;background:none;border:0;color:#111;min-height:44px;margin:0;width:auto;padding:0}
+.client #shopList .place .shop-open{display:flex;align-items:center;flex:1;text-align:left;min-width:0;gap:13px;padding:12px}
+.shop-copy{min-width:0;display:grid;gap:4px;padding-bottom:21px;line-height:1.25}
+.shop-copy strong{letter-spacing:-.02em;overflow-wrap:anywhere}
+.shop-copy span{font-size:.84rem;color:#626265;overflow-wrap:anywhere}
+.client #shopList .place .primary-button{position:absolute;left:90px;bottom:0;font-weight:700;font-size:.81rem;min-width:64px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.client #shopList .place .heart{display:grid;place-items:center;min-width:44px;margin-right:6px}
+.heart[aria-pressed=true] svg{fill:#151515}
+.place button:focus-visible{outline-offset:-2px}
+.client .bottom-nav{width:min(100%,620px);margin:auto;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#fffffffa;border-color:#dedee0}
+.client .bottom-nav .nav-item{position:relative;color:#68686b;min-width:0;flex:1;gap:5px;padding:6px 4px 5px;font-size:.75rem}
+.client .nav-item span{font:inherit;line-height:1.15}
+.client .bottom-nav [aria-current=page]{color:#111;font-weight:750}
+.nav-item[aria-current=page]:before{content:"";position:absolute;height:3px;width:22px;top:-8px;background:#111;border-radius:0 0 3px 3px}
+.nav-item[aria-current=page] svg{stroke-width:2.3}
+.client main .legal-links{margin-top:38px;padding:15px 0;border-color:#eee}
+.client main .legal-links a{color:#606064;font-size:.78rem}
+.client :is(.chips){display:flex;overflow:auto;gap:7px;padding:4px 2px;margin:11px 0;scrollbar-width:none}
+.client :is(main,dialog) .chips button{min-height:44px;padding:9px 14px;font-size:.84rem;border-radius:30px;border:1px solid #dedee0;white-space:nowrap;font-weight:650;background:white;color:#111}
+.client :is(main,dialog) .chips [aria-pressed=true]{background:#141414;color:#fff;border-color:#141414}
+.client dialog:not(:is(#businessDialog,#adminDialog,#applyShopDialog,#editCatalogDialog)){
+ --white:#111;--muted:#606064;--line:#e8e8e9;--accent:#151515;--panel:#f5f5f6;
+ color:#111;background:white;border:0;border-radius:22px;max-width:570px;max-height:92dvh;
+ &::backdrop{background:#0007;backdrop-filter:blur(3px)}
+ & .dialog-shell{padding:24px 20px}
+ & :is(h2,h3,h4,p){margin:0;font-family:inherit;line-height:1.4}
+ & h2{font-size:1.55rem;letter-spacing:-.045em;margin-right:36px}
+ & h3{font-size:1rem;letter-spacing:-.02em;margin:14px 0 6px}
+ & p,& .muted,& label,& summary,& #installHelp p,& a{color:#56565a;font-size:.92rem}
+ & button{border:0;padding:11px 14px;cursor:pointer;background:#f4f4f5;color:#151515;font:650 .92rem -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border-radius:12px}
+ & .close-button{padding:0;font-size:1.6rem;font-weight:400;border-radius:50%}
+ & button:is(.primary-button,.choose){background:#141414;color:#fff}
+ & button:disabled{opacity:.45;cursor:not-allowed}
+ & .dialog-shell :is(input:not([type=radio]):not([type=checkbox]),select,textarea){background:#f8f8f9;border:1px solid #ddd;color:#111;color-scheme:light;border-radius:12px;font:inherit}
+ & .dialog-shell label{color:#555;font-size:.85rem}
+ & .profile-heading h2{margin:0}
+ & .dialog-shell details{border-top:1px solid #eee}
+}
+.cover{height:125px;border-radius:15px;font-size:2rem}
+.cover img{object-fit:contain}
+.service-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;gap:8px;font-size:.93rem}
+#shopProfileContent section p{margin:8px 0}
+#bookingSummary,.booking-card{display:grid;gap:8px;padding:16px;border-radius:16px;border:1px solid #e8e8e9;margin-bottom:10px;line-height:1.45;color:#111}
+.status-tag{background:#eee;border-radius:30px;padding:5px 10px;width:fit-content;font-size:.8rem}
+#bookingSummary{background:#f7f7f8;font-size:.9rem}
+@media(max-width:620px){
+ .client :is(#bookingDialog,#messageDialog,#accountDialog,#shopProfileDialog,#notificationsDialog,#reviewDialog){width:100%;max-width:none;margin:auto auto 0;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;padding-bottom:env(safe-area-inset-bottom)}
+}
+.client .brand{letter-spacing:-.095em}
+.client #shopProfileContent .chips{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #eee;padding:0}
+.client #shopProfileContent .chips button{flex:1 1 auto;background:white;color:#606064;border:none;border-bottom:2px solid transparent;border-radius:0;font-size:.81rem;padding:0 4px}
+.client #shopProfileContent .chips button[aria-pressed=true]{color:#111;border-color:#111}
+@media(max-width:360px){.client #shopProfileContent .chips button{flex-basis:50%}}
+.cover{background:repeating-linear-gradient(-45deg,#191919 0 24px,#222 24px 26px);margin-bottom:12px}
+#customerIdentity{display:flex;align-items:center;gap:15px;font-size:1.15rem}
+#customerIdentity .round-logo{width:52px;height:52px;font-size:1.2rem}
+#customerMenu{border:1px solid #e8e8e9;border-radius:16px;padding-inline:14px}
+.client #customerMenu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:15px 0;background:white;border-bottom:1px solid #eee;border-radius:0}
+.client #customerMenu button:last-child{border:0}
+.account-link small{display:block;color:#606064;font-size:.82rem;font-weight:400;margin-top:4px}
+.account-link svg:last-child{width:17px;margin-left:auto}
+#accountDialog #logoutBtn{order:5;background:#f5f5f5;color:#111}
+#messageBody .chips button[aria-pressed=true],#searchPanel .chips button[aria-pressed=true]{background:#111;color:white}
+#messageBody .chips button[aria-pressed=false]{background:white;border:1px solid #ddd}
+.client main #loadReport button{padding:10px 14px;border-radius:10px;background:#111;color:white}
+#loadReport .eyebrow{color:#555}
+.client #accountDialog #customerMenu button.account-link{background:white;border-radius:0;border-bottom:1px solid #eee;font-weight:650}
+.client #accountDialog #customerMenu button:last-child{border:none}
+.client #bookingForm .picker{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.client #bookingForm .picker label{flex-shrink:0;max-width:48%;color:#111;font-weight:650}
+.client #bookingForm .picker :is(input[type=date],select){max-width:55%;font-size:1rem;padding:9px;min-height:44px;background:white}
+.choices{display:flex;gap:7px;overflow:auto;padding:3px;scrollbar-width:thin}
+.client #bookingForm .choices button{flex-shrink:0;white-space:nowrap;border-radius:12px;padding:9px 13px;border:1px solid #dedee0;background:white;font-size:.86rem}
+.client #bookingForm .choices button[aria-pressed=true]{color:white;background:#111;border-color:#111}
+#timeSelectChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));max-height:160px}

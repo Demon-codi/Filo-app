@@ -24,7 +24,7 @@ const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1'],{s
 let browser;
 try {
  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765/')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
- browser=await (process.env.FILO_BROWSER==='webkit'?webkit:chromium).launch();
+ browser=await (process.env.FILO_BROWSER==='webkit'?webkit:chromium).launch(process.env.FILO_CHROMIUM?{executablePath:process.env.FILO_CHROMIUM}:{});
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
  let sdkAvailable=false;
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -61,12 +61,20 @@ try {
  for(const width of [320,390]){
   await page.setViewportSize({width,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.click('[data-view="search"]');
   const controls=page.locator('.catalog-filters input,.shop-card button,#notificationsBtn,.nav-item');
   assert.ok(await controls.count()>=10);
   assert.deepEqual(await controls.evaluateAll(items=>items.filter(el=>el.offsetHeight<44||el.offsetWidth<44)
    .map(el=>el.id||el.textContent)),[]);
  }
  await checkSearchRotation(page);
+ await page.click('[data-view="home"]');
+ assert.deepEqual(await page.locator('.nav-item').allTextContents(),['Inicio','Buscar','Mis citas','Cuenta']);
+ assert.equal(await page.locator('#searchPanel').isVisible(),false);
+ await page.locator('#homePanel .searchbox').click();
+ await page.click('#savedOnly');
+ await page.getByText('Inicia sesión para ver tus favoritas.').waitFor();
+ await page.click('#allShops');
  await page.locator('#notificationsBtn').click();
  await page.getByText('Inicia sesión para consultar tus avisos.').waitFor();
  assert.ok(await page.isDisabled('#pushEnable'));
@@ -82,7 +90,12 @@ try {
  const closeProfile=profile.getByRole('button',{name:'Cerrar',exact:true});
  assert.ok(await closeProfile.evaluate(button=>button===document.activeElement));
  await page.locator('#shopProfileContent').getByText('Degradado · $7.00 · 40 min').waitFor();
+ await page.getByRole('button',{name:'Profesionales'}).click();
  await page.locator('#shopProfileContent').getByText('Barbero prueba').waitFor();
+ await profile.getByRole('button',{name:'Reseñas'}).click();
+ await profile.getByText('Opiniones verificadas').waitFor();
+ await profile.getByRole('button',{name:'Información'}).click();
+ await profile.getByText('Ver fotografías').waitFor();
  const previousViewport=page.viewportSize();
  for(const [width,height,size,name] of [
    [390,844,26,'Black Barber Studio (DEMO)'],
@@ -335,6 +348,7 @@ try {
  }),{permission:'denied',requests:1,subscriptions:0,writes:0});
  await assertNoPush();
  await page.locator('#notificationsClose').click();
+ await page.click('[data-view="home"]');
  await page.locator('[data-view="favorites"]').click();
  await page.getByText('Todavía no tienes favoritas.').waitFor();
  await page.locator('#messageClose').click();
@@ -418,6 +432,7 @@ try {
  assert.ok(await booking.getByRole('button',{name:'Confirmar reserva',exact:true}).isVisible());
  assert.equal(await booking.locator('#slotStatus[role="status"]').count(),1);
  const bookingDate=page.locator('#dateInput');
+ assert.equal(await page.locator("#dateInputChoices button").count(),7);
  assert.match(await bookingDate.inputValue(),/^\d{4}-\d{2}-\d{2}$/);
  assert.equal(await bookingDate.getAttribute('min'),await bookingDate.inputValue());
  // A reset to today's default must not pass the date preservation check.
@@ -429,6 +444,8 @@ try {
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  await page.locator('#timeSelect').selectOption({index:1});
  // A modal makes the page-wide connection banner inaccessible to screen readers.
+ assert.equal(await page.locator("#timeSelectChoices [aria-pressed=true]").count(),1);
+ assert.ok(await page.isVisible("#bookingSummary"));
  const slotNotice=booking.locator('#slotStatus[role="status"]');
  const submitSlot=booking.getByRole('button',{name:'Confirmar reserva',exact:true});
  const selection=()=>booking.locator('#serviceSelect,#barberSelect,#dateInput').evaluateAll(fields=>fields.map(f=>f.value));
@@ -527,6 +544,12 @@ try {
  await assertNoPush();
  await page.locator('#messageClose').click();
  await page.locator('[data-view="bookings"]').click();
+ assert.doesNotMatch(await page.locator('main').innerText(),/Próxima cita|No tienes citas próximas|Reservar ahora/i);
+ await page.getByText('Ver detalles',{exact:true}).click();
+ await page.locator('.booking-card').getByText(/Pago en barbería/).waitFor();
+ await page.getByRole('button',{name:'Historial'}).click();
+ await page.getByText('Todavía no tienes historial.').waitFor();
+ await page.getByRole('button',{name:'Próximas'}).click();
  const cancelAppointment=page.getByRole('button',{name:'Cancelar cita'});
  await cancelAppointment.waitFor();
  await checkSlowCancellation(page,cancelAppointment);
@@ -585,6 +608,8 @@ try {
  await cancelAppointment.waitFor();
  page.once('dialog',d=>d.accept());
  await page.getByRole('button',{name:'Cancelar cita'}).click();
+ await page.getByText('Cancelada',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Historial'}).click();
  await page.getByText('Cancelada',{exact:true}).waitFor();
  await page.locator('#messageClose').click();
  await assertNoPush();
@@ -671,6 +696,7 @@ try {
  await page.locator('#accountDialog[open]').waitFor();
  assert.equal(await page.locator('#messageDialog[open]').count(),0);
  await page.locator('#accountClose').click();
+ await page.click('[data-view="home"]');
  await page.locator('[data-view="favorites"]').click();
  await page.locator('#accountDialog[open]').waitFor();
  assert.equal(await page.locator('#messageDialog[open]').count(),0);

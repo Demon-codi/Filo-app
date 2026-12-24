@@ -1,6 +1,55 @@
 import assert from 'node:assert/strict';
+async function checkPaymentQuote(page){
+ const lookup=page.locator('#paymentLookup summary');
+ await page.evaluate(()=>{
+  const from=authClient.from;
+  window.restoreRates=()=>{authClient.from=from;};
+  window.rateDays=[];
+  authClient.from=function(table){
+   if(table!=='exchange_rates')return from.call(this,table);
+   return {select(){return this;},eq(key,day){
+    if(key!=='value_date')throw Error(key);
+    window.rateDays.push(day);
+    return {maybeSingle(){
+     const data={value_date:day,ves_per_usd:20,source_url:'https://bcv.today/api/v1/rate.json'};
+     if(day==='2020-01-01')return new Promise(resolve=>{window.finishRate=()=>resolve({data});});
+     if(day==='2020-01-02')data.value_date='2020-01-01';
+     if(day==='2020-01-03')return {error:true};
+     if(day==='2020-01-04')data.ves_per_usd=-1;
+     return {data};
+    }};
+   }};
+  };
+ });
+ try{
+  await lookup.click();
+  const quote=page.locator('#paymentQuote');
+  await quote.filter({hasText:/BCV.today .*secundaria.*100,00/}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.rateDays[0]===todayVE()),true);
+  const choose=day=>page.fill('#paymentDay',day);
+  await choose('2099-01-01');
+  assert.match(await quote.textContent(),/anterior/);
+  assert.equal(await page.evaluate(()=>window.rateDays.length),1);
+  await choose('2020-01-01');
+  await choose('2020-01-02');
+  await page.evaluate(()=>window.finishRate());
+  assert.match(await quote.textContent(),/Sin tasa/);
+  await choose('2020-01-03');
+  assert.match(await quote.textContent(),/No se pudo/);
+  await choose('2020-01-04');
+  assert.match(await quote.textContent(),/Sin tasa/);
+  await choose('2020-01-01');
+  await lookup.click();
+  await page.evaluate(()=>window.finishRate());
+  await page.waitForFunction(()=>!document.querySelector('#paymentQuote').textContent);
+  assert.equal(await page.inputValue('#renewAmount'),'100');
+  assert.equal(await page.inputValue('#renewReference'),'0000123456');
+ }finally{await page.evaluate(()=>window.restoreRates());}
+}
+
 
 export async function checkAdminOperations(page){
+  await checkPaymentQuote(page);
   const rate=page.locator('#rateForm button');
   const renewal=page.locator('#renewalForm button');
   const status=page.locator('#rateStatus');

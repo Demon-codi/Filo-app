@@ -30,19 +30,20 @@ export async function checkCatalogFirst(page){
     await page.evaluate(()=>loadCatalog(true));
     await details.focus();
     await page.evaluate(()=>window.favoriteReads[0]({data:[{barbershop_id:'test'}]}));
-    await favorite.filter({hasText:'Guardada'}).waitFor();
+    await page.locator('#shopList .heart[aria-pressed=true]:enabled').waitFor();
     assert.ok(await favorite.isEnabled());
     assert.ok(await details.evaluate(node=>node===document.activeElement));
+    assert.equal(await page.locator('.favorites-row [data-profile-id]').count(),1);
     await refresh(2);
     await refresh(3);
     await page.evaluate(()=>window.favoriteReads[2]({error:{message:'offline'}}));
-    await favorite.filter({hasText:'Guardar'}).waitFor();
+    await page.locator('#shopList .heart[aria-pressed=false]:enabled').waitFor();
     await page.evaluate(async()=>{
       window.favoriteReads[1]({data:[{barbershop_id:'test'}]});
       await new Promise(resolve=>setTimeout(resolve,0));
       await loadCatalog(true);
     });
-    assert.equal(await favorite.innerText(),'♡ Guardar');
+    assert.equal(await favorite.getAttribute('aria-pressed'),'false');
     assert.ok(await favorite.isEnabled());
     assert.equal(await page.evaluate(()=>window.favoriteReads.length),3);
   }finally{
