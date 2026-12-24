@@ -7,11 +7,52 @@ let deferredInstall=null;
 function showMessage(title,body){$("#messageTitle").textContent=title;$("#messageBody").style.whiteSpace="";$("#messageBody").textContent=body;$("#messageDialog").showModal();}
 let catalogSearchRevision=0,catalogSnapshot=null,catalogLoading=false;
 const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+let savedOnly=false;
+function shopLogo(el,shop){
+ el.textContent=shop.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase();
+ if(!authClient?.storage)return;
+ const img=new Image();
+ img.alt="";img.loading="lazy";img.decoding="async";
+ img.onload=()=>el.replaceChildren(img);
+ img.onerror=()=>img.remove();
+ img.src=authClient.storage.from("filo-shop-images").getPublicUrl(shop.id+"/logo.jpg").data.publicUrl;
+ el.append(img);
+}
 function paintFavorite(button,snapshot){
+ const saved=snapshot.saved.has(button.dataset.favoriteId);
  button.disabled=snapshot.pending;
- button.textContent=snapshot.pending?"♡ …":snapshot.saved.has(button.dataset.favoriteId)?"♥ Guardada":"♡ Guardar";
- if(snapshot.pending)button.setAttribute("aria-label","Consultando favoritas");
- else button.removeAttribute("aria-label");
+ button.setAttribute("aria-pressed",String(saved));
+ button.setAttribute("aria-label",snapshot.pending?"Consultando favoritas":saved?"Quitar de favoritas":"Guardar en favoritas");
+ button.replaceChildren($("#heartIcon").content.cloneNode(true));
+}
+function showFavorites(snapshot){
+ const add=$("#addFavorite");
+ for(const child of document.querySelectorAll(".favorites-row [data-profile-id]"))child.remove();
+ for(const shop of snapshot?.data||[]){
+  if(!snapshot.saved.has(shop.id))continue;
+  const button=document.createElement("button"),logo=document.createElement("span");
+  button.className="favorite-card";logo.className="round-logo";
+  button.dataset.profileId=shop.id;
+  shopLogo(logo,shop);
+  button.append(logo,shop.name);
+  button.onclick=()=>openShopProfile(shop,button);
+  add.before(button);
+ }
+ filterCards();
+}
+function filterCards(){
+ $("#savedOnly").setAttribute("aria-pressed",String(savedOnly));
+ $("#allShops").setAttribute("aria-pressed",String(!savedOnly));
+ const cards=document.querySelectorAll("#shopList .place");
+ if(!cards.length)return;
+ let count=0;
+ for(const card of cards){
+  card.hidden=savedOnly&&!catalogSnapshot?.saved.has(card.querySelector(".heart").dataset.favoriteId);
+  if(!card.hidden)count++;
+ }
+ $("#shopCount").textContent=savedOnly&&!count?(catalogSnapshot?.pending?"Consultando favoritas…":
+  catalogSnapshot?.failed?"No se pudieron consultar tus favoritas.":sessionUserId?"Sin favoritas para esta búsqueda.":"Inicia sesión para ver tus favoritas."):
+  count+(count===1?" lugar":" lugares");
 }
 async function updateCatalogFavorites(snapshot){
  // Optional private data must never hold up the public directory. A filter
@@ -22,11 +63,13 @@ async function updateCatalogFavorites(snapshot){
   if(catalogSnapshot!==snapshot||error||!id||id!==sessionUserId)return;
   const result=await bookingRequest(authClient.from("shop_favorites").select("barbershop_id").eq("user_id",id));
   if(catalogSnapshot!==snapshot||sessionUserId!==id||result.error)return;
+  snapshot.failed=false;
   for(const item of result.data)snapshot.saved.add(item.barbershop_id);
  }catch{/* The favorite action verifies the current state before writing. */}
  finally{
   if(catalogSnapshot===snapshot){
    snapshot.pending=false;
+   showFavorites(snapshot);
    for(const button of document.querySelectorAll("#shopList [data-favorite-id]"))paintFavorite(button,snapshot);
   }
  }
@@ -46,7 +89,8 @@ async function loadCatalog(localOnly=false){
  catalogLoading=true;
  const result=await bookingRequest(authClient.from("barbershops").select("id,name,address,description,city,services(name,active)").eq("active",true).order("name"));
  if(revision!==catalogSearchRevision)return;if(result.error)throw result.error;data=result.data;
- catalogSnapshot={data,saved:new Set(),pending:true,at:Date.now()};
+ catalogSnapshot={data,saved:new Set(),pending:!!data.length,failed:!!sessionUserId,at:Date.now()};
+ showFavorites(catalogSnapshot);
  if(data.length)updateCatalogFavorites(catalogSnapshot);
  }
  const terms=normalizeSearch($("#shopSearch")?.value).split(/\s+/).filter(Boolean);const service=normalizeSearch($("#serviceSearch")?.value);const matches=data.filter(shop=>{const names=(shop.services||[]).filter(x=>x.active).map(x=>normalizeSearch(x.name));const hay=normalizeSearch([shop.name,shop.address,shop.city,shop.description,...names].join(" "));return terms.every(t=>hay.includes(t))&&(!service||names.some(n=>n.includes(service)));});
@@ -54,13 +98,22 @@ async function loadCatalog(localOnly=false){
  list.replaceChildren();$("#shopCount").textContent=matches.length+(matches.length===1?" lugar":" lugares");
  if(!matches.length){list.textContent=data.length?"No encontramos barberías con esos filtros.":"Todavía no hay barberías disponibles.";return;}
  for(const shop of matches){
- const card=document.createElement("article");card.className="shop-card";
- const content=document.createElement("div");content.className="shop-content";
- for(const [tag,cls,value] of [["h3","shop-title",shop.name],["p","shop-meta",shop.address],["p","muted",shop.description]]){
- const el=document.createElement(tag);el.className=cls;el.textContent=value||"";content.append(el);}
- const btn=document.createElement("button");btn.className="primary-button";btn.textContent="Reservar";btn.onclick=()=>startBooking(shop);
- const details=document.createElement("button");details.type="button";details.textContent="Ver perfil";details.dataset.profileId=shop.id;details.onclick=()=>openShopProfile(shop,details);if($("#shopProfileDialog"))content.append(details);const favorite=document.createElement("button");favorite.type="button";favorite.dataset.favoriteId=shop.id;paintFavorite(favorite,catalogSnapshot);favorite.onclick=()=>toggleFavorite(shop.id,favorite);content.append(favorite);content.append(btn);card.append(content);list.append(card);
+ const card=$("#shopTemplate").content.firstElementChild.cloneNode(true);
+ card.classList.add("shop-card");
+ shopLogo(card.querySelector(".box-logo"),shop);
+ const details=card.querySelector(".shop-open"),favorite=card.querySelector(".heart");
+ details.querySelector("strong").textContent=shop.name;
+ details.querySelector(".shop-copy span").textContent=shop.address||shop.city||"Ubicación no indicada";
+ details.setAttribute("aria-label","Ver perfil de "+shop.name);
+ details.dataset.profileId=shop.id;
+ details.onclick=()=>openShopProfile(shop,details);
+ favorite.dataset.favoriteId=shop.id;
+ paintFavorite(favorite,catalogSnapshot);
+ favorite.onclick=()=>toggleFavorite(shop.id,favorite);
+ card.querySelector(".primary-button").onclick=()=>startBooking(shop);
+ list.append(card);
  }
+ filterCards();
  if(focusedProfile)focusShopProfile(focusedProfile);
  }catch{if(revision!==catalogSearchRevision)return;list.textContent="No se pudo cargar el catálogo. Intenta nuevamente.";$("#shopCount").textContent="—";const retry=document.createElement("button");retry.textContent="Reintentar";retry.onclick=()=>authClient?loadCatalog():location.reload();list.append(retry);}
  finally{if(revision===catalogSearchRevision)catalogLoading=false;}
@@ -70,12 +123,39 @@ $("#bookingClose").onclick=()=>$("#bookingDialog").close();
 
 $("#messageClose").onclick=()=>$("#messageDialog").close();
 $("#messageOk").onclick=()=>$("#messageDialog").close();
-document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{
- if(b.dataset.view==="home"){window.scrollTo({top:0,behavior:"smooth"});return;}
- if(b.dataset.view==="favorites")loadFavorites();
- else if(b.dataset.view==="bookings")loadBookings();
+function markView(view){
+ for(const b of document.querySelectorAll(".nav-item"))b.setAttribute("aria-current",b.dataset.view===view?"page":"false");
+}
+function directory(search){
+ $("#homePanel").hidden=search;
+ $("#searchPanel").hidden=!search;
+ markView(search?"search":"home");
+ if(!search){
+  clearTimeout(searchTimer);
+  $("#shopSearch").value=$("#serviceSearch").value="";
+  savedOnly=false;
+  loadCatalog(true);
+ }
+ window.scrollTo(0,0);
+ if(search)$("#shopSearch").focus();
+}
+markView("home");
+$(".brand").onclick=e=>{e.preventDefault();directory(false);};
+for(const b of document.querySelectorAll("[data-search]"))b.onclick=()=>directory(true);
+$("#savedOnly").onclick=()=>{savedOnly=true;filterCards();};
+$("#allShops").onclick=()=>{savedOnly=false;filterCards();};
+$('[data-view="favorites"]').onclick=loadFavorites;
+$("#accountNotices").onclick=()=>$("#notificationsBtn").click();
+for(const b of document.querySelectorAll(".nav-item"))b.onclick=()=>{
+ const view=b.dataset.view;
+ if(view==="home"||view==="search")return directory(view==="search");
+ markView(view);
+ if(view==="bookings")loadBookings();
  else openAccount();
-}));
+};
+for(const dialog of [$("#messageDialog"),$("#accountDialog")])dialog.addEventListener("close",()=>{
+ if(!$("#accountDialog").open&&!$("#messageDialog").open)markView($("#homePanel").hidden?"search":"home");
+});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
 $("#installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").hidden=true});
 // Ask only the worker controlling this page. Other versions may be installing.
@@ -171,6 +251,19 @@ $("#authEmail").addEventListener("input",clearResetFeedback);
 function hideRoleActions(){
  for(const button of [$("#businessBtn"),$("#adminBtn"),$("#adminMfaSetup"),$("#applyShopBtn")])button.hidden=true;
 }
+function customerName(user){
+ const meta=user?.user_metadata;
+ return [meta?.full_name,meta?.name,meta?.given_name].find(v=>typeof v==="string"&&v.trim())?.trim()||"";
+}
+function showIdentity(user){
+ const card=$("#customerIdentity"),name=customerName(user);
+ card.hidden=!user;
+ $("#customerMenu").hidden=!user;
+ card.querySelector("strong").textContent=user?name||"Mi perfil":"";
+ card.querySelector("span").textContent=(name||user?.email||"").slice(0,1).toUpperCase();
+ $("#personalInfo").onclick=user?()=>showMessage("Datos personales",[name,user.email].filter(Boolean).join(" · ")):null;
+}
+showIdentity(null);
 async function accountRole(id){
  try{
   const {data,error}=await bookingRequest(authClient.from("profiles").select("role").eq("id",id).single());
@@ -182,6 +275,7 @@ async function accountState(user,pendingRole){
  const revision=++accountRevision;
  privacyButton.disabled=false;
  hideRoleActions();
+ showIdentity(user);
  $("#authForm").hidden=!!user;
  $("#logoutBtn").hidden=!user;
  $("#accountStatus").textContent=user?"Sesión iniciada: "+user.email:"Accede con tu correo electrónico.";
@@ -233,6 +327,7 @@ $("#accountClose").onclick=()=>$("#accountDialog").close();
 // Dismissal can come from the close button, Escape or the system back gesture.
 $("#accountDialog").addEventListener("close",()=>{
  clearResetFeedback();
+ if(!$("#accountDialog").open)showIdentity(null);
  $("#authForm").reset();
 });
 let recoveryRequest=null;
@@ -402,7 +497,7 @@ async function bookingOptions(shop){
  ]));
 }
 
-async function startBooking(shop){
+async function startBooking(shop,preferred={}){
  // Closing the dialog never cancels a POST. Reuse its locked selection while
  // waiting for the result, including a verification interrupted by dismissal.
  const previous=bookingAttempt;
@@ -451,8 +546,11 @@ async function startBooking(shop){
   description.textContent=base;
   options(services,s.data.map(x=>[x.id,servicePrice(x,null)]));
   options($("#barberSelect"),b.data.map(x=>[x.id,x.name]));
+  if(s.data.some(x=>x.id===preferred.service))services.value=preferred.service;
+  if(b.data.some(x=>x.id===preferred.barber))$("#barberSelect").value=preferred.barber;
   const caracasToday=todayVE();
   $("#dateInput").min=caracasToday;$("#dateInput").value=caracasToday;
+  bookingShortcuts(caracasToday);
   loading.close();
   $("#bookingDialog").showModal();
   // Slots and payment at the shop remain available even if the optional quote is slow.
@@ -480,17 +578,51 @@ async function startBooking(shop){
    if(!current()||!$("#messageDialog").open||!retry.isConnected||retry.disabled)return;
    retry.disabled=true;
    $("#messageDialog").close();
-   startBooking(shop);
+   startBooking(shop,preferred);
   };
   $("#messageBody").append(retry);
  }
 }
+// Native inputs remain authoritative. Shortcuts dispatch the same change events.
+function choices(field,items){
+ const out=$("#"+field.id+"Choices");
+ out.replaceChildren();
+ out.hidden=!items.length;
+ for(const [value,label] of items){
+  const button=document.createElement("button");
+  button.type="button";
+  button.textContent=label;
+  button.value=value;
+  button.setAttribute("aria-pressed",String(field.value===value));
+  button.onclick=()=>{
+   if(field.disabled||bookingAttempt||field.value===value)return;
+   field.value=value;
+   field.dispatchEvent(new Event("change",{bubbles:true}));
+  };
+  out.append(button);
+ }
+}
+function bookingShortcuts(day){
+ const barber=$("#barberSelect");
+ choices(barber,barber.options.length>1?Array.from(barber.options,x=>[x.value,x.text]):[]);
+ const format=new Intl.DateTimeFormat("es-VE",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"});
+ choices($("#dateInput"),Array.from({length:7},(_,i)=>{
+  const date=new Date(Date.parse(day)+i*86400000);
+  return [date.toISOString().slice(0,10),i?format.format(date):"Hoy"];
+ }));
+}
+$("#bookingForm").addEventListener("change",({target})=>{
+ const out=$("#"+target.id+"Choices");
+ if(out)for(const button of out.children)button.setAttribute("aria-pressed",String(button.value===target.value));
+});
 const retrySlots=$("#retrySlots"),slotStatus=$("#slotStatus");
 async function refreshSlots({announce=false}={}){
  if(bookingAttempt||!$("#bookingDialog").open)return;
  const req=++slotRequest,el=$("#timeSelect");
  retrySlots.hidden=true;
  slotStatus.textContent="";
+ $("#bookingSummary").hidden=true;
+ choices(el,[]);
  submitBooking.disabled=true;
  el.disabled=true;
  if(!navigator.onLine){
@@ -507,6 +639,7 @@ async function refreshSlots({announce=false}={}){
   if(error)throw error;
   options(el,[["",data.length?"Selecciona hora":"Sin horarios disponibles"],...data.map(x=>[x.slot,formatTime(x.slot)])]);
   el.disabled=!data.length;
+  choices(el,data.map(x=>[x.slot,formatTime(x.slot)]));
   if(!data.length)slotStatus.textContent="Sin horarios disponibles. Prueba otra fecha o barbero.";
   else if(announce)slotStatus.textContent="Horarios actualizados. Elige una hora para continuar.";
  }catch{
@@ -520,12 +653,19 @@ retrySlots.onclick=()=>{if(!retrySlots.hidden)refreshSlots({announce:true});};
 $("#timeSelect").addEventListener("change",event=>{
  submitBooking.disabled=!!bookingAttempt||event.target.disabled||!event.target.value||!navigator.onLine;
  if(!submitBooking.disabled)slotStatus.textContent="";
+ const summary=$("#bookingSummary");
+ summary.hidden=!event.target.value;
+ summary.textContent=["#serviceSelect","#barberSelect","#dateInput","#timeSelect"].map(id=>{
+  const field=$(id);
+  return field.selectedOptions?.[0]?.textContent||field.value.split("-").reverse().join("/");
+ }).join(" · ");
 });
 for(const id of ["#serviceSelect","#barberSelect","#dateInput"])$(id).addEventListener("change",()=>refreshSlots({announce:true}));
 const submitBooking=$("#bookingForm").querySelector("button[type=submit]"),verifyBooking=$("#verifyBooking");
 let bookingAttempt=null;
 function lockBooking(locked){
  for(const id of ["serviceSelect","barberSelect","dateInput","timeSelect"])$("#"+id).disabled=locked;
+ for(const button of document.querySelectorAll(".choices button"))button.disabled=locked;
  submitBooking.disabled=locked;
 }
 function resetBookingAttempt(){
@@ -649,7 +789,7 @@ function addCustomerCancellation(card,state,id,customer,revision){
  }
  function cancelled(){
   state.textContent="Cancelada";
-  state.style.color="#ffaaaa";
+  card.dataset.period="1";
   button.remove();
   report("Cancelación confirmada.");
   refreshUnread();
@@ -737,23 +877,59 @@ function appointmentTime(value){
  appointmentFormat??=new Intl.DateTimeFormat("es-VE",{timeZone:"America/Caracas",dateStyle:"medium",timeStyle:"short"});
  return appointmentFormat.format(date);
 }
+function tabs(container,labels,select){
+ const row=document.createElement("div");
+ row.className="chips";
+ for(const [index,label] of labels.entries()){
+  const button=document.createElement("button");
+  button.type="button";button.textContent=label;
+  button.onclick=()=>{
+   for(const item of row.children)item.setAttribute("aria-pressed",String(item===button));
+   select(index);
+  };
+  row.append(button);
+ }
+ container.prepend(row);
+ return row;
+}
 async function loadBookings(){
  const revision=++bookingsRevision;
  return customerList("Mis citas",id=>authClient.from("bookings")
-  .select("id,barbershop_id,appointment_at,status,price,currency,barbershops(name),services(name),barbers(name)")
+  .select("id,barbershop_id,appointment_at,status,price,currency,barbershops(name,address),services(name),barbers(name)")
   .eq("customer_id",id).order("appointment_at",{ascending:false}).limit(100),(data,id,out)=>{
  out.style.whiteSpace="normal";
- if(!data.length){out.textContent="Todavía no tienes citas.";return;}
- for(const x of data){const card=document.createElement("span");card.style.cssText="display:grid;gap:8px;border:1px solid #393939;border-radius:12px;padding:14px;margin:0 0 12px;background:#1c1c1c";
- const title=document.createElement("strong");title.style.color="#f5f5f2";title.textContent=x.barbershops?.name||"Barbería";
- const state=document.createElement("strong");state.style.color=x.status==="confirmed"?"#d7ff45":x.status==="cancelled"?"#ffaaaa":"#ddd";state.textContent=({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status);
+ const empty=document.createElement("p");
+ out.append(empty);
+ const switcher=tabs(out,["Próximas","Historial"],index=>{
+  let count=0;
+  for(const row of out.querySelectorAll(".booking-card")){
+   row.hidden=row.dataset.period!==String(index);
+   if(!row.hidden)count++;
+  }
+  empty.textContent=count?"":!data.length?"Todavía no tienes citas.":index?"Todavía no tienes historial.":"No tienes citas próximas.";
+ });
+ const upcoming=x=>["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date();
+ const future=data.filter(upcoming).reverse();
+ const upcomingSet=new Set(future);
+ for(const x of [...future,...data.filter(x=>!upcomingSet.has(x))]){
+ const card=document.createElement("article");card.className="booking-card";
+ card.dataset.period=upcomingSet.has(x)?"0":"1";
+ const title=document.createElement("strong");title.textContent=x.barbershops?.name||"Barbería";
+ const state=document.createElement("strong");state.className="status-tag";state.textContent=({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"}[x.status]||x.status);
  const info=document.createElement("span");info.textContent=[x.services?.name,x.barbers?.name].filter(Boolean).join(" · ");
  const date=document.createElement("span");date.textContent=appointmentTime(x.appointment_at)+" (Venezuela)";
  const price=document.createElement("strong");price.textContent="USD "+Number(x.price).toFixed(2)+" · Pago en barbería";
- card.append(title,state,info,date,price);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){
+ const more=document.createElement("details"),summary=document.createElement("summary");
+ summary.textContent="Ver detalles";
+ more.append(summary,price);
+ if(x.barbershops?.address){
+  const address=document.createElement("p");address.textContent=x.barbershops.address;more.append(address);
+ }
+ card.append(title,state,info,date,more);if(["pending","confirmed"].includes(x.status)&&new Date(x.appointment_at)>new Date()){
   addCustomerCancellation(card,state,x.id,id,revision);
  }
  if(x.status==="completed"){const rate=document.createElement("button");rate.type="button";rate.textContent="Valorar servicio";rate.onclick=()=>{if(revision===bookingsRevision)openReview(x);};card.append(rate);}out.append(card);}
+ switcher.children[future.length||!data.length?0:1].click();
  },"No se pudieron consultar tus citas.");
 }
 
@@ -1198,6 +1374,54 @@ function clearAdminOperations(){
 }
 // A subscription change belongs to the confirmed shop, panel and session.
 // A delayed callback must not submit or update a different administrator's view.
+// Read-only comparison. Never substitute the latest rate for a missing payment date.
+const paymentLookup=$("#paymentLookup"),paymentDay=$("#paymentDay"),paymentQuote=$("#paymentQuote");
+let paymentRevision=0;
+function clearPaymentQuote(){
+ paymentRevision++;
+ paymentQuote.textContent="";
+ paymentDay.value="";
+}
+$("#renewalForm").addEventListener("reset",()=>{
+ paymentLookup.open=false;
+ clearPaymentQuote();
+});
+paymentLookup.ontoggle=()=>{
+ if(!paymentLookup.open)return clearPaymentQuote();
+ paymentDay.value=todayVE();
+ lookupPaymentRate();
+};
+paymentDay.oninput=lookupPaymentRate;
+async function lookupPaymentRate(){
+ const request=++paymentRevision,day=paymentDay.value,session=sessionRevision;
+ const current=()=>request===paymentRevision&&session===sessionRevision&&paymentLookup.open&&
+  $("#adminDialog").open&&day===paymentDay.value;
+ if(!current())return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>todayVE()){
+  paymentQuote.textContent="Elige hoy o una fecha anterior.";
+  return;
+ }
+ paymentQuote.textContent="Consultando la tasa…";
+ try{
+  const {data,error}=await bookingRequest(authClient.from("exchange_rates")
+   .select("value_date,ves_per_usd,source_url").eq("value_date",day).maybeSingle(),8000);
+  if(!current())return;
+  if(error)throw error;
+  const rate=Number(data?.ves_per_usd);
+  if(data?.value_date!==day||!Number.isFinite(rate)||rate<=0){
+   paymentQuote.textContent="Sin tasa para esa fecha. Consulta el valor vigente en el BCV.";
+   return;
+  }
+  const host=URL.canParse(data.source_url)?new URL(data.source_url).hostname:"";
+  const source=host==="bcv.today"?"BCV.today (fuente secundaria)":
+   host==="www.bcv.org.ve"?"Registro con referencia al BCV":"Fuente sin identificar";
+  const total=(5*rate).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  paymentQuote.textContent=source+" · Bs. "+rate.toLocaleString("es-VE",{maximumFractionDigits:8})+
+   " por dólar. US$5 ≈ Bs. "+total+". Confirma la tasa oficial antes de registrar el pago.";
+ }catch{
+  if(current())paymentQuote.textContent="No se pudo consultar la tasa. Compruébala en el BCV.";
+ }
+}
 async function submitShopOperation(event){
  event.preventDefault();
  const form=event.currentTarget,renewal=form.id==="renewalForm";
@@ -1319,7 +1543,7 @@ async function loadNotifications(){
  if(!result||result.error||!Array.isArray(result.data))throw Error();
  const {data}=result;
  status.textContent=data.length?"Últimos avisos":"No tienes notificaciones.";
- for(const n of data){const card=document.createElement("article");card.style.cssText="display:grid;gap:8px;padding:14px;margin-bottom:10px;border:1px solid "+(n.read_at?"#333":"#d7ff45")+";border-radius:12px;background:#1c1c1c";
+ for(const n of data){const card=document.createElement("article");card.className="booking-card";
  const title=document.createElement("strong");title.textContent=({new_booking:"Nueva reserva confirmada",confirmed:"Reserva confirmada",cancelled:"Reserva cancelada",completed:"Servicio completado",appointment_reminder:"Recordatorio de cita",subscription_reminder:"Tu suscripción vence pronto"}[n.kind]||"Aviso");card.append(title);
  if(n.bookings){const detail=document.createElement("span");detail.textContent=[n.bookings.barbershops?.name,n.bookings.services?.name,n.bookings.barbers?.name].filter(Boolean).join(" · ");const date=document.createElement("span");date.textContent="Cita: "+appointmentTime(n.bookings.appointment_at)+" (Venezuela)";card.append(detail,date);}
  const received=document.createElement("small");received.className="muted";received.textContent=(n.read_at?"Leído":"Nuevo")+" · "+appointmentTime(n.created_at);card.append(received);
@@ -1355,8 +1579,13 @@ notificationsDialog.addEventListener("close",()=>{
 });
 $("#notificationsRefresh").onclick=loadNotifications;
 
+function bell(count=0){
+ $("#notificationsBtn").replaceChildren($("#bellIcon").content.cloneNode(true));
+ $("#notificationsBtn").classList.toggle("unread",count>0);
+}
+bell();
 let unreadRevision=0;
-async function refreshUnread(){const rev=++unreadRevision,btn=$("#notificationsBtn");try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==unreadRevision)return;if(ue||!u.user){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");return;}const {count,error}=await authClient.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",u.user.id).is("read_at",null);if(rev!==unreadRevision)return;if(error)throw error;btn.textContent="🔔"+(count?" "+(count>99?"99+":count):"");btn.setAttribute("aria-label","Notificaciones: "+count+" sin leer");}catch{if(rev===unreadRevision){btn.textContent="🔔";btn.setAttribute("aria-label","Notificaciones");}}}
+async function refreshUnread(){const rev=++unreadRevision,btn=$("#notificationsBtn");try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==unreadRevision)return;if(ue||!u.user){bell();btn.setAttribute("aria-label","Notificaciones");return;}const {count,error}=await authClient.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",u.user.id).is("read_at",null);if(rev!==unreadRevision)return;if(error)throw error;bell(count);btn.setAttribute("aria-label","Notificaciones: "+count+" sin leer");}catch{if(rev===unreadRevision){bell();btn.setAttribute("aria-label","Notificaciones");}}}
 if(authClient){authClient.auth.onAuthStateChange(()=>{setTimeout(refreshUnread,0);});setInterval(()=>{if(navigator.onLine&&!document.hidden)refreshUnread();},60000);document.addEventListener("visibilitychange",()=>{if(navigator.onLine&&!document.hidden)refreshUnread();});}
 
 $("#rateForm").onsubmit=async event=>{
@@ -1626,16 +1855,49 @@ async function openShopProfile(shop,opener){
  };
  $("#shopProfileTitle").textContent=shop.name;out.replaceChildren();status.textContent="Cargando…";book.disabled=true;dialog.showModal();
  book.onclick=()=>{dialog.close();startBooking(shop);};
- const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;out.append(el);};
+ const sections=["Servicios","Profesionales","Reseñas","Información"];
+ const panels=sections.map(()=>document.createElement("section"));
+ const [menu,team,reviews,info]=panels;
+ const switcher=tabs(out,sections,index=>panels.forEach((el,i)=>el.hidden=i!==index));
+ out.append(...panels);
+ switcher.firstChild.click();
+ const add=(parent,tag,value)=>{
+  const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;
+ };
+ const reserve=(parent,label,preferred)=>{
+  const button=add(parent,"button",label);
+  button.type="button";button.className="choose";
+  button.onclick=()=>{dialog.close();startBooking(shop,preferred);};
+ };
  try{
- const [services,barbers]=await Promise.all([authClient.from("services").select("name,price,duration_minutes").eq("barbershop_id",shop.id).eq("active",true).order("name"),authClient.from("barbers").select("id,name,barber_hours(weekday,opens,closes)").eq("barbershop_id",shop.id).eq("active",true).order("name")]);
+ const [services,barbers]=await Promise.all([authClient.from("services").select("id,name,price,duration_minutes").eq("barbershop_id",shop.id).eq("active",true).order("name"),authClient.from("barbers").select("id,name,barber_hours(weekday,opens,closes)").eq("barbershop_id",shop.id).eq("active",true).order("name")]);
  if(rev!==shopProfileRevision||!dialog.open)return;if(services.error||barbers.error)throw Error();
- const gallery=document.createElement("section");const galleryButton=document.createElement("button");galleryButton.type="button";galleryButton.textContent="Ver fotografías";gallery.append(galleryButton);out.append(gallery);
+ const gallery=document.createElement("section");const galleryButton=document.createElement("button");galleryButton.type="button";galleryButton.textContent="Ver fotografías";gallery.append(galleryButton);info.append(gallery);
  galleryButton.onclick=()=>{galleryButton.remove();let remaining=5,loaded=0;const notice=document.createElement("p");notice.textContent="Cargando fotografías…";gallery.append(notice);for(const slot of ["logo","photo1","photo2","photo3","photo4"]){const img=document.createElement("img");img.alt=slot==="logo"?"Logotipo de "+shop.name:"Fotografía de "+shop.name;img.decoding="async";img.style.cssText="width:100%;max-height:240px;object-fit:contain;border-radius:12px;display:none";const done=()=>{if(--remaining===0)notice.textContent=loaded?"":"No hay fotografías disponibles.";};img.onload=()=>{loaded++;img.style.display="block";done();};img.onerror=()=>{img.remove();done();};gallery.append(img);img.src=authClient.storage.from("filo-shop-images").getPublicUrl(shop.id+"/"+slot+".jpg").data.publicUrl;}};
- add("p",shop.address||"Dirección no indicada");if(shop.description)add("p",shop.description);
- add("h3","Servicios y precios de referencia");for(const x of services.data)add("p",x.name+" · $"+Number(x.price).toFixed(2)+" · "+x.duration_minutes+" min");if(!services.data.length)add("p","Sin servicios disponibles.");
- add("h3","Barberos y horarios habituales");for(const x of barbers.data){add("h4",x.name);const hours=(x.barber_hours||[]).sort((a,b)=>a.weekday-b.weekday||a.opens.localeCompare(b.opens));for(const h of hours)add("p",weekdays[h.weekday]+" · "+h.opens.slice(0,5)+" – "+h.closes.slice(0,5));if(!hours.length)add("p","Horario no publicado.");}if(!barbers.data.length)add("p","Sin barberos disponibles.");
- const reviewArea=document.createElement("section");out.append(reviewArea);loadShopReviews(shop.id,reviewArea);
+ const cover=document.createElement("div");
+ cover.className="cover";shopLogo(cover,shop);
+ out.prepend(cover);
+ const address=document.createElement("p");address.textContent=shop.address||shop.city||"Dirección no indicada";
+ cover.after(address);
+ if(shop.description)add(info,"p",shop.description);
+ add(menu,"h3","Servicios y precios de referencia");
+ for(const x of services.data){
+  const row=add(menu,"div","");row.className="service-row";
+  add(row,"span",x.name+" · $"+Number(x.price).toFixed(2)+" · "+x.duration_minutes+" min");
+  if(barbers.data.length)reserve(row,"Elegir",{service:x.id});
+ }
+ if(!services.data.length)add(menu,"p","Sin servicios disponibles.");
+ add(team,"h3","Barberos y horarios habituales");
+ for(const x of barbers.data){
+  const row=add(team,"div","");row.className="service-row";
+  add(row,"strong",x.name);
+  if(services.data.length)reserve(row,"Elegir",{barber:x.id});
+  const hours=(x.barber_hours||[]).sort((a,b)=>a.weekday-b.weekday||a.opens.localeCompare(b.opens));
+  for(const h of hours)add(team,"p",weekdays[h.weekday]+" · "+h.opens.slice(0,5)+" – "+h.closes.slice(0,5));
+  if(!hours.length)add(team,"p","Horario no publicado.");
+ }
+ if(!barbers.data.length)add(team,"p","Sin barberos disponibles.");
+ loadShopReviews(shop.id,reviews);
  status.textContent="Horarios habituales, sujetos a disponibilidad. Pago directamente en la barbería.";book.disabled=!services.data.length||!barbers.data.length;
  }catch{if(rev===shopProfileRevision)status.textContent="No se pudo cargar el perfil. Intenta nuevamente.";}
 }
@@ -1677,14 +1939,18 @@ async function toggleFavorite(shop,button){
    const {error}=await table().delete().eq("user_id",user).eq("barbershop_id",shop);
    if(!current())return;
    if(error)throw error;
-   button.textContent="♡ Guardar";
    catalogSnapshot?.saved.delete(shop);
   }else{
    const {error}=await table().insert({barbershop_id:shop});
    if(!current())return;
    if(error&&error.code!=="23505")throw error;
-   button.textContent="♥ Guardada";
    catalogSnapshot?.saved.add(shop);
+  }
+  if(catalogSnapshot){
+   for(const control of document.querySelectorAll("#shopList .heart")){
+    if(control.dataset.favoriteId===shop)paintFavorite(control,catalogSnapshot);
+   }
+   showFavorites(catalogSnapshot);
   }
  }catch{if(current())alert("No se pudo actualizar el favorito.");}
  finally{button.disabled=false;}
@@ -1725,7 +1991,10 @@ window.addEventListener("offline",connectionChanged);
 window.addEventListener("online",connectionChanged);
 updateConnectionNotice();
 
-const privacyButton=document.createElement("button");privacyButton.type="button";privacyButton.textContent="Privacidad y eliminación de cuenta";$("#logoutBtn").before(privacyButton);
+const privacyButton=$("#privacyAction");
+privacyButton.setAttribute("aria-label","Privacidad y eliminación de cuenta");
+$("#accountSaved").onclick=loadFavorites;
+$("#accountHelp").onclick=()=>showMessage("Ayuda","En Buscar, elige una barbería y consulta sus servicios. Selecciona profesional, fecha y hora. Confirma la reserva y paga en la barbería. Para revisar o cancelar una reserva, abre Mis citas. Para consultas de privacidad y reclamos, escribe a filoappoficial@gmail.com.");
 privacyButton.onclick=async()=>{
  const current=accountPanelCheck(),user=sessionUserId;
  if(privacyButton.disabled||!current())return;
@@ -1875,6 +2144,7 @@ function clearSessionView(){
  queueRequest++;notificationRevision++;adminRequest++;applicationsRevision++;
  $("#applyShopForm").querySelector("button").disabled=false;
  catalogSearchRevision++;catalogSnapshot=null;catalogLoading=false;slotRequest++;selectedShop=null;resetBookingAttempt();
+ showFavorites(null);
  clearTimeout(searchTimer);
  clearBusinessPanel();
  clearAdminOperations();
@@ -1889,7 +2159,7 @@ function clearSessionView(){
  $("#agendaStatus").value="all";
  $("#agendaDay").value="";
  $("#reviewTitle").textContent="Valorar servicio";
- $("#notificationsBtn").textContent="🔔";
+ bell();
  $("#notificationsBtn").setAttribute("aria-label","Notificaciones");
  accountState(null);
  // Keep Supabase calls outside the auth event callback.
@@ -1898,8 +2168,12 @@ function clearSessionView(){
 let sessionUserId=null;
 if(authClient)authClient.auth.onAuthStateChange((event,session)=>{
  const next=session?.user?.id;
+ const firstSignIn=!sessionUserId&&next&&event==="SIGNED_IN";
  const changed=event==="SIGNED_OUT"||(sessionUserId&&next&&sessionUserId!==next);
  sessionUserId=next;
  if(changed)clearSessionView();
+ const name=customerName(session?.user);
+ $("#greeting").textContent=next&&name?"Hola, "+name.trim().split(/\s+/)[0]:"Hola";
+ if(firstSignIn&&catalogSnapshot)setTimeout(()=>loadCatalog(),0);
  if(event==="PASSWORD_RECOVERY"&&next)beginRecovery(next);
 });
