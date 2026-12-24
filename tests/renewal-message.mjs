@@ -4,26 +4,33 @@ export async function checkRenewalMessage(page){
  const section=page.locator('#subscriptionDetails');
  const toggle=section.getByText('Preparar renovación',{exact:true});
  await page.evaluate(()=>{
-  const rpc=authClient.rpc;
+  const from=authClient.from;
   const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');
   window.copiedDraft=null;
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
    writeText:async text=>{window.copiedDraft=text;}
   }});
   window.rateDay=todayVE();
-  authClient.rpc=function(name,...args){
-   if(name!=='filo_current_rate')return rpc.call(this,name,...args);
-   return Promise.resolve({data:[{value_date:window.rateDay,ves_per_usd:20}]});
+  authClient.from=function(table){
+   if(table!=='exchange_rates')return from.call(this,table);
+   return {select(){return this;},eq(key,day){
+    if(key!=='value_date'||day!==todayVE())throw Error('Fecha incorrecta');
+    return this;
+   },maybeSingle(){return Promise.resolve({data:{value_date:window.rateDay,ves_per_usd:20,source_url:'https://bcv.today/api/v1/rate.json'}});}};
   };
   window.finishDraftTest=()=>{
    if(original)Object.defineProperty(navigator,'clipboard',original);
    else delete navigator.clipboard;
-   authClient.rpc=rpc;
+   authClient.from=from;
   };
  });
  try{
   await toggle.click();
   await section.getByText(/Estimación para el .*Bs\. 100[,.]00/).waitFor();
+  await section.getByText(/BCV.today .*secundaria/).waitFor();
+  const manual=section.getByLabel(/Tasa para calcular/);
+  await manual.fill('20,001');
+  await section.getByText(/Cálculo manual .*100,01/).waitFor();
   const draft=section.getByLabel('Mensaje de renovación');
   const expected='Hola, FILO. Quiero renovar mi suscripción.\nBarbería: Barbería Ávila\nMensualidad: US$5 por Pago Móvil\nReferencia: ';
   assert.equal(await draft.inputValue(),expected);
@@ -43,6 +50,12 @@ export async function checkRenewalMessage(page){
   await toggle.click();
   await section.getByText(/Sin tasa registrada para hoy/).waitFor();
   assert.doesNotMatch(await section.innerText(),/Bs\. 100/);
+  assert.equal(await manual.inputValue(),'');
+  await manual.fill('1.000,00');
+  await section.getByText(/sin separadores de miles/).waitFor();
+  await manual.fill('20.12345678');
+  await section.getByText(/Cálculo manual .*100,62/).waitFor();
+  assert.equal(await draft.inputValue(),expected);
   const result=await page.evaluate(()=>{
    const intercepted=[],original=window.open;
    const out=document.createElement('div');
