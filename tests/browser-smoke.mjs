@@ -1,3 +1,4 @@
+import {checkAccessSession} from './access-session.mjs';
 import {checkBookingOpening} from './booking-opening.mjs';
 import {checkLoadReport} from './load-report.mjs';
 import {checkCatalogFirst} from './catalog-first.mjs';
@@ -178,6 +179,7 @@ try {
    assert.equal(await page.inputValue('#authPassword'),'',close);
    assert.equal(await page.inputValue('#authEmail'),'',close);
  }
+ await checkAccessSession(page);
  await checkRecoveryEmail(page);
  await page.locator('#authEmail').fill('new@example.com');
  await page.locator('#authPassword').fill('short-pass1');
