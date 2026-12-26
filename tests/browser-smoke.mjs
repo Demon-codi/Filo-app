@@ -393,7 +393,7 @@ try {
  assert.ok(await page.getByRole('dialog',{name:shopName,exact:true}).isVisible());
  const booking=page.getByRole('dialog',{name:shopName,exact:true});
  for(const [name,id] of [['Servicio','serviceSelect'],
-   ['Otra fecha','dateInput'],['Hora disponible (Venezuela)','timeSelect']]){
+   ['Otra fecha','dateInput']]){
    assert.equal(await booking.getByLabel(name,{exact:true}).getAttribute('id'),id);
  }
  assert.ok(await booking.getByRole('button',{name:'Confirmar reserva',exact:true}).isVisible());
@@ -421,10 +421,12 @@ try {
  await booking.locator('#slotStatus').filter({hasText:/Horarios actualizados/}).waitFor();
  assert.equal(await bookingDate.inputValue(),nextDay);
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
+ assert.ok(await booking.locator('#timeSelect').isHidden());
+ assert.ok(await booking.getByRole('group',{name:'Hora disponible (Venezuela)',exact:true}).isVisible());
  // A gap at 10:30 must stay unavailable in both controls.
  for(const selector of ['#timeSelectChoices button','#timeSelect option:not([value=""])'])
   assert.deepEqual(await page.locator(selector).allTextContents(),['09:00','09:30','10:00','11:00']);
- await page.locator('#timeSelect').selectOption({index:1});
+ await page.locator('#timeSelectChoices button').first().click();
  // A modal makes the page-wide connection banner inaccessible to screen readers.
  assert.equal(await page.locator("#timeSelectChoices [aria-pressed=true]").count(),1);
  assert.ok(await page.isVisible("#bookingSummary"));
@@ -441,14 +443,14 @@ try {
  assert.equal(await page.inputValue('#timeSelect'),'');
  assert.ok(await submitSlot.isDisabled());
  assert.match(await slotNotice.innerText(),/sin conexión/i);
- assert.equal(await page.getAttribute('#timeSelect','aria-describedby'),'slotStatus');
+ assert.equal(await page.getAttribute('#timeSelectChoices','aria-describedby'),'slotStatus');
  await page.context().setOffline(false);
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
  assert.deepEqual(await selection(),beforeDisconnect);
  assert.equal(await page.inputValue('#timeSelect'),'');
  assert.ok(await submitSlot.isDisabled());
  assert.match(await slotNotice.innerText(),/horarios actualizados/i);
- await page.locator('#timeSelect').selectOption({index:1});
+ await page.locator('#timeSelectChoices button').first().click();
  assert.equal(await slotNotice.textContent(),'');
  assert.ok(await submitSlot.isEnabled());
  assert.equal(await page.evaluate(()=>window.testBookingInserts),0,'Reselecting a time must not submit a booking');
@@ -457,7 +459,7 @@ try {
  await page.getByText('Ese turno acaba de ocuparse. Elige otro.').waitFor();
  assert.equal(await page.evaluate(()=>window.testBookingInserts),1,'One explicit submit reached the simulated API');
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
- await page.locator('#timeSelect').selectOption({index:1});
+ await page.locator('#timeSelectChoices button').first().click();
  // Simulate a lost response without a saved booking. Only reads are safe now.
  await page.evaluate(()=>{
    const from=authClient.from;
@@ -519,12 +521,12 @@ try {
    page=>checkInterruptedVerification(page,false),page=>checkInterruptedVerification(page,true)]){
    await page.locator('.shop-card .primary-button').click();
    await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
-   await page.locator('#timeSelect').selectOption({index:1});
+   await page.locator('#timeSelectChoices button').first().click();
    await check(page);
  }
  await page.locator('.shop-card .primary-button').click();
  await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
- await page.locator('#timeSelect').selectOption({index:1});
+ await page.locator('#timeSelectChoices button').first().click();
  await page.locator('#bookingForm button[type="submit"]').click();
  await page.getByText('Tu cita está confirmada. Pagarás en la barbería.').waitFor();
  await assertNoPush();

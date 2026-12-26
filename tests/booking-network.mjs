@@ -33,7 +33,7 @@ export async function checkInterruptedLookup(page){
   await page.evaluate(()=>window.restoreLookup());
   await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
   assert.equal(await page.inputValue('#timeSelect'),'');
-  await page.selectOption('#timeSelect',{index:1});
+  await page.locator('#timeSelectChoices button').first().click();
 }
 
 function expectedBooking(time){
@@ -279,7 +279,7 @@ export async function checkReadRetries(page){
     assert.ok(await retry.isHidden());
     assert.match(await page.innerText('#slotStatus'),/Horarios actualizados/);
     assert.ok(await submit.isDisabled());
-    await page.selectOption('#timeSelect',{index:1});
+    await page.locator('#timeSelectChoices button').first().click();
     const slot=await page.inputValue('#timeSelect');
     await page.evaluate(()=>window.finishSlots({data:[]}));
     assert.equal(await page.inputValue('#timeSelect'),slot);

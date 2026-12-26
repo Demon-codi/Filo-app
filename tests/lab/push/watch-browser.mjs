@@ -35,7 +35,7 @@ async function book(page){
   await page.fill('#dateInput',new Date(Date.now()+2*86400000).toISOString().slice(0,10));
   await page.dispatchEvent('#dateInput','change');
   await page.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
-  await page.selectOption('#timeSelect',{index:1});
+  await page.locator('#timeSelectChoices button').first().click();
   await page.locator('#bookingForm [type=submit]').click();
   await page.getByText('¡Reserva confirmada!').waitFor();
   await page.locator('#messageClose').click();
