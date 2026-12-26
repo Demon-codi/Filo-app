@@ -8,3 +8,8 @@ node_modules/
 filo-storage-lab.sql
 filo-sdk.js
 FILO-laboratorio-*.zip
+
+# Recovery material never belongs in Git
+*.age
+*.dump
+*.agekey
