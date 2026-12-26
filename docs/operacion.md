@@ -44,6 +44,8 @@ Si hay impacto en datos, detener la intervención y solicitar autorización para
 
 ## Recuperación de imágenes y base de datos
 
+[Procedimiento cifrado para Supabase Free](recuperacion.md) · ensayo local, límites y autorizaciones.
+
 La copia lógica de PostgreSQL cubre los metadatos del almacenamiento. Para recuperar un archivo se necesita también su contenido. Antes de aceptar datos reales, acordar con el responsable qué se conserva, dónde, durante cuánto tiempo y quién puede autorizar una restauración.
 
 1. Inventariar las copias disponibles en el plan vigente. Documentar fecha del último respaldo recuperable y si incluye tablas de Auth, datos de la aplicación y archivos.
