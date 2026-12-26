@@ -426,6 +426,17 @@ try {
  // A gap at 10:30 must stay unavailable in both controls.
  for(const selector of ['#timeSelectChoices button','#timeSelect option:not([value=""])'])
   assert.deepEqual(await page.locator(selector).allTextContents(),['09:00','09:30','10:00','11:00']);
+ // Force four rows and verify that the dialog handles vertical scrolling.
+ const timeGrid=booking.locator('#timeSelectChoices');
+ assert.ok(await timeGrid.evaluate(grid=>{
+  const width=grid.style.width;
+  grid.style.width='90px';
+  const fits=grid.scrollHeight<=grid.clientHeight;
+  grid.style.width=width;
+  return fits;
+ }));
+ await timeGrid.getByRole('button').last().click();
+ assert.match(await page.innerText('#bookingSummary'),/11:00/);
  await page.locator('#timeSelectChoices button').first().click();
  // A modal makes the page-wide connection banner inaccessible to screen readers.
  assert.equal(await page.locator("#timeSelectChoices [aria-pressed=true]").count(),1);
