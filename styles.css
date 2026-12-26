@@ -190,7 +190,7 @@ html:has(.client){background:#ededee;scroll-behavior:auto}
 .choices{display:flex;gap:7px;overflow:auto;padding:3px;scrollbar-width:thin}
 .client #bookingForm .choices button{flex-shrink:0;white-space:nowrap;border-radius:12px;padding:9px 13px;border:1px solid #dedee0;background:white;font-size:.86rem}
 .client #bookingForm .choices button[aria-pressed=true]{color:white;background:#111;border-color:#111}
-#timeSelectChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));max-height:160px}
+#timeSelectChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));overflow:visible}
 
 /* Un solo grupo por selección. El calendario ocupa la última opción de fecha. */
 #barberHeading,#dateHeading,#timeHeading{font-size:.85rem;color:#555}
