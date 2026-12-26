@@ -39,7 +39,7 @@ try{
   await date.fill(day);
   await date.dispatchEvent('change');
   await customer.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
-  await customer.selectOption('#timeSelect',{index:1});
+  await customer.locator('#timeSelectChoices button').first().click();
   const bookings=[];
   const trace=req=>{
     const url=new URL(req.url());

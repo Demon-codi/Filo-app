@@ -169,7 +169,7 @@ export async function checkBrowser({sdk,relay,recover,withLabAdmin,password,stor
       await screen.fill('#dateInput',day);
       await screen.dispatchEvent('#dateInput','change');
       await screen.locator('#timeSelect option').nth(1).waitFor({state:'attached'});
-      await screen.selectOption('#timeSelect',{index:1});
+      await screen.locator('#timeSelectChoices button').first().click();
       await screen.click('#bookingForm button[type="submit"]');
       try{
         await screen.getByText('¡Reserva confirmada!').waitFor({timeout:delayed?35000:15000});

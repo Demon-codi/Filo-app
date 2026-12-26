@@ -187,16 +187,13 @@ html:has(.client){background:#ededee;scroll-behavior:auto}
 #loadReport .eyebrow{color:#555}
 .client #accountDialog #customerMenu button.account-link{background:white;border-radius:0;border-bottom:1px solid #eee;font-weight:650}
 .client #accountDialog #customerMenu button:last-child{border:none}
-.client #bookingForm .picker{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.client #bookingForm .picker label{flex-shrink:0;max-width:48%;color:#111;font-weight:650}
-.client #bookingForm .picker :is(input[type=date],select){max-width:55%;font-size:1rem;padding:9px;min-height:44px;background:white}
 .choices{display:flex;gap:7px;overflow:auto;padding:3px;scrollbar-width:thin}
 .client #bookingForm .choices button{flex-shrink:0;white-space:nowrap;border-radius:12px;padding:9px 13px;border:1px solid #dedee0;background:white;font-size:.86rem}
 .client #bookingForm .choices button[aria-pressed=true]{color:white;background:#111;border-color:#111}
 #timeSelectChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));max-height:160px}
 
 /* Un solo grupo por selección. El calendario ocupa la última opción de fecha. */
-#barberHeading,#dateHeading{font-size:.85rem;color:#555}
+#barberHeading,#dateHeading,#timeHeading{font-size:.85rem;color:#555}
 #barberSelectChoices{position:relative}
 .client #bookingForm #moreDates{display:grid;place-items:center;position:relative;overflow:hidden;flex:none;white-space:nowrap;margin:0;border:1px solid #dedee0;border-radius:12px;min-height:44px;padding:9px 13px;color:#111;font-size:.86rem;font-weight:650}
 .client #bookingForm #moreDates.picked{background:#111;color:white;border-color:#111}
