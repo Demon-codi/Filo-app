@@ -146,6 +146,7 @@
       };
       return query;
     }
+    if(table==='notifications'&&window.noticeLab)return window.noticeLab.query();
     const query = {
       async single() { return {data: table === 'barbershops' ? shop : {role: user?.role}}; },
       async maybeSingle() {
@@ -189,6 +190,15 @@
     for (const method of ['select', 'eq', 'order', 'limit', 'gte', 'gt', 'lt', 'range', 'in', 'is'])
       query[method] = () => query;
     return query;
+  }
+  if(window.noticeLab){
+    const {email}=window.noticeLab;
+    auth.onAuthStateChange=listener=>{
+      listeners.push(listener);
+      return {data:{subscription:{unsubscribe(){listeners.splice(listeners.indexOf(listener),1);}}}};
+    };
+    // Deliver the restored identity after the deferred app has subscribed.
+    window.addEventListener('load',()=>changeSession('INITIAL_SESSION',email),{once:true});
   }
   window.supabase = {createClient: () => ({auth, rpc, from})};
 })();

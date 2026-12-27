@@ -143,7 +143,7 @@ export async function checkWorkerNotifications(worker) {
   assert.equal(notice.icon, scope + 'filo-icon.svg');
   const payload = {title: 'FILO', body: 'Cita confirmada', tag: 'booking', url: 'https://other.example/'};
   await dispatch('push', {data: {json: () => payload}});
-  assert.equal(notice.body, payload.body);
+  assert.equal(notice.body, 'Tienes una nueva notificación.');
   assert.equal(notice.tag, payload.tag);
   assert.equal(notice.data.url, scope);
 
@@ -171,12 +171,19 @@ export async function checkWorkerNotifications(worker) {
   const notification = {...notice, close: () => actions.push('close')};
   await dispatch('notificationclick', {notification});
   assert.deepEqual(actions.splice(0), ['close', scope]);
-  windows.push({url: scope + 'index.html', visibilityState:'visible',postMessage:value=>actions.push(value),focus: () => actions.push('focus')});
+  const link={...notification,tag:opaque};
+  await dispatch('notificationclick',{notification:link});
+  assert.deepEqual(actions.splice(0),['close',scope+'#aviso='+opaque]);
+  windows.push({url: scope + 'index.html', visibilityState:'visible',postMessage:value=>actions.push(structuredClone(value)),focus: () => actions.push('focus')});
   await dispatch('notificationclick', {notification});
   assert.deepEqual(actions.splice(0), ['close', 'focus','filo:refresh-notices']);
   await dispatch('push', {data:{json:()=>payload}});
   assert.deepEqual(actions.splice(0), ['filo:refresh-notices']);
-  windows[1].visibilityState='hidden';
+  for(const visibility of ['visible','hidden']){
+    windows[1].visibilityState=visibility;
+    await dispatch('notificationclick',{notification:link});
+    assert.deepEqual(actions.splice(0),['close','focus',{type:'filo:open-notice',tag:opaque}]);
+  }
   await dispatch('push', {data:{json:()=>payload}});
   assert.deepEqual(actions, []);
 }

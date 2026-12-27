@@ -1,6 +1,6 @@
-const CACHE="filo-pwa-v72";
+const CACHE="filo-pwa-v73";
 const SDK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js";
-const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=24","./app.js?v=72","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
+const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=24","./app.js?v=73","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
 const SCRIPT=ASSETS.find(p=>p.startsWith("./app.js?"));
 const STYLE=ASSETS.find(p=>p.startsWith("./styles.css?"));
 const assetURL=path=>new URL(path,self.registration.scope).href;
@@ -68,7 +68,7 @@ self.addEventListener("fetch",e=>{
 const labScope=new URL(self.registration.scope).pathname==="/filo-lab/";
 const previews=labScope
  ?["Aviso remoto de prueba","Tienes una actualización. Abre FILO Lab para verla."]
- :["Cita confirmada","Cita cancelada","Reserva confirmada","Reserva cancelada","Tienes una actualización. Abre FILO para verla."];
+ :["Tienes una actualización. Abre FILO para verla."];
 async function notificationTag(tag){
  if(typeof tag!=="string"||!tag)return;
  if(tag==="booking"||labScope&&/^(?:filo-lab-[a-f0-9]{32}|[a-f0-9]{24})$/.test(tag))return tag;
@@ -101,9 +101,22 @@ self.addEventListener("push",event=>{
 self.addEventListener("notificationclick",event=>{
  event.notification.close();
  event.waitUntil((async()=>{
-  const [existing]=await noticeWindows();
-  if(!existing)return clients.openWindow(self.registration.scope);
-  await existing.focus();
-  existing.postMessage("filo:refresh-notices");
+  // Only the opaque grouping tag may cross into the app. Ignore payload URLs.
+  const tag=event.notification.tag;
+  const route=/^filo-[a-f0-9]{64}$/.test(tag)?tag:"";
+  const root=self.registration.scope;
+  const tabs=(await noticeWindows()).filter(c=>{
+   const path=new URL(c.url).pathname;
+   return path===new URL(root).pathname||path===new URL("index.html",root).pathname;
+  });
+  const target=tabs.find(c=>c.visibilityState==="visible")||tabs[0];
+  if(target){
+   try{
+    await target.focus();
+    target.postMessage(route?{type:"filo:open-notice",tag:route}:"filo:refresh-notices");
+    return;
+   }catch{/* Window closed during focus. */}
+  }
+  return clients.openWindow(root+(route?"#aviso="+route:""));
  })());
 });
