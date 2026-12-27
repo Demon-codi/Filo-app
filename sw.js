@@ -1,6 +1,6 @@
-const CACHE="filo-pwa-v71";
+const CACHE="filo-pwa-v72";
 const SDK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js";
-const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=24","./app.js?v=71","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
+const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=24","./app.js?v=72","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
 const SCRIPT=ASSETS.find(p=>p.startsWith("./app.js?"));
 const STYLE=ASSETS.find(p=>p.startsWith("./styles.css?"));
 const assetURL=path=>new URL(path,self.registration.scope).href;
@@ -78,6 +78,10 @@ async function notificationTag(tag){
   return "filo-"+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
  }catch{/* A missing tag must not prevent delivery. */}
 }
+async function noticeWindows(){
+ const windows=await clients.matchAll({type:"window",includeUncontrolled:true});
+ return windows.filter(c=>c.url.startsWith(self.registration.scope));
+}
 self.addEventListener("push",event=>{
  let payload;
  try{payload=event.data?.json();}catch{}
@@ -88,9 +92,18 @@ self.addEventListener("push",event=>{
   await self.registration.showNotification(title,{
    body,icon:new URL("filo-icon.svg",self.registration.scope).href,tag,data:{url:self.registration.scope}
   });
+  // Never forward notification data or account identifiers to a window.
+  for(const client of await noticeWindows()){
+   if(client.visibilityState==="visible")client.postMessage("filo:refresh-notices");
+  }
  })());
 });
 self.addEventListener("notificationclick",event=>{
  event.notification.close();
- event.waitUntil((async()=>{const windows=await clients.matchAll({type:"window",includeUncontrolled:true});const existing=windows.find(c=>c.url.startsWith(self.registration.scope));if(existing)return existing.focus();return clients.openWindow(self.registration.scope);})());
+ event.waitUntil((async()=>{
+  const [existing]=await noticeWindows();
+  if(!existing)return clients.openWindow(self.registration.scope);
+  await existing.focus();
+  existing.postMessage("filo:refresh-notices");
+ })());
 });

@@ -1704,7 +1704,28 @@ function bell(count=0){
 bell();
 let unreadRevision=0;
 async function refreshUnread(){const rev=++unreadRevision,btn=$("#notificationsBtn");try{const {data:u,error:ue}=await authClient.auth.getUser();if(rev!==unreadRevision)return;if(ue||!u.user){bell();btn.setAttribute("aria-label","Notificaciones");return;}const {count,error}=await authClient.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",u.user.id).is("read_at",null);if(rev!==unreadRevision)return;if(error)throw error;bell(count);btn.setAttribute("aria-label","Notificaciones: "+count+" sin leer");}catch{if(rev===unreadRevision){bell();btn.setAttribute("aria-label","Notificaciones");}}}
-if(authClient){authClient.auth.onAuthStateChange(()=>{setTimeout(refreshUnread,0);});setInterval(()=>{if(navigator.onLine&&!document.hidden)refreshUnread();},60000);document.addEventListener("visibilitychange",()=>{if(navigator.onLine&&!document.hidden)refreshUnread();});}
+if(authClient){
+ authClient.auth.onAuthStateChange(()=>{setTimeout(refreshUnread,0);});
+ setInterval(()=>{if(navigator.onLine&&!document.hidden)refreshUnread();},60000);
+ // A single return can trigger visibility, focus and a worker message together.
+ let refreshTimer;
+ function refreshNoticesOnReturn(){
+  if(!sessionUserId||document.hidden||!navigator.onLine)return;
+  const session=sessionRevision;
+  clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(()=>{
+   if(session!==sessionRevision||!sessionUserId||document.hidden||!navigator.onLine)return;
+   refreshUnread();
+   if(notificationsDialog.open)loadNotifications();
+  },120);
+ }
+ document.addEventListener("visibilitychange",refreshNoticesOnReturn);
+ window.addEventListener("focus",refreshNoticesOnReturn);
+ window.addEventListener("pageshow",event=>{if(event.persisted)refreshNoticesOnReturn();});
+ navigator.serviceWorker?.addEventListener?.("message",event=>{
+  if(event.origin===location.origin&&event.data==="filo:refresh-notices")refreshNoticesOnReturn();
+ });
+}
 
 $("#rateForm").onsubmit=async event=>{
  event.preventDefault();

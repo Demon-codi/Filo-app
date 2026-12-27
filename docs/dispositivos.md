@@ -2,6 +2,20 @@
 
 La emulación en CI no acredita instalación ni entrega push. Usar teléfonos de prueba, cuentas sintéticas separadas y autorización de sus titulares.
 
+## 27/12/2026 · Black Barber Studio (DEMO) · FILO v71
+
+**Prueba física comunicada por el titular.** Cliente en iPhone y propietaria en Android. Reserva y cancelación exitosas. En Android el primer aviso apareció al abrir FILO unos cinco minutos después. El segundo llegó con la pantalla bloqueada al cabo de un minuto aproximadamente. La cancelación solo apareció en el historial tras actualizar manualmente. No se midió la latencia del iPhone.
+
+**Comprobación de solo lectura, hora de Caracas.** Cinco eventos distintos en el local ese día. El cliente recibió en su historial confirmación, recordatorio de cita y cancelación. La propietaria recibió nueva reserva y cancelación. Cinco entradas de cola marcadas como enviadas al primer intento, sin destinatarios cruzados ni duplicados por cita, destinatario y tipo. RLS limita la lectura al destinatario autenticado. El estado de envío no acredita la visualización física.
+
+Ambos avisos de la propietaria entraron en cola en el mismo segundo de su creación. El primer ciclo programado posterior comenzó a los 15 y 50 segundos respectivamente y terminó correctamente. El proceso corre cada minuto. No se registra el instante de visualización en Android y el siguiente intento programado no equivale a la entrega. No se pudo atribuir la primera demora a una causa concreta.
+
+**Regla verificada en Supabase.** Cada 15 minutos se buscan citas confirmadas con inicio estrictamente futuro y a 24 horas o menos. Solo el cliente recibe el recordatorio, una vez por ID de cita. Si reserva dentro de la ventana puede recibirlo poco después de confirmar. Una cita cancelada antes del ciclo queda fuera. Para una barbería activa y una suscripción sin suspensión se toma el mayor vencimiento entre prueba y pago. Si es futuro y faltan como máximo tres días, se avisa a la persona propietaria una vez por local y vencimiento. Ambas inserciones descartan conflictos de clave.
+
+**Corrección v72 en pruebas.** Al volver, la v71 solo consultaba el contador y el clic push solo enfocaba o abría la app. Ahora el retorno y el aviso del trabajador de servicio actualizan también el historial abierto. Con el historial cerrado se conserva la consulta al abrirlo. La señal no contiene datos privados ni marca avisos como leídos. Se agrupan eventos simultáneos y se descartan resultados de sesiones anteriores.
+
+**Regresión pendiente en teléfonos.** Con datos de prueba, dejar abierta la campana de Android, bloquear y cancelar desde iPhone. Volver sin tocar el aviso y comprobar la cancelación sin pulsar Actualizar. Repetir con otra cita tocando el aviso. Comprobar una sola tarjeta por evento y que siga sin leer. Comparar la hora de generación, aparición y apertura sin guardar identificadores. Las pruebas de navegador no certifican la entrega física.
+
 ## Resultado físico registrado el 15 de diciembre de 2026
 
 **iPhone · Aviso local de FILO Lab · Superada.** La persona que hizo la prueba confirmó que el sistema solicitó permiso, recibió la notificación local y FILO se abrió al tocarla. La sesión de referencia corresponde a la versión v19 de FILO Lab, basada en `f241746`. No se registraron el modelo ni la versión exacta de iOS.
