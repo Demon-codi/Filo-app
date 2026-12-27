@@ -24,11 +24,11 @@
     }
   };
   const registration={scope:new URL("./",location.href).href,active:{},pushManager:manager};
-  Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{
+  Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:Object.assign(new EventTarget(),{
     async getRegistration(){return registration;},
     async register(){return registration;},
     ready:Promise.resolve(registration)
-  }});
+  })});
   Object.defineProperty(window,'PushManager',{configurable:true,value:class {}});
   Object.defineProperty(window,'Notification',{configurable:true,value:{
     async requestPermission(){

@@ -171,7 +171,12 @@ export async function checkWorkerNotifications(worker) {
   const notification = {...notice, close: () => actions.push('close')};
   await dispatch('notificationclick', {notification});
   assert.deepEqual(actions.splice(0), ['close', scope]);
-  windows.push({url: scope + 'index.html', focus: () => actions.push('focus')});
+  windows.push({url: scope + 'index.html', visibilityState:'visible',postMessage:value=>actions.push(value),focus: () => actions.push('focus')});
   await dispatch('notificationclick', {notification});
-  assert.deepEqual(actions, ['close', 'focus']);
+  assert.deepEqual(actions.splice(0), ['close', 'focus','filo:refresh-notices']);
+  await dispatch('push', {data:{json:()=>payload}});
+  assert.deepEqual(actions.splice(0), ['filo:refresh-notices']);
+  windows[1].visibilityState='hidden';
+  await dispatch('push', {data:{json:()=>payload}});
+  assert.deepEqual(actions, []);
 }

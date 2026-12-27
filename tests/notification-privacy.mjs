@@ -79,6 +79,21 @@ export async function checkNotificationPrivacy(page){
       delay=null;
       dialog.showModal();
       await loadNotifications();
+      const refresh=()=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{
+        origin:location.origin,data:'filo:refresh-notices'
+      }));
+      const waitRefresh=()=>new Promise(resolve=>setTimeout(resolve,350));
+      const baseline=reads;
+      notices[0].kind='cancelled';
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+      refresh();
+      await waitRefresh();
+      if(reads!==baseline+1||!list.textContent.includes('Reserva cancelada'))throw Error('Stale or repeated return');
+      notices[0].kind='confirmed';
+      refresh();
+      await waitRefresh();
+      if(reads!==baseline+2||!list.textContent.includes('Reserva confirmada'))throw Error('Stale push click');
       const initial=await inbox();
       const ownerVisible=list.textContent.includes('owner-test');
       const reg=await navigator.serviceWorker.ready;
