@@ -1,6 +1,6 @@
-const CACHE="filo-pwa-v73";
+const CACHE="filo-pwa-v74";
 const SDK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js";
-const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=24","./app.js?v=73","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
+const ASSETS=["./","./index.html","./privacidad.html","./condiciones.html","./legal.css?v=1","./styles.css?v=24","./app.js?v=74","./manifest.webmanifest","./filo-icon.svg","./icons/filo-180.png","./icons/filo-192.png","./icons/filo-512.png","./fonts/dm-sans-latin.woff2","./fonts/manrope-latin.woff2"];
 const SCRIPT=ASSETS.find(p=>p.startsWith("./app.js?"));
 const STYLE=ASSETS.find(p=>p.startsWith("./styles.css?"));
 const assetURL=path=>new URL(path,self.registration.scope).href;
@@ -90,7 +90,8 @@ self.addEventListener("push",event=>{
  event.waitUntil((async()=>{
   const tag=await notificationTag(payload?.tag);
   await self.registration.showNotification(title,{
-   body,icon:new URL("filo-icon.svg",self.registration.scope).href,tag,data:{url:self.registration.scope}
+   body,icon:new URL("filo-icon.svg",self.registration.scope).href,tag,
+   data:{url:self.registration.scope,route:noticeRoute(tag)}
   });
   // Never forward notification data or account identifiers to a window.
   for(const client of await noticeWindows()){
@@ -98,25 +99,56 @@ self.addEventListener("push",event=>{
   }
  })());
 });
+function noticeRoute(value){
+ return typeof value==="string"&&/^filo-[a-f0-9]{64}$/.test(value)?value:"";
+}
+function appWindow(client){
+ if(!client?.url)return false;
+ const url=new URL(client.url);
+ url.search=url.hash="";
+ return url.href===self.registration.scope||url.href===new URL("index.html",self.registration.scope).href;
+}
+async function findAppWindow(){
+ const tabs=(await noticeWindows()).filter(appWindow);
+ return tabs.find(c=>c.visibilityState==="visible")||tabs[0];
+}
+// A Home Screen client may exist before its document can receive messages.
+function handoff(target,message,timeout){
+ return new Promise(resolve=>{
+  const {port1,port2}=new MessageChannel();
+  const finish=accepted=>{clearTimeout(timer);port1.close();resolve(accepted);};
+  const timer=setTimeout(()=>finish(false),timeout);
+  port1.onmessage=e=>finish(e.data==="accepted");
+  try{target.postMessage(message,[port2]);}catch{port2.close();}
+ });
+}
 self.addEventListener("notificationclick",event=>{
+ const tag=noticeRoute(event.notification.data?.route)||noticeRoute(event.notification.tag);
  event.notification.close();
  event.waitUntil((async()=>{
-  // Only the opaque grouping tag may cross into the app. Ignore payload URLs.
-  const tag=event.notification.tag;
-  const route=/^filo-[a-f0-9]{64}$/.test(tag)?tag:"";
-  const root=self.registration.scope;
-  const tabs=(await noticeWindows()).filter(c=>{
-   const path=new URL(c.url).pathname;
-   return path===new URL(root).pathname||path===new URL("index.html",root).pathname;
-  });
-  const target=tabs.find(c=>c.visibilityState==="visible")||tabs[0];
+  let target=await findAppWindow();
+  const click=tag?crypto.randomUUID():"";
   if(target){
    try{
     await target.focus();
-    target.postMessage(route?{type:"filo:open-notice",tag:route}:"filo:refresh-notices");
-    return;
-   }catch{/* Window closed during focus. */}
+    if(!tag)return target.postMessage("filo:refresh-notices");
+   }catch{
+    // A launching WebKit client can reject focus. Only open if it disappeared.
+    target=tag?await findAppWindow():null;
+   }
   }
-  return clients.openWindow(root+(route?"#aviso="+route:""));
+  if(!target){
+   const fragment=tag?"#aviso="+tag+"&click="+click:"";
+   try{target=await clients.openWindow(self.registration.scope+fragment);}catch{/* Rediscover the PWA below. */}
+  }
+  if(!tag)return;
+  const message={type:"filo:open-notice",tag,click};
+  for(const timeout of [150,300,600,1000,1500,2000]){
+   if(!appWindow(target))target=await findAppWindow();
+   if(target){
+    if(await handoff(target,message,timeout))return;
+   }else await new Promise(resolve=>setTimeout(resolve,timeout));
+   target=null;
+  }
  })());
 });

@@ -248,3 +248,15 @@ Referencias: [RFC 8030, sección 5.3](https://www.rfc-editor.org/rfc/rfc8030#sec
 **Navegación.** La v72 abría la raíz o enfocaba la ventana sin indicar qué aviso se había pulsado. Se reutiliza la etiqueta opaca de agrupación. En apertura en frío viaja en un fragmento local que se retira al iniciar. En una ventana existente se recibe del trabajador que la controla. No se incluyen datos de la cita, tokens ni enlaces suministrados por el emisor. El detalle se consulta en línea con la sesión verificada, el destinatario y RLS. Se valida la relación del cliente o el rol y la titularidad actual. Si falta permiso, no se muestra la reserva. Los avisos de suscripción sin cita conducen al historial. Abrir el detalle no marca el aviso como leído.
 
 **Comprobación física pendiente tras autorización de despliegue.** Probar con cliente y propietario de prueba, con FILO abierta, en segundo plano y cerrada normalmente. Distinguir dos citas y tocar la notificación más antigua. Verificar la cita y su estado actual, también tras cancelarla. El recordatorio de cita corresponde al cliente. Comprobar texto genérico en bloqueo y rechazo con otra cuenta. No compartir capturas de datos privados ni enlaces.
+
+### v74 en prueba · Apertura de avisos en iPhone
+
+En v73 se confirmó físicamente la recepción y apertura de confirmaciones y cancelaciones en Android con batería optimizada. En iPhone llegaban ambas, pero al tocarlas se abría Inicio.
+
+[WebKit 252544](https://bugs.webkit.org/show_bug.cgi?id=252544) documenta un antecedente de ventanas de la pantalla de inicio todavía inactivas durante notificationclick. No se ha confirmado la causa exacta en el dispositivo. En v73 el envío dependía de focus() y de un único mensaje. El fragmento se leía una sola vez y el mensaje podía adelantarse a la sesión.
+
+La v74 recupera la etiqueta opaca desde data o tag. Si la ventana aún no escucha, reintenta la entrega local durante unos segundos hasta recibir confirmación. El fragmento y el mensaje comparten un identificador aleatorio por toque. La aplicación espera visibilidad y sesión antes de consultar el aviso. Descarta destinos pendientes al salir o cambiar de cuenta. No se reenvía el push.
+
+Prueba física pendiente con la PWA instalada y actualizada en iPhone. Tocar confirmación y cancelación con FILO abierta, en segundo plano y cerrada. Verificar que se abre una sola vez la cita correcta, con estado actualizado. Repetir con Android optimizado como control.
+
+**Pendiente de validación física en iPhone.** WebKit bloqueó la recarga sin conexión emulada tanto en FILO como en la página de control. Comprobar la reapertura desde el icono sin red tras cargar la v74.

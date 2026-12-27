@@ -2305,13 +2305,18 @@ function clearSessionView(){
  // Keep Supabase calls outside the auth event callback.
  setTimeout(loadCatalog,0);
 }
-let sessionUserId=null;
+let sessionUserId=null,noticeSessionReady=false,pendingNotice=null;
+const receivedClicks=new Set();
 if(authClient)authClient.auth.onAuthStateChange((event,session)=>{
  const next=session?.user?.id;
  const firstSignIn=!sessionUserId&&next&&event==="SIGNED_IN";
  const changed=event==="SIGNED_OUT"||(sessionUserId&&next&&sessionUserId!==next);
  sessionUserId=next;
- if(changed)clearSessionView();
+ if(changed){pendingNotice=null;clearSessionView();}
+ if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="SIGNED_OUT"){
+  noticeSessionReady=true;
+  setTimeout(flushNotice,0);
+ }
  const name=customerName(session?.user);
  $("#greeting").textContent=next&&name?"Hola, "+name.trim().split(/\s+/)[0]:"Hola";
  if(firstSignIn)setTimeout(()=>{if(sessionUserId===next)loadCatalog();},0);
@@ -2387,17 +2392,38 @@ async function openNotice(tag){
   if(current())progress.textContent="No se pudo abrir este aviso. Consulta tus notificaciones en FILO.";
  }
 }
-navigator.serviceWorker?.addEventListener?.("message",event=>{
- if(event.origin!==location.origin||!event.source||event.source!==navigator.serviceWorker.controller||
-    event.data?.type!=="filo:open-notice")return;
- openNotice(event.data.tag);
-});
-const launchNotice=/^#aviso=(filo-[a-f0-9]{64})$/.exec(location.hash);
-if(launchNotice&&authClient){
- history.replaceState(history.state,"",location.pathname+location.search);
- // Wait for Supabase to restore the session before resolving a cold launch.
- const {data}=authClient.auth.onAuthStateChange(event=>{
-  if(event!=="INITIAL_SESSION")return;
-  setTimeout(()=>{data.subscription.unsubscribe();openNotice(launchNotice[1]);},0);
- });
+// Accept the click before Auth finishes. Never persist it or bypass openNotice.
+function flushNotice(){
+ if(!pendingNotice||!noticeSessionReady||document.hidden)return;
+ const tag=pendingNotice;
+ pendingNotice=null;
+ openNotice(tag);
 }
+function queueNotice(tag,click){
+ if(click){
+  if(receivedClicks.has(click))return;
+  receivedClicks.add(click);
+  setTimeout(()=>receivedClicks.delete(click),60000);
+ }
+ pendingNotice=tag;
+ flushNotice();
+}
+function resumeNotice(){
+ const match=/^#aviso=(filo-[a-f0-9]{64})(?:&click=([a-f0-9-]{36}))?$/.exec(location.hash);
+ if(match){
+  history.replaceState(history.state,"",location.pathname+location.search);
+  queueNotice(match[1],match[2]);
+ }else flushNotice();
+}
+navigator.serviceWorker?.addEventListener?.("message",async event=>{
+ if(event.origin!==location.origin||!event.source||event.data?.type!=="filo:open-notice"||
+    !/^filo-[a-f0-9]{64}$/.test(event.data.tag))return;
+ if(event.source!==navigator.serviceWorker.controller){
+  try{if(event.source!==(await deviceRegistration())?.active)return;}catch{return;}
+ }
+ queueNotice(event.data.tag,event.data.click);
+ event.ports?.[0]?.postMessage("accepted");
+});
+for(const name of ["pageshow","focus","hashchange"])window.addEventListener(name,resumeNotice);
+document.addEventListener("visibilitychange",resumeNotice);
+resumeNotice();
