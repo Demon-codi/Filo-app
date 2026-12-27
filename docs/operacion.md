@@ -107,3 +107,7 @@ El proveedor debe configurarse por separado. La aplicación consulta los ajustes
 6. Si el retorno falla, deshabilitar Google en el panel y recargar FILO. Mantener el acceso por correo y los datos de cuentas existentes. Evitar dejar usuarios con una única identidad sin acceso durante la reversión.
 
 Referencias de Supabase sobre [Google](https://supabase.com/docs/guides/auth/social-login/auth-google) y [vinculación de identidades](https://supabase.com/docs/guides/auth/auth-identity-linking).
+
+### Contraseñas · v71
+
+Registro y cambio mediante recuperación aceptan desde 8 caracteres Unicode hasta 72 bytes, sin exigir mayúsculas, cifras ni símbolos. FILO mantiene la consulta de filtraciones con huella parcial y el MFA administrativo. El laboratorio usa el mismo mínimo. En Supabase alojado verificar por separado el mínimo de 8 y la ausencia de reglas de composición. La comprobación de filtraciones de la aplicación no cubre solicitudes directas a Auth.

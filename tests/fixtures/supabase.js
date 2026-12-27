@@ -44,7 +44,7 @@
     onAuthStateChange(listener) { listeners.push(listener); },
     async getUser() { return {data: {user}}; },
     async signUp({email, password, options}) {
-      if (email !== 'new@example.com' || password.length < 12 || options.emailRedirectTo !== appUrl)
+      if (email !== 'new@example.com' || Array.from(password).length < 8 || options.emailRedirectTo !== appUrl)
         throw Error('Unexpected signup');
       return {data: {session: null}};
     },
@@ -55,7 +55,7 @@
     },
     async updateUser({password}) {
       if (password === 'á'.repeat(36)) return {error:{code:'weak_password'}};
-      if (user?.role !== 'customer' || password.length < 12) throw Error('Unexpected password change');
+      if (user?.role !== 'customer' || Array.from(password).length < 8) throw Error('Unexpected password change');
       customerPassword = password;
       return {data: {user}, error: null};
     },
