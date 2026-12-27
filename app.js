@@ -345,7 +345,7 @@ $("#recoveryDialog").addEventListener("close",()=>{
 });
 // Validate only new credentials. Never truncate, normalize or alter an existing password.
 function passwordProblem(password){
- if(Array.from(password).length<12)return "Crea una contraseña de al menos 12 caracteres.";
+ if(Array.from(password).length<8)return "Crea una contraseña de al menos 8 caracteres.";
  if(new TextEncoder().encode(password).length>72)return "La contraseña supera el límite de 72 bytes. Los acentos y emojis pueden ocupar varios bytes.";
  return "";
 }

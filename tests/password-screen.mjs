@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 
-const sample='Prueba-sintética-64';
+const sample='zqvmptxa';
 const digest=createHash('sha1').update(sample).digest('hex').toUpperCase();
 
 // No real range requests, even when a test fails.
