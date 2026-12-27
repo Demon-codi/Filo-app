@@ -198,7 +198,8 @@
       return {data:{subscription:{unsubscribe(){listeners.splice(listeners.indexOf(listener),1);}}}};
     };
     // Deliver the restored identity after the deferred app has subscribed.
-    window.addEventListener('load',()=>changeSession('INITIAL_SESSION',email),{once:true});
+    window.noticeLab.restore=()=>changeSession('INITIAL_SESSION',email);
+    if(location.search!=='?early')window.addEventListener('load',window.noticeLab.restore,{once:true});
   }
   window.supabase = {createClient: () => ({auth, rpc, from})};
 })();

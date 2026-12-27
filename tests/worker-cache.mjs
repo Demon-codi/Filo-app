@@ -114,9 +114,9 @@ export async function checkWorkerNotifications(worker) {
   const handlers = new Map();
   const actions = [];
   const windows = [{url: 'https://filo.example/other/', focus: () => actions.push('other')}];
-  let notice;
+  let notice,opened;
   worker.runInNewContext({
-    URL, TextEncoder, crypto,
+    URL, TextEncoder, crypto, MessageChannel,clearTimeout,setTimeout:(fn,ms)=>setTimeout(fn,Math.min(ms,20)),
     self: {
       registration: {
         scope,
@@ -126,7 +126,7 @@ export async function checkWorkerNotifications(worker) {
     },
     clients: {
       async matchAll() { return windows; },
-      async openWindow(url) { actions.push(url); }
+      async openWindow(url) { actions.push(url); return opened; }
     }
   });
 
@@ -155,7 +155,7 @@ export async function checkWorkerNotifications(worker) {
   assert.equal(notice.data.url,scope);
   assert.doesNotMatch(JSON.stringify(notice),/Ada|Corte|10:15|example.invalid|other.example/);
   const opaque=notice.tag;
-  assert.ok(opaque);
+  assert.equal(notice.data.route,opaque);
   await dispatch('push', {data:{json:()=>sensitive}});
   assert.equal(notice.tag,opaque,'repeated notifications must still be grouped');
   await dispatch('push', {data:{json:()=>({...sensitive,tag:'other'})}});
@@ -173,8 +173,24 @@ export async function checkWorkerNotifications(worker) {
   assert.deepEqual(actions.splice(0), ['close', scope]);
   const link={...notification,tag:opaque};
   await dispatch('notificationclick',{notification:link});
-  assert.deepEqual(actions.splice(0),['close',scope+'#aviso='+opaque]);
-  windows.push({url: scope + 'index.html', visibilityState:'visible',postMessage:value=>actions.push(structuredClone(value)),focus: () => actions.push('focus')});
+  assert.equal(actions.shift(),'close');
+  assert.ok(actions.shift().startsWith(scope+'#aviso='+opaque+'&click='));
+  function receive(value,ports){
+    if(ports){
+      assert.match(value.click,/^[a-f0-9-]{36}$/);
+      ports[0].postMessage('accepted');
+      ports[0].close();
+      value={type:value.type,tag:value.tag};
+    }
+    actions.push(structuredClone(value));
+  }
+  // WebKit may return a client at the start URL without the fragment.
+  opened={url:scope,postMessage:receive};
+  await dispatch('notificationclick',{notification:link});
+  assert.equal(actions.shift(),'close');
+  assert.ok(actions.shift().startsWith(scope+'#aviso='+opaque+'&click='));
+  assert.deepEqual(actions.splice(0),[{type:'filo:open-notice',tag:opaque}]);
+  windows.push({url: scope + 'index.html', visibilityState:'visible',postMessage:receive,focus: () => actions.push('focus')});
   await dispatch('notificationclick', {notification});
   assert.deepEqual(actions.splice(0), ['close', 'focus','filo:refresh-notices']);
   await dispatch('push', {data:{json:()=>payload}});
@@ -184,6 +200,16 @@ export async function checkWorkerNotifications(worker) {
     await dispatch('notificationclick',{notification:link});
     assert.deepEqual(actions.splice(0),['close','focus',{type:'filo:open-notice',tag:opaque}]);
   }
+  let lost;
+  windows[1].focus=async()=>{throw Error('initial client inert');};
+  windows[1].postMessage=(value,ports)=>{
+    if(!lost){lost=value.click;ports[0].close();return;}
+    assert.equal(value.click,lost);
+    receive(value,ports);
+  };
+  await dispatch('notificationclick',{notification:{...notification,data:{route:opaque}}});
+  assert.ok(lost);
+  assert.deepEqual(actions.splice(0),['close',{type:'filo:open-notice',tag:opaque}]);
   await dispatch('push', {data:{json:()=>payload}});
   assert.deepEqual(actions, []);
 }
