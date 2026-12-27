@@ -2317,3 +2317,87 @@ if(authClient)authClient.auth.onAuthStateChange((event,session)=>{
  if(firstSignIn)setTimeout(()=>{if(sessionUserId===next)loadCatalog();},0);
  if(event==="PASSWORD_RECOVERY"&&next)beginRecovery(next);
 });
+
+// Resolve the worker's opaque tag only among this session's own notification IDs.
+async function findNotice(tag,user,current){
+ for(let offset=0;current();offset+=100){
+  const {data,error}=await bookingRequest(authClient.from("notifications")
+   .select("id").eq("recipient_id",user).order("created_at",{ascending:false})
+   .order("id").range(offset,offset+99));
+  if(error||!current()||!Array.isArray(data))return null;
+  const matches=await Promise.all(data.map(async row=>{
+   const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(row.id));
+   return "filo-"+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("")===tag;
+  }));
+  const index=matches.indexOf(true);
+  if(index>=0)return data[index].id;
+  if(data.length<100)return null;
+ }
+}
+async function openNotice(tag){
+ if(!/^filo-[a-f0-9]{64}$/.test(tag)||!authClient)return;
+ const session=sessionRevision,user=sessionUserId;
+ const dialog=$("#messageDialog"),out=$("#messageBody"),progress=document.createElement("span");
+ showMessage("Notificación","");
+ progress.textContent="Consultando…";
+ progress.setAttribute("role","status");
+ out.replaceChildren(progress);
+ const current=()=>session===sessionRevision&&user===sessionUserId&&dialog.open&&progress.parentNode===out;
+ try{
+  if(!navigator.onLine)throw Error();
+  const identity=await bookingRequest(authClient.auth.getUser());
+  if(!current())return;
+  if(!user||identity.error||identity.data?.user?.id!==user){
+   progress.textContent="Inicia sesión en FILO para consultar tus avisos.";
+   return;
+  }
+  const id=await findNotice(tag,user,current);
+  if(!current())return;
+  if(!id)throw Error();
+  // Re-read the live booking, membership and recipient under RLS, even for old alerts.
+  const [role,result]=await Promise.all([accountRole(user),bookingRequest(authClient.from("notifications")
+   .select("id,recipient_id,kind,booking_id,bookings(id,customer_id,barbershop_id,appointment_at,status,barbershops(id,name,owner_id),services(name),barbers(name))")
+   .eq("recipient_id",user).eq("id",id).single())]);
+  if(!current())return;
+  const n=result.data,b=n?.bookings;
+  if(result.error||n?.id!==id||n.recipient_id!==user)throw Error();
+  if(!n.booking_id){
+   dialog.close();
+   $("#notificationsBtn").click();
+   return;
+  }
+  if(!b||b.id!==n.booking_id||!role)throw Error();
+  const customer=b.customer_id===user&&["confirmed","cancelled","appointment_reminder","completed"].includes(n.kind);
+  const owner=role==="owner"&&b.barbershops?.owner_id===user&&b.barbershops.id===b.barbershop_id&&
+   ["new_booking","cancelled"].includes(n.kind);
+  if(!customer&&!owner)throw Error();
+  const state=({pending:"Pendiente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Completada"})[b.status];
+  if(!state)throw Error();
+  $("#messageTitle").textContent="Detalles de la reserva";
+  const card=document.createElement("article");
+  card.className="booking-card";
+  for(const value of [b.barbershops?.name,state,b.services?.name,b.barbers?.name,appointmentTime(b.appointment_at)+" (Venezuela)"]){
+   if(!value)continue;
+   const line=document.createElement("span");
+   line.textContent=value;
+   card.append(line);
+  }
+  out.replaceChildren(card);
+ }catch{
+  if(current())progress.textContent="No se pudo abrir este aviso. Consulta tus notificaciones en FILO.";
+ }
+}
+navigator.serviceWorker?.addEventListener?.("message",event=>{
+ if(event.origin!==location.origin||!event.source||event.source!==navigator.serviceWorker.controller||
+    event.data?.type!=="filo:open-notice")return;
+ openNotice(event.data.tag);
+});
+const launchNotice=/^#aviso=(filo-[a-f0-9]{64})$/.exec(location.hash);
+if(launchNotice&&authClient){
+ history.replaceState(history.state,"",location.pathname+location.search);
+ // Wait for Supabase to restore the session before resolving a cold launch.
+ const {data}=authClient.auth.onAuthStateChange(event=>{
+  if(event!=="INITIAL_SESSION")return;
+  setTimeout(()=>{data.subscription.unsubscribe();openNotice(launchNotice[1]);},0);
+ });
+}

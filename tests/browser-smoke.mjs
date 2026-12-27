@@ -1,3 +1,4 @@
+import {checkNoticeLinks} from './notice-links.mjs';
 import {mockPasswordScreen,checkPasswordScreen} from './password-screen.mjs';
 import {checkAccessSession} from './access-session.mjs';
 import {checkBookingOpening} from './booking-opening.mjs';
@@ -961,6 +962,8 @@ try {
  await checkNotificationPrivacy(page);
  await checkApplicationSession(page);
  await checkAccountPrivacy(page);
+ assert.deepEqual(errors,[]);
+ await checkNoticeLinks(page);
  assert.deepEqual(errors,[]);
  await checkPwaUpgrade(browser);
  console.log('Browser smoke checks passed: guest profile, signup, recovery, roles, bookings, push permissions and revocation, logout privacy, owner panel, admin MFA, cancellation, suspension, reactivation and duplicate renewal.');
